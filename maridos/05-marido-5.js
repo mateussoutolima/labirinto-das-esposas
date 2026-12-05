@@ -1,21 +1,35 @@
-// VAGA 5 — ainda vazia. Quem ficar com ela: troque "ativo: false" por "ativo: true",
-// mude o nome do arquivo se quiser (ex.: 05-rafael.js, e o caminho nos dois index*.html),
-// e escreva a jornada. Como escrever: veja maridos/LEIAME.md. Para testar só esta jornada:
-//   index.html?testar=Marido 5
+// JORNADA DO MATHEUS (namorado da Sachi) — só o Matheus edita este arquivo.
+// Como escrever: veja maridos/LEIAME.md. Para testar só esta jornada:
+//   index.html?testar=Matheus
 marido({
-  ativo: false, // enquanto for false, este marido não aparece no jogo
-  nome: 'Marido 5', time: 1, boneco: 3, foto: '', premio: 'tocha',
+  nome: 'Matheus', boneco: 5, foto: 'fotos/matheus.png', premio: 'bussola', premioReal: 'Uma dança com o Matheus!',
+  desculpas: ['Foi sem querer!', 'Tava tudo misturado!', 'Achei que era uma toalha!', 'Mas ficou limpinho, né?'],
   aventura: [
-    { narrador: 'Conte aqui onde e como a esposa encontra o marido.' },
-    'Oi, amor! Antes de eu te seguir, responde uma coisa...',
-    { pergunta: 'Pergunta de SIM ou NÃO?', certa: 1, acertou: 'Isso!', errou: 'Errou! Tenta de novo.' },
-    { pergunta: 'Pergunta de alternativas?', opcoes: ['A', 'B', 'C', 'D'], certa: 2 },
-    'Bora! Agora eu te sigo.',
+    { narrador: 'Uma amiga em comum resolveu juntar os dois. A Sachi chama o Matheus pra sair...' },
+    'Sair? Comigo? Hmm... deve ser só papo de amiga. Vou deixar quieto.',
+    { pergunta: 'A Sachi chamou o Matheus pra sair. O que ele fez?', opcoes: ['Aceitou na hora', 'Não entendeu e ignorou', 'Mandou um áudio de 5 min', 'Fingiu que tava viajando'], certa: 2,
+      acertou: 'Eu não tinha entendido que era um convite, juro!', errou: 'Quem dera! Eu nem percebi o convite. Tenta de novo.' },
+    { narrador: 'Depois de tudo, saem pra tomar um vinho na rua. Não deu muito certo...' },
+    { pergunta: 'Depois do vinho, o Matheus achou que ia rolar de novo?', certa: 2,
+      acertou: 'Achei que tinha acabado ali! Até chegar uma mensagem dela...', errou: 'Nada! Eu já tinha desistido. Foi ela que mandou mensagem.' },
+    { narrador: 'A Sachi estava cuidando do apartamento da Helena. O Matheus foi até lá... e cozinhou.' },
+    { pergunta: 'Quem teve a iniciativa do primeiro beijo?', opcoes: ['O Matheus', 'A Sachi', 'A Helena empurrou', 'Ninguém, foi no susto'], certa: 2,
+      acertou: 'Foi ela! Aí veio a pandemia e a gente nunca mais se largou.', errou: 'Eu?! Não, não. Foi a Sachi! Tenta de novo.' },
+    { pergunta: 'Qual é o dia perfeito do Matheus?', opcoes: ['Maratona de série', 'Praia, sol e dormidinha', 'Acordar às 5h e correr', 'Shopping no domingo'], certa: 2,
+      acertou: 'Isso! E se tiver vento em Cumbuco, um kite!', errou: 'Que isso! Pensa em sol, areia e soneca.' },
+    { pergunta: 'Qual o apelido carinhoso do Matheus?', opcoes: ['Mozão', 'Xangô', 'Teteu', 'Bebê'], certa: 2,
+      acertou: 'Xangô! Só ela me chama assim.', errou: 'Não é esse... dica: tem força de orixá.' },
+    { narrador: 'A Sachi abre a máquina de lavar. As roupas claras saem... cinzas. O Matheus já vem com as desculpas!' },
+    { luta: true },
+    'Tá bom, tá bom, vocês venceram! O prêmio é uma dança comigo. Bora, Sachi!',
   ],
-  // obstáculo opcional: apague as barras // das linhas abaixo para usar
-  // obstaculo: {
-  //   imagem: 'louca', // 'louca' ou 'toalha' (ou um desenho novo em assets/)
-  //   bloqueado: ['O que aparece quando o time chega sem o marido.'],
-  //   resolve: ['O que o marido fala quando resolve.', { narrador: 'O que acontece.' }],
-  // },
+  obstaculo: {
+    imagem: 'pano',
+    bloqueado: ['Uma pilha de ROUPA LAVADA bloqueia o corredor... e no meio dela, o PANO DE CHÃO!', 'Tem pelinho de barba grudado também. Quem será?'],
+    resolve: [
+      'Ops... o pano tava no meio das roupas, foi sem querer!',
+      { narrador: 'O Matheus separa o pano de chão, lava as roupas de novo e ainda limpa a pia da barba.' },
+      'Pronto, Sachi! Tudo cheirosinho. Pode passar!',
+    ],
+  },
 });

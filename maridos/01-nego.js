@@ -3,7 +3,7 @@
 //   index.html?testar=Nego
 
 marido({
-  nome: 'Nego', time: 1, boneco: 'eu', foto: '', premio: 'tocha',
+  nome: 'Nego', time: 1, boneco: 'eu', foto: 'fotos/mateus-lima.png', premio: 'tocha',
   premioReal: 'Um sushi por conta do Nego!',
   desculpas: ['Você deixou a toalha no meu banheiro!', 'Você trouxe as coisas?', 'FUSCA AZUL!'],
   frasesDaEsposa: ['Tu usou minha toalha de novo, Mateus?!', 'Põe o fone de ouvido!', 'Cadê o controle, Mateus?', 'Ah, tá bom!'],

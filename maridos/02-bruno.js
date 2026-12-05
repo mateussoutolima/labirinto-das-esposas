@@ -3,7 +3,7 @@
 //   index.html?testar=Bruno
 
 marido({
-  nome: 'Bruno', time: 2, boneco: 'bruno', foto: '', premio: 'tocha', premioReal: 'Uma dança com o Bruno!',
+  nome: 'Bruno', time: 2, boneco: 'bruno', foto: 'fotos/bruno.png', premio: 'tocha', premioReal: 'Uma dança com o Bruno!',
   // desculpas que ele usa como "ataque" na luta (se não tiver, usa a lista geral lá embaixo)
   // frases que a Nick vive falando: vão para o botão que faz a esposa falar
   frasesDaEsposa: [
