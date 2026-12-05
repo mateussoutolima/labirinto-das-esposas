@@ -329,7 +329,7 @@
       let result = null; // 'captured' | 'fled' | 'lost'
       const groomTurn = async () => {
         const atk = Phaser.Utils.Array.GetRandom((groom.desculpas && groom.desculpas.length) ? groom.desculpas : CONFIG.ataquesDosNoivos);
-        await this.type(`${groom.nome} usou "${atk}"`, 500);
+        await this.type(`${groom.nome} usou "${atk}"`, 2200); // tempo para dar para ler a desculpa
         sfx(this, 'sfx_golpe', 0.5);
         Input.buzz(this.team, 'golpe');
         this.tweens.add({ targets: gs, x: gs.x - 20, duration: 90, yoyo: true });

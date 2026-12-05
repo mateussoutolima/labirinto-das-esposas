@@ -48,12 +48,12 @@
       this.key = null;
     },
     refresh(scene) {
-      if (!Match || this.jingle || (window.Disco && Disco.on)) return; // durante a vinheta, quem decide é o fim dela
+      if (!Match || Match.winner != null || this.jingle || (window.Disco && Disco.on)) return; // durante a vinheta, quem decide é o fim dela; depois da vitória, vale a música dos créditos
       this.play(scene, this.want());
     },
     // um time acabou de encontrar um noivo
     encounter(scene) {
-      if (window.Disco && Disco.on) return;
+      if ((window.Disco && Disco.on) || (Match && Match.winner != null)) return;
       const battleOn = this.key === 'musica_batalha' && this.current && this.current.isPlaying;
       if (!battleOn || this.jingle || !scene.cache.audio.exists('jingle_encontro')) { this.refresh(scene); return; }
       this.current.pause();
@@ -263,7 +263,7 @@
       this.tweens.add({ targets: t, alpha: 0.2, duration: 600, yoyo: true, repeat: -1 });
       this.ready = this.time.now + 2500;
       this.rolling = false; this.done = false;
-      Music.play(this, 'musica_titulo');
+      this.startCreditsMusic();
       this.time.delayedCall(8000, () => this.rollCredits());
     }
     createSolo() {
@@ -277,15 +277,18 @@
       this.tweens.add({ targets: t, alpha: 0.2, duration: 600, yoyo: true, repeat: -1 });
       this.ready = this.time.now + 2500;
       this.rolling = false; this.done = false;
-      Music.play(this, 'musica_titulo');
+      this.startCreditsMusic();
       this.time.delayedCall(8000, () => this.rollCredits());
     }
-    // CRÉDITOS: depois do placar, rolam os créditos com a música escolhida
+    // a música dos créditos começa assim que o primeiro time vence e segue sem reiniciar
+    startCreditsMusic() {
+      Music.silence();
+      if (!Songs.play('creditos', this, true)) Music.play(this, 'musica_titulo');
+    }
+    // CRÉDITOS: depois do placar, rolam os créditos
     rollCredits() {
       if (this.rolling) return;
       this.rolling = true;
-      Music.silence();
-      if (!Songs.play('creditos', this, true)) Music.play(this, 'musica_titulo');
       const cx = W / 2, wrap = { width: W - 60 };
       const cover = this.add.rectangle(cx, H / 2, W, H, 0x05020a, 1).setDepth(19).setAlpha(0);
       this.tweens.add({ targets: cover, alpha: 1, duration: 800 });
