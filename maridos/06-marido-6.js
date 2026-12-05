@@ -3,6 +3,7 @@
 //   index.html?testar=Kitcao
 
 marido({
+  esposa: 'Doutora', // aparece no título, para o grupo dela escolher o lado
   nome: 'Kitcao', time: 2, boneco: 'kitcao', foto: 'fotos/heik.png', premio: 'tocha',
   premioReal: 'Uma taça de vinho no fim do dia de trabalho',
   desculpas: ['Tava trabalhando no home office!', 'Mas já limpamos semana passada!', 'Faço com calma!'],
