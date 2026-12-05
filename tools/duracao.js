@@ -78,7 +78,7 @@ function quiz() {
 // Um time: explora sempre a casa desconhecida mais próxima (com bússola, vai direto ao objetivo).
 function time(mz) {
   const { tiles } = mz;
-  const st = { t: 0, px: mz.start.x, py: mz.start.y, pick: false, compass: false, torches: 0, saida: false };
+  const st = { t: 0, px: mz.start.x, py: mz.start.y, pick: false, compass: false, torches: 0 };
   const known = new Set();
   const grooms = mz.grooms.map((g) => ({ ...g, done: false }));
   const wizards = mz.wizards.map((m) => ({ ...m, done: false }));
@@ -90,10 +90,13 @@ function time(mz) {
     const m = st.t / 60;
     if (A.bussola != null && m >= A.bussola && !applied.has('b')) { applied.add('b'); st.compass = true; }
     if (A.visao != null && m >= A.visao && !applied.has('v')) { applied.add('v'); st.torches = R.visao.length - 1; }
-    if (A.saida != null && m >= A.saida && !applied.has('s')) { applied.add('s'); st.saida = true; st.pick = true; st.compass = true; obstacles.forEach((o) => { o.open = true; }); }
+    if (A.maridos != null && m >= A.maridos && !applied.has('m')) { // os maridos que faltam vêm até a esposa
+      applied.add('m'); st.pick = true; st.compass = true; obstacles.forEach((o) => { o.open = true; });
+      for (const g of grooms) if (!g.done) { g.done = true; st.t += aventura(g.idx); }
+    }
   };
   const need = R.noivosParaSair === 'todos' || R.noivosParaSair == null ? grooms.length : Math.min(R.noivosParaSair, grooms.length);
-  const exitOpen = () => st.saida || grooms.filter((g) => g.done).length >= need;
+  const exitOpen = () => grooms.filter((g) => g.done).length >= need;
   const groomDone = (k) => grooms.some((g) => g.idx === k && g.done);
   const pass = (x, y) => {
     const o = obsAt(x, y);
@@ -130,6 +133,7 @@ function time(mz) {
     }
     ajudas();
   };
+  const floorTorches = new Set((mz.torches || []).map((t) => t.x + ',' + t.y));
   const objective = () => grooms.find((g) => !g.done) || mz.exit;
   see();
   for (let guard = 0; guard < 50000; guard++) {
@@ -171,6 +175,7 @@ function time(mz) {
     for (const k of steps) {
       [st.px, st.py] = k.split(',').map(Number);
       st.t += st.compass ? HUMANO.passoComBussola : HUMANO.passo;
+      if (floorTorches.delete(k)) st.torches++;
       see();
       const count = () => grooms.filter((g) => g.done).length + wizards.filter((m) => m.done).length + obstacles.filter((o) => o.open || o.seen).length;
       const before = count();
@@ -188,7 +193,7 @@ for (const cells of sizes.length ? sizes : [R.tamanhoLabirinto]) {
   const res = [], teams = [[], []];
   for (let i = 0; i < PARTIDAS; i++) {
     const s = 1 + Math.floor(rand() * 1e9);
-    const t = [0, 1].map((k) => time(Maze.generate(cells, s, CONFIG.magos, CONFIG.noivos, OBST, k)));
+    const t = [0, 1].map((k) => time(Maze.generate(cells, s, CONFIG.magos, CONFIG.noivos, OBST, k, { tochas: R.tochasNoChao })));
     teams[0].push(t[0]); teams[1].push(t[1]);
     res.push(Math.min(...t));
   }

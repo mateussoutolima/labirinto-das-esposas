@@ -10,12 +10,12 @@
     const seed = R.semente || Math.floor(Math.random() * 1e9);
     // um labirinto por time: mesma planta (mesma semente), cada um com os seus maridos e obstáculos
     const obstaculos = Maze.obstaclesOf(CONFIG.noivos);
-    const mazes = [0, 1].map((t) => Maze.generate(R.tamanhoLabirinto, seed, CONFIG.magos, CONFIG.noivos, obstaculos, G.SOLO ? null : t));
+    const mazes = [0, 1].map((t) => Maze.generate(R.tamanhoLabirinto, seed, CONFIG.magos, CONFIG.noivos, obstaculos, G.SOLO ? null : t, { tochas: R.tochasNoChao }));
     window.Match = {
       seed, mazes, obstaculos,
       startAt: 0,
       winner: null,
-      teams: [0, 1].map(() => ({ captured: [], prizes: [], torches: 0, pickaxe: false, compass: false, wizardsDone: new Set(), usedQuestions: new Set(), finishedAt: null, inBattle: false, withGroom: false, ajudas: new Set(), saidaLivre: false })),
+      teams: [0, 1].map(() => ({ captured: [], prizes: [], torches: 0, pickaxe: false, compass: false, wizardsDone: new Set(), usedQuestions: new Set(), finishedAt: null, inBattle: false, withGroom: false, ajudas: new Set(), maridosVem: false })),
     };
   }
 
