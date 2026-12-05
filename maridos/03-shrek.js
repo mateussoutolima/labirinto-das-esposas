@@ -3,7 +3,7 @@
 //   index.html?testar=Jureg
 
 marido({
-  nome: 'Jureg', time: 1, boneco: 'jureg', foto: 'fotos/artur.png', premio: 'picareta',
+  nome: 'Jureg', time: 1, boneco: 'jureg', foto: 'fotos/artur.png', premio: 'tocha',
   premioReal: 'Praia no Campeche e jantar no Bonomi!',
   desculpas: ['Fico pronto em 5 minutos!', 'Já faço!', 'Fechando o computador pra descer!', 'Só mais um chocolate!', 'Não vi o celular!'],
   frasesDaEsposa: ['Chero, vamos nos atrasar.', 'Tu não atende este celular.', 'Se atrasou dnv.', 'Não fez o que eu te pedi né?', 'Tá exagerando hoje.'],

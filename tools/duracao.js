@@ -181,6 +181,7 @@ function time(mz) {
       [st.px, st.py] = k.split(',').map(Number);
       st.t += st.compass ? HUMANO.passoComBussola : HUMANO.passo;
       if (floorTorches.delete(k)) st.torches++;
+      if (mz.pickaxe && st.px === mz.pickaxe.x && st.py === mz.pickaxe.y) st.pick = true;
       see();
       const bicho = bichos.find((b) => !b.done && b.x === st.px && b.y === st.py);
       if (bicho) { bicho.done = true; st.t += 2; }

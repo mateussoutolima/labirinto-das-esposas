@@ -72,6 +72,10 @@
         return { ...t, sprite: s, taken: false };
       });
 
+      // picareta no chão, perto da pedra do caminho: passar por cima pega
+      this.pickaxeItem = mz.pickaxe && this.add.image(mz.pickaxe.x * TILE + 8, mz.pickaxe.y * TILE + 8, 'picareta').setDepth(3);
+      if (this.pickaxeItem) this.tweens.add({ targets: this.pickaxeItem, y: this.pickaxeItem.y - 2, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+
       // bichos perdidos (obstáculo com "buscar"): passar por cima pega
       this.bichos = (mz.bichos || []).map((b) => {
         const tex = this.textures.exists(b.imagem) ? b.imagem : 'coracao';
@@ -225,6 +229,10 @@
         this.faceSprite(this.player, dir, this.team * 10);
         const t = this.tileAt(f.x, f.y);
         if (t === T.WALL && time - (this.lastWallBuzz || 0) > 450) { this.lastWallBuzz = time; Input.buzz(this.team, 'parede'); }
+        if (t === T.ROCK && this.state.pickaxe) { // com a picareta, é preciso apertar A
+          if (time - this.lastBlockMsg > 2500) { this.lastBlockMsg = time; this.ui.toast('Aperte A para usar a picareta!'); }
+          return;
+        }
         if ((t === T.EXIT || t === T.ROCK || this.groomAt(f.x, f.y) || this.obstacleAt(f.x, f.y)) && time - this.lastBlockMsg > 1500) { this.lastBlockMsg = time; this.interact(); }
         return;
       }
@@ -326,6 +334,19 @@
       this.ui.toast('+1 TOCHA! Dá pra enxergar mais longe.');
     }
 
+    pickPickaxe() {
+      const s = this.pickaxeItem, p = this.mz.pickaxe;
+      if (!s || this.px !== p.x || this.py !== p.y) return;
+      this.pickaxeItem = null;
+      this.state.pickaxe = true;
+      this.tweens.killTweensOf(s);
+      this.tweens.add({ targets: s, y: s.y - 14, alpha: 0, scale: 1.8, duration: 600, onComplete: () => s.destroy() });
+      sfx(this, 'sfx_magia', 0.6);
+      Input.buzz(this.team, 'acerto');
+      this.ui.refreshHud();
+      this.ui.toast('Acharam uma PICARETA! Dá pra quebrar as pedras.');
+    }
+
     pickBicho() {
       const b = this.bichos.find((it) => !it.taken && it.x === this.px && it.y === this.py);
       if (!b) return;
@@ -342,6 +363,7 @@
 
     arrived() {
       this.pickTorch();
+      this.pickPickaxe();
       this.pickBicho();
       this.radarDist = this.groomDistance();
       const t = this.tileAt(this.px, this.py);
@@ -427,9 +449,10 @@
       const ob = this.obstacleAt(f.x, f.y);
       if (ob) { await this.obstacle(ob); return; }
       const t = this.tileAt(f.x, f.y);
+      // com a picareta, A sempre dá uma picaretada na frente; só a pedra quebra
+      if (this.state.pickaxe && t !== T.EXIT) { await this.swingPickaxe(f); return; }
       if (t === T.ROCK) {
-        if (this.state.pickaxe) await this.breakRock(f.x, f.y);
-        else await this.ui.say(['Uma pedra enorme bloqueia o caminho.', 'Com uma PICARETA dava pra quebrar...']);
+        await this.ui.say(['Uma pedra enorme bloqueia o caminho.', 'Com uma PICARETA dava pra quebrar... Deve ter uma aqui por perto!']);
       } else if (t === T.EXIT) {
         const need = needGrooms(this.team);
         await this.ui.say([`A SAÍDA está trancada!`, `Ela só abre quando ${need} maridos estiverem com vocês. Agora são ${this.state.captured.length}.`]);
@@ -463,6 +486,30 @@
       sfx(this, 'sfx_magia', 0.6);
       Input.buzz(this.team, 'resolvido');
       this.tweens.add({ targets: ob.sprite, alpha: 0, scale: 0.2, angle: 90, duration: 500, onComplete: () => ob.sprite.destroy() });
+    }
+
+    // a esposa levanta a picareta e golpeia a casa da frente
+    async swingPickaxe(f) {
+      this.ui.mode = 'busy';
+      const [dx, dy] = V[this.facing];
+      const lado = this.facing === 'left' ? -1 : 1;
+      const base = this.team * 10;
+      this.faceSprite(this.player, this.facing, base);
+      const px = this.px * TILE + 8, py = this.py * TILE + 6;
+      // cabo preso na mão: gira de trás (erguida) para a frente (golpe)
+      const tool = this.add.image(px + dx * 4 + lado * 2, py + dy * 4 + 2, 'picareta')
+        .setOrigin(0.15, 0.85).setFlipX(lado < 0).setDepth(this.facing === 'up' ? 3.9 : 6).setAngle(lado * -70);
+      if (lado < 0) tool.setOrigin(0.85, 0.85);
+      const tween = (cfg) => new Promise((r) => this.tweens.add({ ...cfg, onComplete: r }));
+      await tween({ targets: tool, angle: lado * -95, duration: 120 });
+      this.tweens.add({ targets: this.player, x: px + dx * 3, y: py + dy * 3, duration: 90, yoyo: true });
+      await tween({ targets: tool, angle: lado * 55, x: tool.x + dx * 6, y: tool.y + dy * 6, duration: 110, ease: 'Quad.easeIn' });
+      const acertou = this.tileAt(f.x, f.y) === T.ROCK;
+      if (acertou) await this.breakRock(f.x, f.y);
+      await G.wait(this, 90);
+      tool.destroy();
+      this.player.setPosition(px, py);
+      if (this.ui.mode === 'busy') this.ui.mode = 'explore';
     }
 
     async breakRock(x, y) {

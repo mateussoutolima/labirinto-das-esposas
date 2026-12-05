@@ -69,7 +69,9 @@ acrescente uma entrada nele.
   cada uma em sua metade da tela. Elas compartilham o estado da partida em `window.Match`, criado em
   `src/scenes-menu.js`. `Maze.generate` (`src/maze.js`) gera o labirinto de um time; a partida usa
   `Maze.generatePair`, que dá a mesma planta aos dois e sorteia outra se algum marido, obstáculo
-  ou item não couber. A ordem dos noivos garante que a picareta aparece antes da pedra.
+  ou item não couber. Os **dois** labirintos têm uma pedra no caminho e uma picareta no chão perto
+  dela, do lado de cá, a uns 6 a 14 passos (`mz.gate` e `mz.pickaxe`): fácil de achar, sem travar ninguém.
+  A picareta é usada com o botão A (`World.swingPickaxe`); esbarrar na pedra não a quebra.
 - **Luta:** os golpes das esposas e seus efeitos estão em `MOVES` e `applyEffect`/`groomTurn`
   (`src/ui.js`); o menu comporta 6. Com `foto:`, o marido aparece recortado do fundo liso
   (`semFundo`, em `src/scenes-menu.js`); sem foto, aparece o boneco.
@@ -111,8 +113,7 @@ com ajuda de uma IA. Ao adicionar sons ou imagens de terceiros, registre a licen
 - `obstaculo.buscar` (lista de `{ imagem, nome }`) espalha itens que também precisam ser achados
   para o obstáculo abrir. Eles ficam em salas alcançáveis antes dele (mesma garantia acima).
 - Hoje são 3 por time. Ao mudar times ou jornadas, rode `checar.js` e `duracao.js` e olhe o tempo
-  de **cada** time, não só o do vencedor. Cada time deve ter um marido que dá a picareta para ter
-  a pedra no caminho.
+  de **cada** time, não só o do vencedor.
 - Ao mexer no gerador, gere milhares de sementes e confira: todos os maridos, obstáculos e itens
   presentes, e sempre há solução.
 - Bonecos (`boneco: 'nome'` → `assets/noivo_nome.png` e `noivo_nome_mundo.png`) e desenhos de
