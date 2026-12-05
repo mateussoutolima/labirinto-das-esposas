@@ -257,7 +257,7 @@
       const rooms = [];
       for (let cy = 0; cy < cells; cy++) for (let cx = 0; cx < cells; cx++) rooms.push({ x: cx * 2 + 1, y: cy * 2 + 1 });
       for (let i = rooms.length - 1; i > 0; i--) { const j = Math.floor(tr() * (i + 1)); [rooms[i], rooms[j]] = [rooms[j], rooms[i]]; }
-      const minGap = Math.max(4, Math.floor(cells * 0.7));
+      const minGap = Math.max(4, Math.floor(cells * 0.4));
       for (const c of rooms) {
         if (torches.length >= want) break;
         if (d0.dist[c.y * w + c.x] < 8 || (c.x === exit.x && c.y === exit.y)) continue;
@@ -267,6 +267,35 @@
       }
       for (const t of torches) wizardAt.add(key(t)); // sem flores em cima
     }
+
+    // BICHOS PERDIDOS (obstáculo com "buscar"): o obstáculo só abre depois de achá-los. Eles ficam
+    // em salas alcançáveis sem passar por pedras, por este obstáculo ou pelos seguintes (assim a
+    // partida sempre tem solução), perto do marido responsável e separados uns dos outros.
+    const bichos = [];
+    obstacles.forEach((o, oi) => {
+      const lista = obstaclesCfg[o.idx].buscar || [];
+      if (!lista.length) return;
+      const dono = grooms.find((g) => g.idx === o.groomIdx);
+      const blocked = new Set(obstacles.slice(oi).map(key));
+      const dist = bfs(tiles, w, h, dono.x, dono.y, (t, x, y) => isFloor(t) && t !== T.ROCK && !blocked.has(x + ',' + y)).dist;
+      const salas = [];
+      for (let cy = 0; cy < cells; cy++) for (let cx = 0; cx < cells; cx++) {
+        const x = cx * 2 + 1, y = cy * 2 + 1, d = dist[y * w + x];
+        if (d < 3 || (x === start.x && y === start.y) || (x === exit.x && y === exit.y) || wizardAt.has(x + ',' + y)) continue;
+        salas.push({ x, y, d });
+      }
+      salas.sort((a, b) => a.d - b.d);
+      lista.forEach((b, k) => {
+        const longe = (c, gap) => bichos.every((p) => Math.abs(p.x - c.x) + Math.abs(p.y - c.y) >= gap);
+        const livres = salas.filter((c) => !wizardAt.has(key(c)));
+        let cands = livres.filter((c) => c.d >= 6 && longe(c, 6));
+        if (!cands.length) cands = livres;
+        if (!cands.length) return; // sem lugar: este bicho fica de fora (não é exigido)
+        const c = cands[(seed + 7 * k) % Math.min(cands.length, 8)];
+        bichos.push({ x: c.x, y: c.y, ob: o.idx, k, imagem: b.imagem, nome: b.nome });
+        wizardAt.add(key(c));
+      });
+    });
 
     // canteiros de flores (onde aparecem os noivos)
     const floorTiles = [];
@@ -295,7 +324,7 @@
     tiles[exit.y][exit.x] = T.EXIT;
 
     for (const o of obstacles) if (tiles[o.y][o.x] === T.FLOOR2) tiles[o.y][o.x] = T.FLOOR;
-    return { w, h, tiles, start, exit, wizards, grooms, obstacles, torches, gate, pathLength: path.length };
+    return { w, h, tiles, start, exit, wizards, grooms, obstacles, torches, bichos, gate, pathLength: path.length };
   }
 
   // obstáculos vêm dentro de cada marido (campo "obstaculo" no arquivo dele em maridos/)
@@ -303,5 +332,24 @@
     return (noivos || []).filter((n) => n.obstaculo).map((n) => Object.assign({}, n.obstaculo, { marido: n.nome }));
   }
 
-  window.Maze = { T, generate, groomInTeam, obstaclesOf };
+  // os labirintos de uma partida. Nem toda planta comporta todos os maridos, obstáculos e bichos
+  // (um marido que não coubesse ficaria de fora): nesse caso sorteia outra, igual para os dois times.
+  // teams: [0, 1] na TV; [null, null] no celular.
+  function generatePair(cells, seed, wizardsCfg, groomsCfg, obstaclesCfg, teams, opts) {
+    const completo = (mz, team) => {
+      const meus = (groomsCfg || []).map((g, k) => k).filter((k) => groomInTeam(groomsCfg[k], team));
+      const obs = resolveObstacles(obstaclesCfg, groomsCfg, (k) => meus.includes(k));
+      const bichos = obs.reduce((a, o) => a + (obstaclesCfg[o.idx].buscar || []).length, 0);
+      return mz.grooms.length === meus.length && mz.obstacles.length === obs.length && mz.bichos.length === bichos;
+    };
+    let mazes;
+    for (let i = 0; i < 50; i++) {
+      const s = (seed + i * 7919) >>> 0;
+      mazes = teams.map((t) => generate(cells, s, wizardsCfg, groomsCfg, obstaclesCfg, t, opts));
+      if (mazes.every((mz, k) => completo(mz, teams[k]))) break;
+    }
+    return mazes;
+  }
+
+  window.Maze = { T, generate, generatePair, groomInTeam, obstaclesOf };
 })();

@@ -83,6 +83,8 @@ function time(mz) {
   const grooms = mz.grooms.map((g) => ({ ...g, done: false }));
   const wizards = mz.wizards.map((m) => ({ ...m, done: false }));
   const obstacles = (mz.obstacles || []).map((o) => ({ ...o, cfg: OBST[o.idx], seen: false, open: false }));
+  const bichos = (mz.bichos || []).map((b) => ({ ...b, done: false }));
+  const semBicho = (o) => !bichos.some((b) => b.ob === o.idx && !b.done);
   const obsAt = (x, y) => obstacles.find((o) => o.x === x && o.y === y);
   const A = R.ajudas || {};
   const applied = new Set();
@@ -92,6 +94,7 @@ function time(mz) {
     if (A.visao != null && m >= A.visao && !applied.has('v')) { applied.add('v'); st.torches = R.visao.length - 1; }
     if (A.maridos != null && m >= A.maridos && !applied.has('m')) { // os maridos que faltam vêm até a esposa
       applied.add('m'); st.pick = true; st.compass = true; obstacles.forEach((o) => { o.open = true; });
+      bichos.forEach((b) => { b.done = true; });
       for (const g of grooms) if (!g.done) { g.done = true; st.t += aventura(g.idx); }
     }
   };
@@ -100,7 +103,7 @@ function time(mz) {
   const groomDone = (k) => grooms.some((g) => g.idx === k && g.done);
   const pass = (x, y) => {
     const o = obsAt(x, y);
-    if (o && !o.open && !groomDone(o.groomIdx)) return false;
+    if (o && !o.open && !(groomDone(o.groomIdx) && semBicho(o))) return false;
     return tiles[y][x] !== T.WALL && (tiles[y][x] !== T.ROCK || st.pick) && !wizards.some((m) => m.x === x && m.y === y && !m.passou);
   };
   const texto = (s) => (typeof s === 'string' ? s : s.narrador || '');
@@ -120,7 +123,7 @@ function time(mz) {
     }
     for (const o of obstacles) {
       if (o.open || Math.abs(o.x - st.px) + Math.abs(o.y - st.py) !== 1) continue;
-      if (groomDone(o.groomIdx)) { o.open = true; st.t += (o.cfg.resolve || []).reduce((a, s) => a + ler(texto(s)), 0); }
+      if (groomDone(o.groomIdx) && semBicho(o)) { o.open = true; st.t += (o.cfg.resolve || []).reduce((a, s) => a + ler(texto(s)), 0); }
       else if (!o.seen) { o.seen = true; st.t += (o.cfg.bloqueado || []).reduce((a, s) => a + ler(texto(s)), 0) + ler('Só o Bruno resolve isso. Encontrem ele e tragam até aqui!'); }
     }
     for (const m of wizards) {
@@ -134,7 +137,8 @@ function time(mz) {
     ajudas();
   };
   const floorTorches = new Set((mz.torches || []).map((t) => t.x + ',' + t.y));
-  const objective = () => grooms.find((g) => !g.done) || mz.exit;
+  const objective = () => bichos.find((b) => !b.done && obstacles.some((o) => !o.open && o.idx === b.ob && groomDone(o.groomIdx)))
+    || grooms.find((g) => !g.done) || mz.exit;
   see();
   for (let guard = 0; guard < 50000; guard++) {
     events();
@@ -142,11 +146,12 @@ function time(mz) {
     // marido ou mago já à vista: vai até ele
     const seen = [...grooms, ...wizards].filter((c) => !c.done && known.has(c.x + ',' + c.y));
     const goalOf = (nx, ny) => {
+      if (bichos.some((b) => !b.done && known.has(b.x + ',' + b.y) && nx === b.x && ny === b.y)) return true;
       if (seen.some((c) => Math.abs(nx - c.x) + Math.abs(ny - c.y) === 1)) return true;
       const o = objective();
       if (st.compass || (exitOpen() && known.has(mz.exit.x + ',' + mz.exit.y))) {
         if (o === mz.exit && !exitOpen()) return D.some(([ex, ey]) => !known.has((nx + ex) + ',' + (ny + ey)));
-        return Math.abs(nx - o.x) + Math.abs(ny - o.y) <= (o === mz.exit ? 0 : 1);
+        return Math.abs(nx - o.x) + Math.abs(ny - o.y) <= (o === mz.exit || bichos.includes(o) ? 0 : 1);
       }
       return D.some(([ex, ey]) => !known.has((nx + ex) + ',' + (ny + ey)));
     };
@@ -177,10 +182,12 @@ function time(mz) {
       st.t += st.compass ? HUMANO.passoComBussola : HUMANO.passo;
       if (floorTorches.delete(k)) st.torches++;
       see();
-      const count = () => grooms.filter((g) => g.done).length + wizards.filter((m) => m.done).length + obstacles.filter((o) => o.open || o.seen).length;
+      const bicho = bichos.find((b) => !b.done && b.x === st.px && b.y === st.py);
+      if (bicho) { bicho.done = true; st.t += 2; }
+      const count = () => bichos.filter((b) => b.done).length + grooms.filter((g) => g.done).length + wizards.filter((m) => m.done).length + obstacles.filter((o) => o.open || o.seen).length;
       const before = count();
       events();
-      if (count() !== before) break;
+      if (bicho || count() !== before) break;
       if (exitOpen() && st.px === mz.exit.x && st.py === mz.exit.y) return st.t;
     }
   }
@@ -193,7 +200,7 @@ for (const cells of sizes.length ? sizes : [R.tamanhoLabirinto]) {
   const res = [], teams = [[], []];
   for (let i = 0; i < PARTIDAS; i++) {
     const s = 1 + Math.floor(rand() * 1e9);
-    const t = [0, 1].map((k) => time(Maze.generate(cells, s, CONFIG.magos, CONFIG.noivos, OBST, k, { tochas: R.tochasNoChao })));
+    const t = Maze.generatePair(cells, s, CONFIG.magos, CONFIG.noivos, OBST, [0, 1], { tochas: R.tochasNoChao }).map(time);
     teams[0].push(t[0]); teams[1].push(t[1]);
     res.push(Math.min(...t));
   }

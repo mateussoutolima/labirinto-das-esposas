@@ -10,12 +10,12 @@
     const seed = R.semente || Math.floor(Math.random() * 1e9);
     // um labirinto por time: mesma planta (mesma semente), cada um com os seus maridos e obstáculos
     const obstaculos = Maze.obstaclesOf(CONFIG.noivos);
-    const mazes = [0, 1].map((t) => Maze.generate(R.tamanhoLabirinto, seed, CONFIG.magos, CONFIG.noivos, obstaculos, G.SOLO ? null : t, { tochas: R.tochasNoChao }));
+    const mazes = Maze.generatePair(R.tamanhoLabirinto, seed, CONFIG.magos, CONFIG.noivos, obstaculos, G.SOLO ? [null, null] : [0, 1], { tochas: R.tochasNoChao });
     window.Match = {
       seed, mazes, obstaculos,
       startAt: 0,
       winner: null,
-      teams: [0, 1].map(() => ({ captured: [], prizes: [], torches: 0, pickaxe: false, compass: false, wizardsDone: new Set(), usedQuestions: new Set(), finishedAt: null, inBattle: false, withGroom: false, ajudas: new Set(), maridosVem: false })),
+      teams: [0, 1].map(() => ({ captured: [], prizes: [], torches: 0, pickaxe: false, compass: false, wizardsDone: new Set(), usedQuestions: new Set(), bichos: new Set(), finishedAt: null, inBattle: false, withGroom: false, ajudas: new Set(), maridosVem: false })),
     };
   }
 
@@ -116,7 +116,7 @@
         if (exists(`noivo_${b}_mundo.png`)) this.load.spritesheet(`noivo_${b}_mundo`, A(`noivo_${b}_mundo.png`), { frameWidth: 16, frameHeight: 16 });
         if (exists(`noivo_${b}.png`)) this.load.image(`noivo_${b}`, A(`noivo_${b}.png`));
       }
-      for (const im of new Set(Maze.obstaclesOf(CONFIG.noivos).map((o) => o.imagem).filter(Boolean))) {
+      for (const im of new Set(Maze.obstaclesOf(CONFIG.noivos).flatMap((o) => [o.imagem, ...(o.buscar || []).map((b) => b.imagem)]).filter(Boolean))) {
         if (exists(im + '.png')) this.load.image(im, A(im + '.png'));
       }
       this.load.spritesheet('tiles', A('tiles.png'), { frameWidth: 16, frameHeight: 16 });

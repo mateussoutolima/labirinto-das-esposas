@@ -81,6 +81,8 @@ com ajuda de uma IA. Ao adicionar sons ou imagens de terceiros, registre a licen
   seguindo a esposa. `src/maze.js` põe esse marido numa sala fora do caminho, alcançável antes do
   obstáculo (sem passar por pedras nem pelos obstáculos seguintes). Isso garante que a partida
   sempre tem solução; mantenha essa garantia ao mexer no gerador.
+- `obstaculo.buscar` (lista de `{ imagem, nome }`) espalha itens que também precisam ser achados
+  para o obstáculo abrir. Eles ficam em salas alcançáveis antes dele (mesma garantia acima).
 - Bonecos (`boneco: 'nome'` → `assets/noivo_nome.png` e `noivo_nome_mundo.png`) e desenhos de
   obstáculo (`imagem: 'nome'` → `assets/nome.png`) são carregados pelo nome em `src/scenes-menu.js`.
 

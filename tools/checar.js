@@ -84,6 +84,10 @@ for (const n of CONFIG.noivos) {
     const o = n.obstaculo;
     if (!o.imagem || !asset(o.imagem + '.png')) bad(who, `obstáculo: imagem '${o.imagem}' não existe em assets/ (use 'louca' ou 'toalha', ou rode o desenho novo)`);
     if (!Array.isArray(o.bloqueado) || !o.bloqueado.length) bad(who, 'obstáculo: falta "bloqueado" (o que aparece quando o time chega sem o marido)');
+    for (const b of o.buscar || []) {
+      if (!b.nome) bad(who, 'obstáculo: cada item de "buscar" precisa de um nome');
+      if (!b.imagem || !asset(b.imagem + '.png')) bad(who, `obstáculo: imagem '${b.imagem}' de "buscar" não existe em assets/`);
+    }
     if (!Array.isArray(o.resolve) || !o.resolve.length) bad(who, 'obstáculo: falta "resolve" (o que acontece quando ele está junto)');
   }
   if (ok || only) console.log(`✓ ${who}: ${(n.aventura || []).length} passos` + (n.time ? `, time ${n.time}` : ', nos dois times') + (n.obstaculo ? `, obstáculo ${n.obstaculo.imagem}` : ''));
