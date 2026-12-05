@@ -115,20 +115,7 @@
     });
     grooms.sort((a, b) => a.i - b.i);
 
-    // pedra que bloqueia o caminho (precisa da picareta)
-    let gate = null;
-    const pickGroom = grooms.find((g) => groomsCfg[g.idx].premio === 'picareta');
-    const pickWizardCfg = wizardsCfg.some((w) => w.recompensa === 'picareta');
-    let gi = -1;
-    if (pickGroom) {
-      const next = grooms.find((g) => g.i > pickGroom.i);
-      gi = Math.floor((pickGroom.i + (next ? next.i : path.length - 1)) / 2);
-    } else if (pickWizardCfg) gi = Math.floor(path.length * 0.55);
-    if (gi > 0) {
-      while (gi < path.length - 2 && path[gi].x % 2 === 1 && path[gi].y % 2 === 1) gi++; // num corredor, não numa sala
-      gate = path[gi];
-      tiles[gate.y][gate.x] = T.ROCK;
-    }
+    let gate = null, pickaxe = null;
     const onPath = new Set(path.map((p) => p.x + ',' + p.y));
     const key = (p) => p.x + ',' + p.y;
 
@@ -151,7 +138,7 @@
           dPath[nc] = dPath[c] + 1; attach[nc] = attach[c]; q.push(nc);
         }
       }
-      const taken = (i) => grooms.some((g) => !g.side && Math.abs(g.i - i) < 3) || (gate && Math.abs(gi - i) < 3) ||
+      const taken = (i) => grooms.some((g) => !g.side && Math.abs(g.i - i) < 3) || 
         obstacles.some((o) => Math.abs(o.i - i) < 5);
       const usedRooms = new Set();
       obsList.forEach((o, j) => {
@@ -188,12 +175,44 @@
       });
       grooms.sort((a, b) => a.i - b.i);
     }
+    // PEDRA E PICARETA: todo labirinto tem as duas. A picareta fica no chão perto da pedra (nem
+    // colada, nem longe: uns 6 a 14 passos, de preferência num corredor que sai do caminho), sempre
+    // do lado de cá: dá para pegar sem quebrar pedra nem passar por obstáculo. Por isso a pedra do
+    // caminho conta como passagem nas contas de alcance abaixo.
+    const ocupada = (x, y) => grooms.some((g) => g.x === x && g.y === y) || obstacles.some((o) => o.x === x && o.y === y);
+    const alvo = Math.floor(path.length * 0.3);
+    const noCaminho = new Set(path.map((p) => p.x + ',' + p.y));
+    for (let d = 0; d < path.length && !gate; d++) {
+      for (const i of [alvo + d, alvo - d]) {
+        if (i < 10 || i > path.length - 4 || (path[i].x % 2 === 1 && path[i].y % 2 === 1) || ocupada(path[i].x, path[i].y)) continue;
+        // distância a pé a partir da casa logo antes da pedra, sem passar por ela nem por obstáculos
+        const antes = path[i - 1];
+        const dist = bfs(tiles, w, h, antes.x, antes.y, (t, x, y) => isFloor(t) && !(x === path[i].x && y === path[i].y) &&
+          !obstacles.some((o) => o.x === x && o.y === y)).dist;
+        if (dist[start.y * w + start.x] < 0) continue; // há um obstáculo antes: a pedra ficaria atrás dele
+        const salas = [];
+        for (let y = 1; y < h - 1; y += 2) for (let x = 1; x < w - 1; x += 2) {
+          const n = dist[y * w + x];
+          if (n < 4 || (x === start.x && y === start.y) || ocupada(x, y)) continue;
+          // quanto menor, melhor: perto de 9 passos e fora do caminho
+          salas.push({ x, y, nota: Math.abs(n - 9) + (noCaminho.has(x + ',' + y) ? 5 : 0), n });
+        }
+        salas.sort((p, q) => p.nota - q.nota);
+        if (!salas.length || salas[0].n > 14) continue;
+        gate = path[i]; pickaxe = { x: salas[0].x, y: salas[0].y };
+        tiles[gate.y][gate.x] = T.ROCK;
+        break;
+      }
+    }
+    const semPedraSolta = (t, x, y) => isFloor(t) && (t !== T.ROCK || (gate && x === gate.x && y === gate.y));
+
     const sideGroomsOk = () => grooms.filter((g) => g.side).every((g) => {
       const blocked = new Set(obstacles.slice(g.obstacle).map(key));
-      return reach(blocked)[g.y * w + g.x] >= 0;
+      const dist = bfs(tiles, w, h, start.x, start.y, (t, x, y) => semPedraSolta(t, x, y) && !blocked.has(x + ',' + y)).dist;
+      return dist[g.y * w + g.x] >= 0;
     });
 
-    const noRock = (t) => isFloor(t) && t !== T.ROCK;
+    const noRock = semPedraSolta;
     const regionA = bfs(tiles, w, h, start.x, start.y, noRock).dist;
 
     // becos sem saída (lugar dos magos)
@@ -226,7 +245,7 @@
       const facing = c.open[1] < 0 ? 'up' : c.open[1] > 0 ? 'down' : c.open[0] < 0 ? 'left' : 'right';
       wizards.push({ x: c.x, y: c.y, facing, idx, ...cfg });
     });
-    const wizardAt = new Set(wizards.map(key).concat(grooms.map(key), obstacles.map(key)));
+    const wizardAt = new Set(wizards.map(key).concat(grooms.map(key), obstacles.map(key), pickaxe ? [key(pickaxe)] : []));
 
     // pedras extras em corredores laterais (sem prender o mago da picareta)
     const corridors = [];
@@ -244,7 +263,8 @@
       tiles[c.y][c.x] = T.ROCK;
       // a pedra não pode prender o mago da picareta nem um marido que abre um obstáculo
       const blocksWizard = pickWiz && bfs(tiles, w, h, start.x, start.y, noRock).dist[pickWiz.y * w + pickWiz.x] < 0;
-      if (blocksWizard || !sideGroomsOk()) { tiles[c.y][c.x] = T.FLOOR; continue; }
+      const blocksPickaxe = pickaxe && bfs(tiles, w, h, start.x, start.y, (t, x, y) => isFloor(t) && t !== T.ROCK && !obstacles.some((o) => o.x === x && o.y === y)).dist[pickaxe.y * w + pickaxe.x] < 0;
+      if (blocksWizard || blocksPickaxe || !sideGroomsOk()) { tiles[c.y][c.x] = T.FLOOR; continue; }
       i++;
     }
 
@@ -277,7 +297,7 @@
       if (!lista.length) return;
       const dono = grooms.find((g) => g.idx === o.groomIdx);
       const blocked = new Set(obstacles.slice(oi).map(key));
-      const dist = bfs(tiles, w, h, dono.x, dono.y, (t, x, y) => isFloor(t) && t !== T.ROCK && !blocked.has(x + ',' + y)).dist;
+      const dist = bfs(tiles, w, h, dono.x, dono.y, (t, x, y) => semPedraSolta(t, x, y) && !blocked.has(x + ',' + y)).dist;
       const salas = [];
       for (let cy = 0; cy < cells; cy++) for (let cx = 0; cx < cells; cx++) {
         const x = cx * 2 + 1, y = cy * 2 + 1, d = dist[y * w + x];
@@ -324,7 +344,7 @@
     tiles[exit.y][exit.x] = T.EXIT;
 
     for (const o of obstacles) if (tiles[o.y][o.x] === T.FLOOR2) tiles[o.y][o.x] = T.FLOOR;
-    return { w, h, tiles, start, exit, wizards, grooms, obstacles, torches, bichos, gate, pathLength: path.length };
+    return { w, h, tiles, start, exit, wizards, grooms, obstacles, torches, bichos, gate, pickaxe, pathLength: path.length };
   }
 
   // obstáculos vêm dentro de cada marido (campo "obstaculo" no arquivo dele em maridos/)
@@ -340,7 +360,7 @@
       const meus = (groomsCfg || []).map((g, k) => k).filter((k) => groomInTeam(groomsCfg[k], team));
       const obs = resolveObstacles(obstaclesCfg, groomsCfg, (k) => meus.includes(k));
       const bichos = obs.reduce((a, o) => a + (obstaclesCfg[o.idx].buscar || []).length, 0);
-      return mz.grooms.length === meus.length && mz.obstacles.length === obs.length && mz.bichos.length === bichos;
+      return mz.grooms.length === meus.length && mz.obstacles.length === obs.length && mz.bichos.length === bichos && !!mz.gate && !!mz.pickaxe;
     };
     let mazes;
     for (let i = 0; i < 50; i++) {

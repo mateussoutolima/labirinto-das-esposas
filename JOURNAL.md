@@ -18,6 +18,8 @@ Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é p
 - Boneco do Nego mais magro no mapa e boneco novo do Jureg.
 - PR #5 com a última leva, já com merge.
 - Jornada do Kitcao (vaga 6, antes chamada de Rike), com boneco próprio.
+- Correção: os dois labirintos tinham ficado sem pedra no caminho. Agora ambos têm pedra e
+  picareta no chão, perto dela; a picareta é usada com o botão A, com animação.
 
 ### Decisões
 - Três maridos por time. Time 1: Nego, Jureg, Castelo. Time 2: Bruno, Sulei, Kitcao.
