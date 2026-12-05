@@ -16,6 +16,7 @@ Quem preferir escrever à mão segue o modelo abaixo.
 ```js
 marido({
   nome: 'Bruno',
+  esposa: 'Nick',       // aparece no título, para o grupo dela escolher o lado
   time: 2,              // 1 = time da esquerda, 2 = time da direita; sem "time" = nos dois
   boneco: 3,            // 1 a 6 = bonecos prontos; ou o nome de um boneco desenhado (ex.: 'bruno')
   foto: '',             // opcional: 'fotos/bruno.jpg' aparece no lugar do retrato

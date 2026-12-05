@@ -192,14 +192,17 @@
         const x = i === 0 ? W * 0.27 : W * 0.73;
         const spr = this.add.sprite(x, 290, 'noivas', i * 10).setScale(6).play(`b${i}_down`);
         txt(this, x, 370, t.nome, 16, t.cor, { pixel: true, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
-        this['padTxt' + i] = txt(this, x, 405, '', 26, '#d0c8e8', { align: 'center' }).setOrigin(0.5, 0);
+        // as esposas de cada time, para cada grupo pegar o lado com os próprios maridos
+        const esposas = CONFIG.noivos.filter((n) => n.esposa && Maze.groomInTeam(n, i)).map((n) => n.esposa);
+        txt(this, x, 400, esposas.join('  •  '), 32, '#ffffff', { align: 'center', wordWrap: { width: W / 2 - 30 }, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
+        this['padTxt' + i] = txt(this, x, 422, '', 24, '#d0c8e8', { align: 'center' }).setOrigin(0.5, 0);
         return spr;
       });
       this.add.image(W / 2, 290, 'alianca').setScale(5);
-      this.startTxt = txt(this, W / 2, 470, '', 32, '#fff27a').setOrigin(0.5);
+      this.startTxt = txt(this, W / 2, 492, '', 30, '#fff27a').setOrigin(0.5);
       this.tweens.add({ targets: this.startTxt, alpha: 0.2, duration: 600, yoyo: true, repeat: -1 });
       this.testBtn = txt(this, W - 16, 16, 'Testar controles', 22, '#1a1426', { backgroundColor: '#ffd6e6', padding: { x: 10, y: 5 } }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
-      txt(this, W / 2, 515, 'Y: trocar os lados   •   − ou T: testar controles   •   Enter: começar já', 22, '#8a80a8').setOrigin(0.5);
+      txt(this, W / 2, 524, 'Y: trocar os lados   •   − ou T: testar controles   •   Enter: começar já', 22, '#8a80a8').setOrigin(0.5);
 
       this.ready = [false, false];
       this.input.on('pointerdown', (ptr, objs) => {

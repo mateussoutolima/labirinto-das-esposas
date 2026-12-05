@@ -2,6 +2,7 @@
 // Como escrever: veja maridos/LEIAME.md. Para testar só esta jornada:
 //   index.html?testar=Castelo
 marido({
+  esposa: 'Sachi', // aparece no título, para o grupo dela escolher o lado
   nome: 'Castelo', time: 1, boneco: 5, foto: 'fotos/matheus.png', premio: 'bussola', premioReal: 'Uma dança com o Matheus!',
   desculpas: ['Foi sem querer!', 'Tava tudo misturado!', 'Achei que era uma toalha!', 'Mas ficou limpinho, né?'],
   aventura: [

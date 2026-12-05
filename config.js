@@ -7,8 +7,8 @@ window.CONFIG = {
   nomeDaNoiva: 'Esposa', // nome que aparece na versão de celular (uma esposa só)
 
   times: [
-    { nome: 'Time Rosa', cor: '#ff6f9c' }, // lado esquerdo da tela
-    { nome: 'Time Lilás', cor: '#a98bff' }, // lado direito da tela
+    { nome: 'Time A', cor: '#ff6f9c' }, // lado esquerdo da tela
+    { nome: 'Time B', cor: '#a98bff' }, // lado direito da tela
   ],
 
   // ---------------------------------------------------------------------

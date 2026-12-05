@@ -3,6 +3,7 @@
 //   index.html?testar=Sulei
 
 marido({
+  esposa: 'Gabriela', // aparece no título, para o grupo dela escolher o lado
   nome: 'Sulei', time: 2, boneco: 5, foto: 'fotos/joao.png', premio: 'tocha',
   aventura: [
     'Amor! Que bom que você chegou, eu me perdi nesse labirinto.',
