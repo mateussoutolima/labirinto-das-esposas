@@ -3,6 +3,7 @@
 //   index.html?testar=Marido 4
 
 marido({
+  ativo: false, // jornada genérica, fora do jogo: são 3 maridos por time
   nome: 'Marido 4', foto: '', premio: 'Um brinde com as madrinhas!',
   aventura: [
     'Parou! Ninguém passa sem responder a pergunta final.',

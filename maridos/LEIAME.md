@@ -40,7 +40,7 @@ marido({
 ```
 
 Cada marido rende **1 a 2 minutos** de jogo: umas 3 a 6 perguntas, falas curtas e, se quiser, uma
-luta. A partida inteira foi pensada para uns 15 minutos com 4 maridos por time.
+luta. A partida inteira foi pensada para uns 15 minutos; hoje são 3 maridos por time.
 
 ## Testar só a sua jornada
 

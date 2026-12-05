@@ -3,7 +3,7 @@
 //   index.html?testar=Shrek
 
 marido({
-  nome: 'Shrek', boneco: 'ogro', foto: 'fotos/artur.png', premio: 'picareta',
+  nome: 'Shrek', time: 2, boneco: 'ogro', foto: 'fotos/artur.png', premio: 'picareta',
   aventura: [
     { narrador: 'Um marido verde e enorme está sentado na lama, comendo uma cebola.' },
     'Ei! O que vocês estão fazendo no MEU pântano?!',

@@ -1,21 +1,12 @@
-// VAGA 6 — ainda vazia. Quem ficar com ela: troque "ativo: false" por "ativo: true",
-// mude o nome do arquivo se quiser (ex.: 06-rafael.js, e o caminho nos dois index*.html),
-// e escreva a jornada. Como escrever: veja maridos/LEIAME.md. Para testar só esta jornada:
-//   index.html?testar=Marido 6
+// JORNADA DO RIKE (vaga 6) — PROVISÓRIA: falta a entrevista (/config-marido).
+// Como escrever: veja maridos/LEIAME.md. Para testar só esta jornada:
+//   index.html?testar=Rike
+
 marido({
-  ativo: false, // enquanto for false, este marido não aparece no jogo
-  nome: 'Marido 6', time: 2, boneco: 4, foto: '', premio: 'tocha',
+  nome: 'Rike', time: 2, boneco: 4, foto: 'fotos/heik.png', premio: 'tocha',
   aventura: [
-    { narrador: 'Conte aqui onde e como a esposa encontra o marido.' },
-    'Oi, amor! Antes de eu te seguir, responde uma coisa...',
-    { pergunta: 'Pergunta de SIM ou NÃO?', certa: 1, acertou: 'Isso!', errou: 'Errou! Tenta de novo.' },
-    { pergunta: 'Pergunta de alternativas?', opcoes: ['A', 'B', 'C', 'D'], certa: 2 },
-    'Bora! Agora eu te sigo.',
+    'Amor! Que bom que você chegou, eu me perdi nesse labirinto.',
+    { pergunta: 'Você casaria comigo de novo?', certa: 1, acertou: 'Ufa! Então me leva daqui.', errou: 'Como assim?! Pensa de novo...' },
+    'Pega essa TOCHA e bora!',
   ],
-  // obstáculo opcional: apague as barras // das linhas abaixo para usar
-  // obstaculo: {
-  //   imagem: 'louca', // 'louca' ou 'toalha' (ou um desenho novo em assets/)
-  //   bloqueado: ['O que aparece quando o time chega sem o marido.'],
-  //   resolve: ['O que o marido fala quando resolve.', { narrador: 'O que acontece.' }],
-  // },
 });

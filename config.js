@@ -59,7 +59,7 @@ window.CONFIG = {
 
   regras: {
     noivosParaSair: 'todos', // quantos maridos precisam seguir a esposa para a saída abrir ('todos' ou um número)
-    tamanhoLabirinto: 15, // tamanho em "salas". 15 foi calibrado para ~15 min com 4 maridos por time
+    tamanhoLabirinto: 15, // tamanho em "salas". hoje são 3 maridos por time
     // (confira com: node tools/duracao.js 13 15 17 — mais maridos ou aventuras longas pedem labirinto menor)
     // raio de visão em quadradinhos: sem tocha, com 1 tocha, 2 tochas... (a última vale para o resto)
     visao: [1.6, 2.1, 2.6, 3.1, 3.6, 4.2, 5],

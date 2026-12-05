@@ -2,7 +2,7 @@
 // Como escrever: veja maridos/LEIAME.md. Para testar só esta jornada:
 //   index.html?testar=Matheus
 marido({
-  nome: 'Matheus', boneco: 5, foto: 'fotos/matheus.png', premio: 'bussola', premioReal: 'Uma dança com o Matheus!',
+  nome: 'Matheus', time: 1, boneco: 5, foto: 'fotos/matheus.png', premio: 'bussola', premioReal: 'Uma dança com o Matheus!',
   desculpas: ['Foi sem querer!', 'Tava tudo misturado!', 'Achei que era uma toalha!', 'Mas ficou limpinho, né?'],
   aventura: [
     { narrador: 'Uma amiga em comum resolveu juntar os dois. A Sachi chama o Matheus pra sair...' },

@@ -3,11 +3,15 @@
   const { HALF, GAP, H, txt, box, Bar, wait } = G;
   const BOX_Y = 404, BOX_H = H - BOX_Y;
 
+  // golpes das esposas. nome: no menu; golpe: na mensagem; dano: null = não machuca na hora.
+  // efeito: o que acontece com o marido (veja groomTurn em startBattle).
   const MOVES = [
-    { nome: 'OLHAR FATAL', dano: [22, 30], acerto: 0.95 },
-    { nome: 'BEIJO ROUBADO', dano: [32, 42], acerto: 0.75 },
-    { nome: 'CHUVA DE BUQUÊ', dano: [14, 20], acerto: 1.0 },
-    { nome: 'DISCUTIR RELAÇÃO', dano: [45, 55], acerto: 0.55 },
+    { nome: 'VOCÊ QUE SABE', golpe: 'VOCÊ QUE SABE (O QUE VOCÊ QUER FAZER)', tipo: 'PSÍQUICO/FANTASMA', dano: null, acerto: 1.0, efeito: 'paranoia' },
+    { nome: 'TEM CERTEZA?', golpe: 'TEM CERTEZA?', tipo: 'SOMBRIO', dano: null, acerto: 1.0, efeito: 'certeza' },
+    { nome: 'PÉS GELADOS', golpe: 'PÉS GELADOS NA MADRUGADA', tipo: 'GELO', dano: [22, 30], acerto: 0.95, efeito: 'gelo' },
+    { nome: 'TANTO FAZ', golpe: 'TANTO FAZ (MAS NÃO ESSE)', tipo: 'CONFUSÃO', dano: null, acerto: 1.0, efeito: 'confusao' },
+    { nome: 'NOME COMPLETO', golpe: 'CHAMAR PELO NOME COMPLETO', tipo: 'DRAGÃO', dano: [45, 55], acerto: 0.7, efeito: 'medo' },
+    { nome: 'FAXINA RELÂMPAGO', golpe: 'FAXINA RELÂMPAGO', tipo: 'TERRA', dano: null, acerto: 0.4, efeito: 'faxina', erro: 'Ele inventou um compromisso e escapou da faxina!' },
   ];
   const ITEM_NAMES = { tocha: 'TOCHA', picareta: 'PICARETA', bussola: 'BÚSSOLA' };
 
@@ -298,7 +302,11 @@
 
       // noivo (foto ou desenho)
       const look = G.groomLook(this, groomIdx);
-      const gs = this.add.image(HALF + 120, 150, look.portrait).setScale(look.scale + 0.1).setData('scale', look.scale + 0.1);
+      // com foto: o marido recortado e grande, apoiado no chão; sem foto: o desenho
+      const corpo = 'noivocorpo_' + groomIdx;
+      const temCorpo = this.textures.exists(corpo);
+      const escala = temCorpo ? Math.min(180 / this.textures.get(corpo).getSourceImage().height, 220 / this.textures.get(corpo).getSourceImage().width) : look.scale + 0.1;
+      const gs = this.add.image(HALF + 120, temCorpo ? 130 : 150, temCorpo ? corpo : look.portrait).setScale(escala).setData('scale', escala);
       const brideImg = this.add.image(-120, 330, 'noiva_costas_' + this.team).setScale(4.4);
       c.add([gs, brideImg]);
 
@@ -327,20 +335,86 @@
 
       await this.type(inAdventure ? `${groom.nome} quer ser convencido! Canse ele e jogue a ALIANÇA!` : `Um marido selvagem apareceu! É ${groom.nome}!`);
       let result = null; // 'captured' | 'fled' | 'lost'
+      // efeitos que os golpes da esposa deixam no marido
+      const limpo = () => ({ paranoia: false, certeza: false, parado: 0, motivo: '', confuso: 0 });
+      let ef = limpo();
+      const hurtGroom = async (dmg) => {
+        sfx(this, 'sfx_golpe', 0.7);
+        Input.buzz(this.team, 'acertou_golpe');
+        await this.blink(gs);
+        const before = gHp;
+        gHp = Math.max(1, gHp - dmg);
+        await gBar.set(gHp / 100, true);
+        if (gHp === 1 && before > 1) await this.type(`${groom.nome} está rendido! Hora da ALIANÇA!`);
+        else if (dmg >= 40) await this.type('Foi super efetivo!');
+      };
+      const applyEffect = async (move) => {
+        if (move.efeito === 'paranoia') {
+          ef.paranoia = true;
+          await this.type(`${groom.nome} ficou com PARANOIA! Agora a decisão é toda dele...`);
+        } else if (move.efeito === 'certeza') {
+          ef.certeza = true;
+          await this.type(`${groom.nome} começou a duvidar de si mesmo...`);
+        } else if (move.efeito === 'gelo') {
+          if (Math.random() < 0.8) {
+            ef.parado = Math.max(ef.parado, 1); ef.motivo = 'CONGELADO';
+            await this.type(`${groom.nome} CONGELOU! E perdeu o sono.`);
+          }
+        } else if (move.efeito === 'confusao') {
+          ef.confuso = 3;
+          await this.type(`${groom.nome} ficou CONFUSO! Onde vamos jantar?`);
+        } else if (move.efeito === 'medo') {
+          ef.parado = 2; ef.motivo = 'PARALISADO de medo';
+          await this.type(`${groom.nome} ficou PARALISADO de medo!`);
+        } else if (move.efeito === 'faxina') {
+          await this.type('Sábado de manhã: ele carregou todos os móveis e limpou o teto. Sem ganhar XP.');
+          await hurtGroom(100);
+        }
+      };
       const groomTurn = async () => {
-        const atk = Phaser.Utils.Array.GetRandom((groom.desculpas && groom.desculpas.length) ? groom.desculpas : CONFIG.ataquesDosNoivos);
+        if (ef.confuso > 0) {
+          ef.confuso--;
+          await this.type(`${groom.nome} sugeriu um restaurante... não era esse! Se enrolou sozinho.`);
+          await hurtGroom(Phaser.Math.Between(8, 12));
+          if (!ef.confuso) await this.type('Enfim ele sugeriu o que ela já queria desde o início.');
+          return;
+        }
+        if (ef.parado > 0) {
+          ef.parado--;
+          await this.type(`${groom.nome} está ${ef.motivo}! Não fez nada.`);
+          return;
+        }
+        if (ef.paranoia) {
+          ef.paranoia = false;
+          if (Math.random() < 0.75) {
+            await this.type(`${groom.nome} escolheu a opção ERRADA! Dano crítico de culpa!`);
+            await hurtGroom(Phaser.Math.Between(35, 45));
+            return;
+          }
+          await this.type(`Milagre! ${groom.nome} escolheu certo.`);
+        }
+        let atk = Phaser.Utils.Array.GetRandom((groom.desculpas && groom.desculpas.length) ? groom.desculpas : CONFIG.ataquesDosNoivos);
+        let dano = Phaser.Math.Between(9, 20);
+        if (ef.certeza) {
+          ef.certeza = false;
+          await this.type(`${groom.nome} ia usar "${atk}"... Tem certeza? Desistiu!`);
+          const lista = (groom.desculpas && groom.desculpas.length) ? groom.desculpas : CONFIG.ataquesDosNoivos;
+          atk = Phaser.Utils.Array.GetRandom(lista.filter((d) => d !== atk).concat(lista.length > 1 ? [] : lista));
+          dano = Math.ceil(dano / 2);
+        }
         await this.type(`${groom.nome} usou "${atk}"`, 2200); // tempo para dar para ler a desculpa
         sfx(this, 'sfx_golpe', 0.5);
         Input.buzz(this.team, 'golpe');
         this.tweens.add({ targets: gs, x: gs.x - 20, duration: 90, yoyo: true });
         await this.blink(brideImg);
-        await setB(bHp - Phaser.Math.Between(9, 20));
+        await setB(bHp - dano);
         if (bHp <= 0) {
           await this.type('A esposa perdeu a paciência!');
           if (inAdventure) {
             await this.type('Respira fundo... conta até dez... e tenta de novo!');
             await setB(100);
             gHp = 100; await gBar.set(1, true);
+            ef = limpo();
           } else {
             await this.type(`${groom.nome} aproveitou e fugiu...`);
             result = 'lost';
@@ -355,21 +429,14 @@
           if (mv < 0) continue;
           const move = MOVES[mv];
           this.closeMenuBox();
-          await this.type(`${brideName} usou ${move.nome}!`, 350);
+          await this.type(`${brideName} usou ${move.golpe}! (tipo ${move.tipo})`, 1500);
           this.tweens.add({ targets: brideImg, x: brideImg.x + 24, duration: 100, yoyo: true });
-          await this.hearts(brideImg, gs, mv === 1 ? 5 : 3);
+          await this.hearts(brideImg, gs, move.dano ? 5 : 3);
           if (Math.random() > move.acerto) {
-            await this.type('Mas ele se fez de desentendido... errou!');
+            await this.type(move.erro || 'Mas ele se fez de desentendido... errou!');
           } else {
-            sfx(this, 'sfx_golpe', 0.7);
-            Input.buzz(this.team, 'acertou_golpe');
-            await this.blink(gs);
-            const dmg = Phaser.Math.Between(move.dano[0], move.dano[1]);
-            const before = gHp;
-            gHp = Math.max(1, gHp - dmg);
-            await gBar.set(gHp / 100, true);
-            if (gHp === 1 && before > 1) await this.type(`${groom.nome} está rendido! Hora da ALIANÇA!`);
-            else if (dmg >= 40) await this.type('Foi super efetivo!');
+            if (move.dano) await hurtGroom(Phaser.Math.Between(move.dano[0], move.dano[1]));
+            await applyEffect(move);
           }
           await groomTurn();
         } else if (choice === 1) {
@@ -499,11 +566,11 @@
     async movesMenu() {
       const c = this.menuBox(0, BOX_Y, HALF, BOX_H);
       const opts = MOVES.map((m, i) => {
-        const t = txt(this, 44 + (i % 2) * 222, BOX_Y + 22 + Math.floor(i / 2) * 50, m.nome, 28, '#202030');
+        const t = txt(this, 40 + (i % 2) * 222, BOX_Y + 14 + Math.floor(i / 2) * 34, m.nome, 26, '#202030');
         c.add(t);
         return { text: t };
       });
-      c.add(txt(this, HALF - 20, H - 26, 'B = voltar', 20, '#7080a0').setOrigin(1, 0.5));
+      c.add(txt(this, HALF - 20, H - 16, 'B = voltar', 18, '#7080a0').setOrigin(1, 0.5));
       const r = await this.choose(opts, 2, true);
       return r;
     }

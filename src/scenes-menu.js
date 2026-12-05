@@ -72,6 +72,34 @@
   };
   window.sfx = (scene, key, vol) => { if (scene.cache.audio.exists(key)) scene.sound.play(key, { volume: vol || 0.6 }); };
 
+  // apaga o fundo liso de uma foto, a partir das bordas (a cor do canto de cima é o fundo)
+  function semFundo(img) {
+    const w = img.width, h = img.height;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const data = ctx.getImageData(0, 0, w, h), p = data.data;
+    const bg = [p[0], p[1], p[2]];
+    const seen = new Uint8Array(w * h), fila = [];
+    for (let x = 0; x < w; x++) fila.push(x, (h - 1) * w + x);
+    for (let y = 0; y < h; y++) fila.push(y * w, y * w + w - 1);
+    while (fila.length) {
+      const k = fila.pop();
+      if (seen[k]) continue;
+      seen[k] = 1;
+      const j = k * 4;
+      if (Math.abs(p[j] - bg[0]) + Math.abs(p[j + 1] - bg[1]) + Math.abs(p[j + 2] - bg[2]) > 18) continue;
+      p[j + 3] = 0;
+      if (k % w > 0) fila.push(k - 1);
+      if (k % w < w - 1) fila.push(k + 1);
+      if (k >= w) fila.push(k - w);
+      if (k < w * (h - 1)) fila.push(k + w);
+    }
+    ctx.putImageData(data, 0, 0);
+    return c;
+  }
+
   // ---------------------------------------------------------------- boot
   class Boot extends Phaser.Scene {
     constructor() { super('boot'); }
@@ -119,6 +147,8 @@
         ctx.imageSmoothingEnabled = true;
         ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2 * 0.6, s, s, 0, 0, 48, 48);
         this.textures.addCanvas('noivoimg_' + i, c);
+        // na luta: a imagem inteira (qualquer proporção), sem o fundo liso
+        this.textures.addCanvas('noivocorpo_' + i, semFundo(img));
       });
       // escuridão: quadrado preto com um buraco redondo no meio (raio base 32px)
       const D = 512, R0 = 32;
