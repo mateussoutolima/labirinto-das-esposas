@@ -9,6 +9,20 @@ Dois times jogam ao mesmo tempo em tela dividida na TV (`index.html`). Há tamb�
 celular com uma noiva só e botões na tela (`index-solo.html`). Textos do jogo, comentários e
 documentação são em português do Brasil; mantenha assim.
 
+## Antes de começar
+
+Leia o `JOURNAL.md`: ele guarda o que foi decidido e o que falta. Ao fim de uma leva de trabalho,
+acrescente uma entrada nele.
+
+## Publicação
+
+- O GitHub Pages publica a raiz da `main`: **todo merge ou push na `main` muda o jogo online** em
+  poucos minutos. Trabalhe numa branch e abra PR.
+- O repositório e o jogo online são **públicos**, e o jogo é surpresa para as esposas. Não repita
+  perguntas, respostas ou surpresas em README, journal ou descrição de PR.
+- Pode haver outras sessões do Claude Code nesta pasta. Confira `git status` e a branch antes de
+  editar.
+
 ## Comandos
 
 - **Gerar os arquivos jogáveis:** `python3 tools/build.py`. Escreve `dist/jogo-das-noivas.html` e
@@ -20,14 +34,21 @@ documentação são em português do Brasil; mantenha assim.
 - **Conferir jornadas:** `node tools/checar.js [Nome]` valida os arquivos de `maridos/` (sintaxe,
   `certa` dentro das opções, imagens e fotos existentes, nomes repetidos).
 - **Duração:** `node tools/duracao.js [tamanhos...]` simula partidas com o `config.js`, os maridos e
-  o `src/maze.js` reais. A partida foi desenhada para ~15 min; os tempos de pessoa (`HUMANO`) são
-  palpites a recalibrar depois de um teste real.
+  o `src/maze.js` reais, com o resultado de cada time. A meta é ~15 min; os tempos de pessoa
+  (`HUMANO`) são palpites a recalibrar depois de um teste real.
 - **Regerar imagens e sons:** `tools/make_assets.py` gera os assets a partir de `fonte_assets/` e
   sobrescreve os arquivos em `assets/`. Os outros scripts geram peças isoladas: `meu_boneco.py`,
-  `boneco_ogro.py`, `boneco_bruno.py` e `esposas.py` fazem bonecos, `festa.py` a batida padrão da festa
+  `boneco_ogro.py`, `boneco_bruno.py`, `boneco_jureg.py`,
+  `boneco_kitcao.py` e `esposas.py` fazem bonecos,
+  `obstaculos.py`, `obstaculo_matheus.py`, `gatos_jureg.py`, `cachorros_kitcao.py` e `desafio_sulei.py` fazem obstáculos e
+  itens de busca, `festa.py` a batida padrão da festa
   e `vinheta.py` a vinheta de encontro. Eles precisam de Pillow e, para áudio, de `ffmpeg`.
 - Não há testes automatizados, lint nem package manager. Para conferir sintaxe, use
   `node --check src/<arquivo>.js`.
+- **Testar no navegador:** a partida começa no título com Enter. Por automação, a tecla precisa
+  ficar apertada uns 200 ms (`keydown`, espera, `keyup`), porque a entrada é lida a cada quadro. Depois,
+  `game.scene.getScene('world0' | 'ui0')` e `Match` permitem forçar luta (`ui.startBattle`),
+  vitória (`ui.win`) ou as ajudas (recuando `Match.startAt`).
 
 ## Arquitetura
 
@@ -39,15 +60,21 @@ documentação são em português do Brasil; mantenha assim.
 - **Build:** `tools/build.py` troca o bloco `BUILD:SCRIPTS` pelo código embutido e gera
   `window.ASSET_DATA` com todos os arquivos de `assets/` em base64. Sempre carregue assets por
   `window.ASSET(nome)`, nunca pelo caminho `assets/...`. Fotos citadas em `foto:` no `config.js` são
-  embutidas por `window.PHOTO`. Todo arquivo em `assets/` aumenta o tamanho de `dist/`.
+  embutidas por `window.PHOTO` (as das jornadas em `maridos/` também). Todo arquivo em `assets/` aumenta o tamanho de `dist/`.
 - **Modo solo:** `window.SOLO = true` (só em `index-solo.html`) muda `G.W`, cria apenas
   `WorldScenes[0]` e `UIScenes[0]` em `src/main.js` e liga todas as teclas a uma noiva só. Ao mexer em
   layout ou input, confira as duas versões.
 - **Cenas por time:** `World` (`src/world.js`, o labirinto) e `UI` (`src/ui.js`, status, diálogos,
   aventuras, luta e quiz dos magos) são instanciadas uma vez por time (`world0/world1`, `ui0/ui1`),
   cada uma em sua metade da tela. Elas compartilham o estado da partida em `window.Match`, criado em
-  `src/scenes-menu.js`. `Maze.generate` (`src/maze.js`) gera um único labirinto por semente, e cada
-  time joga numa cópia dele. A ordem dos noivos garante que a picareta aparece antes da pedra.
+  `src/scenes-menu.js`. `Maze.generate` (`src/maze.js`) gera o labirinto de um time; a partida usa
+  `Maze.generatePair`, que dá a mesma planta aos dois e sorteia outra se algum marido, obstáculo
+  ou item não couber. A ordem dos noivos garante que a picareta aparece antes da pedra.
+- **Luta:** os golpes das esposas e seus efeitos estão em `MOVES` e `applyEffect`/`groomTurn`
+  (`src/ui.js`); o menu comporta 6. Com `foto:`, o marido aparece recortado do fundo liso
+  (`semFundo`, em `src/scenes-menu.js`); sem foto, aparece o boneco.
+- **Fim de jogo:** a música dos créditos começa já no placar; depois da vitória, `Music.refresh`
+  e `Music.encounter` não trocam mais a faixa.
 - **Música:** `Music` (`src/scenes-menu.js`) toca as faixas do Phaser e decide entre labirinto e
   batalha conforme o `Match`. `Songs` (`src/disco.js`) toca `CONFIG.festa.musica` e
   `CONFIG.creditos.musica` por `<audio>`. O modo festa e essas músicas são surpresas: nenhuma tela,
@@ -70,7 +97,7 @@ com ajuda de uma IA. Ao adicionar sons ou imagens de terceiros, registre a licen
 - Para entrevistar um marido e escrever a jornada dele, use a skill `config-marido`
   (`.claude/skills/config-marido/`).
 - Cada marido fica em `maridos/NN-nome.js` e chama `marido({...})` (definido no `config.js`), que o
-  coloca em `CONFIG.noivos`. As 8 vagas já estão listadas nos dois HTML, para que ninguém precise
+  coloca em `CONFIG.noivos`. O nome do arquivo não precisa bater com o nome no jogo. As 8 vagas já estão listadas nos dois HTML, para que ninguém precise
   editar arquivos compartilhados. Cada marido trabalha na sua worktree ou branch (`jornada/<nome>`)
   e mexe só no seu arquivo; veja `maridos/LEIAME.md`.
 - `time: 1|2` coloca o marido só no labirinto daquele time; sem `time`, ele aparece nos dois.
@@ -83,11 +110,17 @@ com ajuda de uma IA. Ao adicionar sons ou imagens de terceiros, registre a licen
   sempre tem solução; mantenha essa garantia ao mexer no gerador.
 - `obstaculo.buscar` (lista de `{ imagem, nome }`) espalha itens que também precisam ser achados
   para o obstáculo abrir. Eles ficam em salas alcançáveis antes dele (mesma garantia acima).
+- Hoje são 3 por time. Ao mudar times ou jornadas, rode `checar.js` e `duracao.js` e olhe o tempo
+  de **cada** time, não só o do vencedor. Cada time deve ter um marido que dá a picareta para ter
+  a pedra no caminho.
+- Ao mexer no gerador, gere milhares de sementes e confira: todos os maridos, obstáculos e itens
+  presentes, e sempre há solução.
 - Bonecos (`boneco: 'nome'` → `assets/noivo_nome.png` e `noivo_nome_mundo.png`) e desenhos de
   obstáculo (`imagem: 'nome'` → `assets/nome.png`) são carregados pelo nome em `src/scenes-menu.js`.
 
 ## Ritmo e vibração
 
+- Tochas no chão: `CONFIG.regras.tochasNoChao`; o raio por tocha está em `CONFIG.regras.visao`.
 - Regra de vitória: vence quem encontra todos os maridos do seu labirinto e chega à saída. Nenhuma
   ajuda pode abrir a saída antes disso.
 - As ajudas por tempo (`CONFIG.regras.ajudas`: bússola, todas as tochas e os maridos que faltam
