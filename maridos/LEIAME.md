@@ -35,6 +35,9 @@ marido({
     imagem: 'louca',    // 'louca' ou 'toalha' (ou um desenho novo, veja abaixo)
     bloqueado: ['O que aparece quando o time chega sem ele.'],
     resolve: ['O que ele fala quando resolve.', { narrador: 'O que acontece.' }],
+    // opcional: coisas (ou bichos) a achar pelo labirinto antes de o caminho abrir
+    buscar: [{ imagem: 'gato_preto', nome: 'Maria Pretinha' }],
+    falta: 'O que ele fala enquanto ainda falta algum.',
   },
 });
 ```

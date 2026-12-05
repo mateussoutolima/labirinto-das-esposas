@@ -63,7 +63,7 @@ window.CONFIG = {
     // (confira com: node tools/duracao.js 13 15 17 — mais maridos ou aventuras longas pedem labirinto menor)
     // raio de visão em quadradinhos: sem tocha, com 1 tocha, 2 tochas... (a última vale para o resto)
     visao: [1.6, 2.1, 2.6, 3.1, 3.6, 4.2, 5],
-    tochasNoChao: 5, // tochas espalhadas pelo labirinto para as esposas coletarem
+    tochasNoChao: 12, // tochas espalhadas pelo labirinto para as esposas coletarem
     esperaAoErrar: 3, // segundos de espera depois de uma resposta errada
     semente: 0, // 0 = labirinto novo a cada partida; outro número = sempre o mesmo labirinto
     // AJUDAS AUTOMÁTICAS: a partida foi pensada para durar uns 15 minutos. Se um time ainda

@@ -72,6 +72,14 @@
         return { ...t, sprite: s, taken: false };
       });
 
+      // bichos perdidos (obstáculo com "buscar"): passar por cima pega
+      this.bichos = (mz.bichos || []).map((b) => {
+        const tex = this.textures.exists(b.imagem) ? b.imagem : 'coracao';
+        const s = this.add.image(b.x * TILE + 8, b.y * TILE + 8, tex).setDepth(3);
+        this.tweens.add({ targets: s, y: s.y - 1, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+        return { ...b, sprite: s, taken: false };
+      });
+
       // noiva
       this.px = mz.start.x; this.py = mz.start.y;
       this.facing = 'down';
@@ -184,6 +192,9 @@
 
     // próximo objetivo (para a bússola): noivo que falta, senão a saída
     objective() {
+      // com o dono já junto, a bússola leva primeiro aos bichos que faltam
+      const bicho = this.bichos.find((b) => !b.taken && this.state.captured.includes((this.obstacles.find((o) => !o.done && o.idx === b.ob) || {}).groomIdx));
+      if (bicho) return { x: bicho.x, y: bicho.y };
       const g = this.grooms.find((gg) => !gg.done);
       if (g) return { x: g.x, y: g.y };
       return this.mz.exit;
@@ -315,8 +326,23 @@
       this.ui.toast('+1 TOCHA! Dá pra enxergar mais longe.');
     }
 
+    pickBicho() {
+      const b = this.bichos.find((it) => !it.taken && it.x === this.px && it.y === this.py);
+      if (!b) return;
+      b.taken = true;
+      this.state.bichos.add(b.ob + ':' + b.k);
+      this.tweens.killTweensOf(b.sprite);
+      this.tweens.add({ targets: b.sprite, y: b.sprite.y - 14, alpha: 0, scale: 1.8, duration: 600, onComplete: () => b.sprite.destroy() });
+      const todos = this.bichos.filter((it) => it.ob === b.ob);
+      const achados = todos.filter((it) => it.taken).length;
+      sfx(this, 'sfx_magia', 0.6);
+      Input.buzz(this.team, 'acerto');
+      this.ui.toast(`Acharam: ${b.nome}! (${achados} de ${todos.length})`);
+    }
+
     arrived() {
       this.pickTorch();
+      this.pickBicho();
       this.radarDist = this.groomDistance();
       const t = this.tileAt(this.px, this.py);
       if (t === T.FLOWERS) sfx(this, 'sfx_passo', 0.2);
@@ -419,6 +445,12 @@
         await this.ui.say((cfg.bloqueado || []).map(texto).concat(`Só o ${groom.nome} resolve isso. Encontrem ele e tragam até aqui!`));
         return;
       }
+      const faltam = this.bichos.filter((b) => b.ob === ob.idx && !b.taken);
+      if (faltam.length) {
+        Input.buzz(this.team, 'bloqueado');
+        await this.ui.say([`${groom.nome}: ${cfg.falta || 'Ainda falta gente pra achar!'}`, `Procurem pelo labirinto: ${faltam.map((b) => b.nome).join(', ')}.`]);
+        return;
+      }
       await this.ui.say((cfg.resolve || []).map((s) => (typeof s === 'string' ? `${groom.nome}: ${s}` : texto(s))));
       this.clearObstacle(ob);
     }
@@ -426,6 +458,8 @@
     clearObstacle(ob) {
       if (ob.done) return;
       ob.done = true;
+      // se o caminho abriu pela ajuda de tempo, os bichos dele somem junto
+      for (const b of this.bichos) if (b.ob === ob.idx && !b.taken) { b.taken = true; this.tweens.killTweensOf(b.sprite); b.sprite.destroy(); }
       sfx(this, 'sfx_magia', 0.6);
       Input.buzz(this.team, 'resolvido');
       this.tweens.add({ targets: ob.sprite, alpha: 0, scale: 0.2, angle: 90, duration: 500, onComplete: () => ob.sprite.destroy() });

@@ -1,15 +1,46 @@
-// JORNADA DO SHREK — só o dono do Shrek edita este arquivo (assim ninguém briga no merge).
+// JORNADA DO JUREG (marido da Tati; antiga vaga do Shrek) — só o Jureg edita este arquivo.
 // Como escrever: veja maridos/LEIAME.md. Para testar só esta jornada:
-//   index.html?testar=Shrek
+//   index.html?testar=Jureg
 
 marido({
-  nome: 'Shrek', time: 2, boneco: 'ogro', foto: 'fotos/artur.png', premio: 'picareta',
+  nome: 'Jureg', time: 1, boneco: 'jureg', foto: 'fotos/artur.png', premio: 'picareta',
+  premioReal: 'Praia no Campeche e jantar no Bonomi!',
+  desculpas: ['Fico pronto em 5 minutos!', 'Já faço!', 'Fechando o computador pra descer!', 'Só mais um chocolate!', 'Não vi o celular!'],
+  frasesDaEsposa: ['Chero, vamos nos atrasar.', 'Tu não atende este celular.', 'Se atrasou dnv.', 'Não fez o que eu te pedi né?', 'Tá exagerando hoje.'],
   aventura: [
-    { narrador: 'Um marido verde e enorme está sentado na lama, comendo uma cebola.' },
-    'Ei! O que vocês estão fazendo no MEU pântano?!',
-    { pergunta: 'Vocês vieram buscar o marido mais cheiroso da festa?', certa: 1, acertou: 'Cheiroso?! Ninguém nunca me disse isso...', errou: 'Então podem voltar por onde vieram!' },
-    { pergunta: 'Ogros são cheios de camadas, que nem...', opcoes: ['Uma cebola', 'Um bolo de casamento', 'Um pavê', 'Um véu'], certa: 1, acertou: 'Isso! Camadas! Vocês entendem de ogro.', errou: 'Não, não... pensa em algo que faz chorar.' },
-    { pergunta: 'Ele pode levar o burro falante pra morar com vocês?', certa: 2, acertou: 'Tá bom... ele ia falar o dia inteiro mesmo.', errou: 'Sério?! Ele não ia calar a boca nunca. Tenta de novo!' },
-    'Tá bom, vocês venceram. Levem essa PICARETA: tem uma pedra enorme no caminho.',
+    { narrador: 'Jureg aparece numa trilha do Campeche, cercado pela natureza e por três gatos misteriosos.' },
+    'Chêro! Sonho com nossa casa incrível, perto da praia...',
+    '...com filhos, piscina, natureza e nossos PITOTOS!',
+    { pergunta: 'Onde Jureg e Tati se conheceram?', opcoes: ['Na praia', 'Na universidade', 'No Bonomi', 'Em Caraíva'], certa: 2,
+      acertou: 'Boa! A Engenharia Civil construiu muito mais que prédios!', errou: 'Como assim? Nem a Betonada vocês conhecem?!' },
+    'Nosso primeiro encontro foi no Bugio. Era só amizade... pelo menos oficialmente.',
+    'Eu já estava apaixonado!',
+    { pergunta: 'O encontro no Bugio foi oficialmente um encontro romântico?', certa: 2,
+      acertou: 'Isso! Era amizade... mas meu coração já tinha outros planos!', errou: 'Era amizade! Mas eu já estava caidinho!' },
+    { pergunta: 'Onde aconteceu o primeiro beijo de Jureg e Tati?', opcoes: ['No Bugio', 'Em Caraíva', 'No esquenta da Betonada', 'Na praia'], certa: 3,
+      acertou: 'Acertou! Caipirinha, sertanejo e um beijo nada planejado!', errou: 'Foi no esquenta da Fields! A caipirinha ajudou!' },
+    { narrador: 'Em Caraíva, Jureg preparava um segundo pedido de casamento. Mas Tati chegou primeiro!' },
+    { pergunta: 'Quem pediu o outro em casamento em Caraíva?', opcoes: ['Jureg', 'Tati', 'Os dois juntos', 'Um dos PITOTOS'], certa: 2,
+      acertou: 'Ela foi mais rápida! Fiquei noivo e fui surpreendido!', errou: 'Perdi a vez! A Tati me pediu primeiro!' },
+    'Agora preciso encontrar meus três PITOTOS! A MAMAZINHA, a Maria Pretinha e o Zé Gatinho!',
+    'E depois uma dormidinha sagrada com a Tati!',
+    { pergunta: 'Qual dos PITOTOS é o famoso Hiroshimo?', opcoes: ['Matilda', 'Kief', 'Theo', 'Jureg'], certa: 3,
+      acertou: 'HIROOOOO! Esse é o nosso Zé Gatinho!', errou: 'Não conhece nem os PITOTOS? Essa foi feia!' },
+    { luta: true },
+    'Vocês venceram! Agora merecem um dia de praia no Campeche e um jantar no Bonomi!',
+    'Porque a vida é isso: praia, comidinhas gostosas e aproveitar cada momento juntos.',
+    'E lembrem: nossa melhor aventura ainda está por vir!',
   ],
+  // desafio: o portão só abre com o Jureg junto e os três PITOTOS encontrados
+  obstaculo: {
+    imagem: 'portao',
+    buscar: [
+      { imagem: 'gato_preto', nome: 'Maria Pretinha' },
+      { imagem: 'gato_laranja', nome: 'Zé Gatinho' },
+      { imagem: 'gato_cinza', nome: 'Mamazinha' },
+    ],
+    bloqueado: ['Um PORTÃO fechado! Do outro lado está a trilha pro Campeche.', 'Dá pra ouvir um miado bem longe...'],
+    falta: 'Não saio daqui sem os meus PITOTOS!',
+    resolve: ['Os três juntos! Agora sim a família tá completa.', { narrador: 'Os PITOTOS miam, o portão range e o caminho se abre.' }],
+  },
 });

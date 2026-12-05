@@ -3,10 +3,18 @@
 //   index.html?testar=Sulei
 
 marido({
-  nome: 'Sulei', time: 1, boneco: 5, foto: 'fotos/joao.png', premio: 'picareta',
+  nome: 'Sulei', time: 2, boneco: 5, foto: 'fotos/joao.png', premio: 'picareta',
   aventura: [
     'Amor! Que bom que você chegou, eu me perdi nesse labirinto.',
     { pergunta: 'Você casaria comigo de novo?', certa: 1, acertou: 'Ufa! Então me leva daqui.', errou: 'Como assim?! Pensa de novo...' },
     'Pega essa PICARETA, vai ajudar. Bora!',
   ],
+  // desafio: a geladeira só sai com o Sulei junto e o Toddynho dele encontrado
+  obstaculo: {
+    imagem: 'geladeira',
+    buscar: [{ imagem: 'toddynho', nome: 'a caixinha de Toddynho' }],
+    bloqueado: ['Uma GELADEIRA aberta e vazia tranca o caminho.', 'Está faltando uma coisa muito importante aqui dentro...'],
+    falta: 'Sem o meu Toddynho eu não saio do lugar!',
+    resolve: ['Meu Toddynho! Achei que nunca mais ia te ver.', { narrador: 'O Sulei guarda a caixinha, fecha a geladeira e o caminho se abre.' }],
+  },
 });

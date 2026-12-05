@@ -11,49 +11,49 @@ HAIR_HI = (84, 60, 50, 255)
 BEARD = (78, 56, 46, 255)
 TUX = (46, 46, 64, 255)
 WHITE = (250, 250, 255, 255)
-OUTL = (7, 24, 33)
+
+
+# boneco do mapa, magro. Metade esquerda de cada quadro (a direita é espelhada).
+PANTS = (34, 34, 48, 255)
+TIE = (200, 40, 60, 255)
+PAL = {'H': HAIR, 'k': HAIR_HI, 's': SKIN, 'S': SKIN_D, 'e': (40, 26, 20, 255), 'b': BEARD, 'm': WHITE,
+       't': TUX, 'r': TIE, 'p': PANTS, 'f': (20, 16, 20, 255)}
+FRONT = [
+    "......H.", ".....HHH", "....HkHH", "...HHHkH", "...HHsHs", "...Hssss", "...ssess", "....sssS",
+    "....bbmm", ".....bbb", ".....ttr", "....tttm", "....sttm", ".....ppp", ".....pp.", "....ff.."]
+BACK = [
+    "......H.", ".....HHH", "....HkHH", "...HHHkH", "...HHkHH", "...HHHHH", "...sHHHH", "....HHHH",
+    "....ssss", ".....sss", ".....ttt", "....tttt", "....sttt", ".....ppp", ".....pp.", "....ff.."]
+SIDE = [  # desenhado olhando para a esquerda; walker() espelha
+    "........H.......", "......HHHHH.....", ".....HHkHHHH....", "....HkHHHkHH....", "....sssHHHHH....",
+    "....sssssHHH....", "....sesssHH.....", "...ssssssH......", "....mbbbb.......", ".....bbb........",
+    "......ttt.......", "......tttt......", "......tstt......", "......pppp......", "......pp.p......",
+    ".....ff.ff......"]
+
+
+def _img(rows):
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y, r in enumerate(rows):
+        assert len(r) == 16, (y, r)
+        for x, ch in enumerate(r):
+            if ch != '.':
+                im.putpixel((x, y), PAL[ch])
+    return M.outline(im)
 
 
 def walker():
-    sheet = Image.open(os.path.join(M.SRC, "characters.png")).convert("RGBA")
-    g = sheet.crop((0, 9 * 16, 160, 10 * 16))
-    px = g.load()
-    for col in [c for c in range(10) if c != 3]:
-        front = col in (0, 4, 5)
-        side = col in (2, 8, 9)
-        for y in range(16):
-            for x in range(col * 16, col * 16 + 16):
-                c = px[x, y]
-                if c[3] == 0:
-                    continue
-                lx = x - col * 16
-                if c[:3] == (157, 79, 41):
-                    px[x, y] = HAIR_HI if (lx + y) % 5 == 0 and y < 4 else HAIR  # cachos
-                elif c[:3] == (63, 16, 20):
-                    px[x, y] = WHITE  # sorrisão
-                elif c[:3] == (255, 200, 147):
-                    if y >= 9 and 2 <= lx <= 13:
-                        px[x, y] = TUX
-                    elif front and ((y == 8 and 3 <= lx <= 12) or (y == 7 and lx in (3, 4, 11, 12))):
-                        px[x, y] = BEARD
-                    elif side and y in (7, 8) and lx >= 6:
-                        px[x, y] = BEARD
-                    else:
-                        px[x, y] = SKIN
-                elif c[:3] == (144, 192, 240):
-                    px[x, y] = TUX
-        # cachos saindo pelo topo da cabeça
-        for (lx, y) in [(5, 0), (9, 0), (3, 1), (12, 1)]:
-            if px[col * 16 + lx, y][3] == 0:
-                px[col * 16 + lx, y] = OUTL + (255,)
-        if front:
-            for y in (9, 10):
-                for lx in (7, 8):
-                    if px[col * 16 + lx, y][:3] == TUX[:3]:
-                        px[col * 16 + lx, y] = WHITE
-            px[col * 16 + 7, 9] = (200, 40, 60, 255)
-            px[col * 16 + 8, 9] = (200, 40, 60, 255)
-    return g
+    front = [r + r[::-1] for r in FRONT]
+    back = [r + r[::-1] for r in BACK]
+    # passos: um pé levantado de cada vez
+    passo = lambda f, lado: f[:14] + ([f[14], "....ff...pp....."] if lado else [f[14], ".....pp...ff...."])
+    sa = SIDE[:14] + ["......p...p.....", "....ff.....ff..."]
+    sb = SIDE[:14] + [".......pp.......", ".......ff......."]
+    side, sa, sb = ([r[::-1] for r in f] for f in (SIDE, sa, sb))
+    frames = [front, back, side, front, passo(front, 0), passo(front, 1), passo(back, 0), passo(back, 1), sa, sb]
+    sheet = Image.new("RGBA", (160, 16), (0, 0, 0, 0))
+    for k, rows in enumerate(frames):
+        sheet.paste(_img(rows), (k * 16, 0))
+    return sheet
 
 
 def portrait():
