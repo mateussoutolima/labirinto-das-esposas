@@ -17,8 +17,10 @@ Primeiro gere os arquivos jogáveis com `python3 tools/build.py` (a pasta `dist/
 - **Na TV (dois times):** abra `dist/jogo-das-noivas.html` no Chrome. Funciona sem internet.
 - **No celular:** abra `dist/jogo-celular.html`.
 
-A partida dura uns 15 minutos. Se um time demorar, o jogo ajuda sozinho: aos 12 minutos dá uma
-bússola, aos 13 acende todas as tochas e aos 14 e meio abre a saída (`regras.ajudas` no `config.js`).
+Vence o primeiro time que encontrar todos os seus maridos e chegar à saída. A partida dura uns 15
+minutos. Se um time demorar, o jogo ajuda sozinho: aos 12 minutos dá uma bússola, aos 13 acende
+todas as tochas e aos 14 e meio os maridos que faltam vêm até a esposa, cada um ainda com a sua
+aventura (`regras.ajudas` no `config.js`).
 
 Os controles vibram: na contagem, nas lutas, nos acertos e quando o outro time pega um marido. Um
 "coração" pulsa no controle quando um marido está perto, e bate mais rápido quanto mais perto ele está.

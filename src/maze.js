@@ -48,7 +48,8 @@
 
   // team: 0 ou 1 (cada time tem os seus maridos); null = todos os maridos (versão de celular).
   // Com a mesma semente, a planta do labirinto é igual para os dois times.
-  function generate(cells, seed, wizardsCfg, groomsCfg, obstaclesCfg, team) {
+  // opts.tochas: quantas tochas ficam espalhadas pelo chão para as esposas coletarem
+  function generate(cells, seed, wizardsCfg, groomsCfg, obstaclesCfg, team, opts) {
     groomsCfg = groomsCfg || [];
     const inTeam = (k) => groomInTeam(groomsCfg[k], team);
     const obsList = resolveObstacles(obstaclesCfg, groomsCfg, inTeam);
@@ -247,6 +248,26 @@
       i++;
     }
 
+    // TOCHAS NO CHÃO: espalhadas pelas salas, longe da entrada e umas das outras. Usam um sorteio
+    // próprio (só da semente), para ficarem nos mesmos lugares nos dois labirintos.
+    const torches = [];
+    const want = (opts && opts.tochas) || 0;
+    if (want > 0) {
+      const tr = rng((seed ^ 0x51ed27) >>> 0);
+      const rooms = [];
+      for (let cy = 0; cy < cells; cy++) for (let cx = 0; cx < cells; cx++) rooms.push({ x: cx * 2 + 1, y: cy * 2 + 1 });
+      for (let i = rooms.length - 1; i > 0; i--) { const j = Math.floor(tr() * (i + 1)); [rooms[i], rooms[j]] = [rooms[j], rooms[i]]; }
+      const minGap = Math.max(4, Math.floor(cells * 0.7));
+      for (const c of rooms) {
+        if (torches.length >= want) break;
+        if (d0.dist[c.y * w + c.x] < 8 || (c.x === exit.x && c.y === exit.y)) continue;
+        if (wizardAt.has(key(c)) || tiles[c.y][c.x] !== T.FLOOR) continue;
+        if (torches.some((t) => Math.abs(t.x - c.x) + Math.abs(t.y - c.y) < minGap)) continue;
+        torches.push(c);
+      }
+      for (const t of torches) wizardAt.add(key(t)); // sem flores em cima
+    }
+
     // canteiros de flores (onde aparecem os noivos)
     const floorTiles = [];
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
@@ -274,7 +295,7 @@
     tiles[exit.y][exit.x] = T.EXIT;
 
     for (const o of obstacles) if (tiles[o.y][o.x] === T.FLOOR2) tiles[o.y][o.x] = T.FLOOR;
-    return { w, h, tiles, start, exit, wizards, grooms, obstacles, gate, pathLength: path.length };
+    return { w, h, tiles, start, exit, wizards, grooms, obstacles, torches, gate, pathLength: path.length };
   }
 
   // obstáculos vêm dentro de cada marido (campo "obstaculo" no arquivo dele em maridos/)

@@ -65,6 +65,13 @@
         return { ...o, cfg, sprite: s, done: false };
       });
 
+      // tochas no chão: passar por cima pega (cada uma aumenta um pouco a visão)
+      this.torchItems = (mz.torches || []).map((t) => {
+        const s = this.add.image(t.x * TILE + 8, t.y * TILE + 8, 'tocha').setDepth(3);
+        this.tweens.add({ targets: s, y: s.y - 2, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+        return { ...t, sprite: s, taken: false };
+      });
+
       // noiva
       this.px = mz.start.x; this.py = mz.start.y;
       this.facing = 'down';
@@ -153,7 +160,7 @@
     groomAt(x, y) { return this.grooms.find((g) => !g.done && g.x === x && g.y === y); }
     obstacleAt(x, y) { return this.obstacles.find((o) => !o.done && o.x === x && o.y === y); }
 
-    exitOpen() { return this.state.saidaLivre || this.state.captured.length >= needGrooms(this.team); }
+    exitOpen() { return this.state.captured.length >= needGrooms(this.team); }
 
     refreshExit() {
       const e = this.mz.exit;
@@ -177,7 +184,7 @@
 
     // próximo objetivo (para a bússola): noivo que falta, senão a saída
     objective() {
-      const g = !this.state.saidaLivre && this.grooms.find((gg) => !gg.done);
+      const g = this.grooms.find((gg) => !gg.done);
       if (g) return { x: g.x, y: g.y };
       return this.mz.exit;
     }
@@ -189,6 +196,11 @@
       if (!ui || ui.mode !== 'explore' || time < Match.startAt || Match.winner != null) return;
       this.heartbeat(time);
       if (this.testGroom && !this.testStarted) { this.testStarted = true; this.challenge(this.testGroom); return; }
+      // última ajuda: os maridos que faltam vêm até a esposa, um de cada vez
+      if (this.state.maridosVem && !this.moving) {
+        const g = this.grooms.find((gg) => !gg.done && !gg.busy);
+        if (g && this.summon(g)) return;
+      }
       if (this.moving) return;
       const inp = this.input2;
 
@@ -226,6 +238,20 @@
         this.walkAnim(g.sprite, dir, g.base);
         this.tweens.add({ targets: g.sprite, x: to.x * TILE + 8, y: to.y * TILE + 6, duration: STEP_MS });
       });
+    }
+
+    // um marido que faltava aparece do lado da esposa e começa a aventura dele
+    summon(g) {
+      // de preferência uma casa sem ninguém; num corredor estreito, pode ser a de quem já a segue
+      const around = Object.values(V).map(([dx, dy]) => ({ x: this.px + dx, y: this.py + dy })).filter((p) => this.passable(p.x, p.y));
+      const spot = around.find((p) => !this.followers.some((f) => f.fx === p.x && f.fy === p.y)) || around[0];
+      if (!spot) return false;
+      g.x = spot.x; g.y = spot.y;
+      g.sprite.setPosition(spot.x * TILE + 8, spot.y * TILE + 6).setAlpha(0);
+      this.tweens.add({ targets: g.sprite, alpha: 1, duration: 300 });
+      this.faceSprite(g.sprite, dirFromTo(spot, { x: this.px, y: this.py }), g.base);
+      this.challenge(g);
+      return true;
     }
 
     // leva a esposa (e quem a segue) para uma casa livre ao lado de (tx, ty), olhando para lá
@@ -275,7 +301,22 @@
       this.nextBeat = time + 450 + (1 - k) * 1300;
     }
 
+    pickTorch() {
+      const t = this.torchItems.find((it) => !it.taken && it.x === this.px && it.y === this.py);
+      if (!t) return;
+      t.taken = true;
+      this.tweens.killTweensOf(t.sprite);
+      this.tweens.add({ targets: t.sprite, y: t.sprite.y - 12, alpha: 0, scale: 1.6, duration: 450, onComplete: () => t.sprite.destroy() });
+      this.state.torches++;
+      this.setVision(this.state.torches, true);
+      sfx(this, 'sfx_magia', 0.45);
+      Input.buzz(this.team, 'acerto');
+      this.ui.refreshHud();
+      this.ui.toast('+1 TOCHA! Dá pra enxergar mais longe.');
+    }
+
     arrived() {
+      this.pickTorch();
       this.radarDist = this.groomDistance();
       const t = this.tileAt(this.px, this.py);
       if (t === T.FLOWERS) sfx(this, 'sfx_passo', 0.2);

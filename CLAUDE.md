@@ -86,8 +86,11 @@ com ajuda de uma IA. Ao adicionar sons ou imagens de terceiros, registre a licen
 
 ## Ritmo e vibração
 
-- As ajudas por tempo (`CONFIG.regras.ajudas`: bússola, todas as tochas, saída livre) ficam em
-  `UI.checkHelp()`. Elas só disparam com o time andando, nunca no meio de um diálogo.
+- Regra de vitória: vence quem encontra todos os maridos do seu labirinto e chega à saída. Nenhuma
+  ajuda pode abrir a saída antes disso.
+- As ajudas por tempo (`CONFIG.regras.ajudas`: bússola, todas as tochas e os maridos que faltam
+  vindo até a esposa, via `World.summon`) ficam em `UI.checkHelp()`. Elas só disparam com o time
+  andando, nunca no meio de um diálogo.
 - Vibração: use `Input.buzz(team, 'tipo')`, que reúne os padrões num lugar só, ou
   `Input.pattern(team, [[ms, força, pausa]...])`. O radar do coração (`World.heartbeat`) pulsa
   conforme a distância andando até o marido mais próximo (`CONFIG.controle.radar`).

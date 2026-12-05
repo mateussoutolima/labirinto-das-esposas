@@ -50,7 +50,10 @@
       this.hud.count.setText(this.state.captured.length + '/' + needGrooms(this.team));
       this.hud.tools.removeAll(true);
       let x = 0;
-      for (let i = 0; i < this.state.torches; i++) { this.hud.tools.add(this.add.image(x, 0, 'tocha').setScale(1.5)); x += 22; }
+      if (this.state.torches) { // uma tocha com o número ao lado (podem ser muitas)
+        this.hud.tools.add(this.add.image(x, 0, 'tocha').setScale(1.5)); x += 22;
+        if (this.state.torches > 1) { this.hud.tools.add(txt(this, x - 10, -12, '×' + this.state.torches, 22, '#ffffff')); x += 22; }
+      }
       if (this.state.pickaxe) { this.hud.tools.add(this.add.image(x, 0, 'picareta').setScale(1.5)); x += 22; }
       if (this.state.compass) this.hud.tools.add(this.add.image(x, 0, 'bussola').setScale(1.5));
       this.hud.tools.x = HALF - 20 - Math.max(0, this.hud.tools.length - 1) * 22;
@@ -154,17 +157,29 @@
         this.refreshHud();
         Input.buzz(this.team, 'ajuda');
         this.say(['Acenderam todas as tochas do templo! Agora dá pra enxergar bem mais longe.']);
-      } else if (due('saida')) {
-        st.ajudas.add('saida');
-        st.saidaLivre = true;
+      } else if (due('maridos')) {
+        // a regra continua: só vence quem estiver com TODOS os maridos e chegar à saída.
+        // A ajuda só traz os maridos que faltam até a esposa (cada um ainda faz a sua aventura).
+        st.ajudas.add('maridos');
+        st.maridosVem = true;
         st.pickaxe = true;
         st.compass = true;
         for (const ob of this.world.obstacles) this.world.clearObstacle(ob);
-        this.world.refreshExit();
         this.refreshHud();
-        Input.buzz(this.team, 'saida');
-        this.say(['Faltam poucos minutos! A SAÍDA do templo abriu para vocês, mesmo sem todos os maridos.', 'A seta agora aponta para a saída. Corram!']);
+        Input.buzz(this.team, 'ajuda');
+        const falta = needGrooms(this.team) - st.captured.length;
+        this.say(falta > 0
+          ? ['Faltam poucos minutos! Os maridos que faltam cansaram de esperar e estão vindo atrás de vocês.']
+          : ['Faltam poucos minutos! A seta aponta para a saída. Corram!']);
       }
+    }
+
+    // aviso rápido no alto da tela, que some sozinho (não para o jogo)
+    toast(text) {
+      const t = txt(this, HALF / 2, 64, text, 22, '#fff27a', { stroke: '#000', strokeThickness: 5, align: 'center', wordWrap: { width: HALF - 40 } })
+        .setOrigin(0.5, 0).setDepth(60).setAlpha(0);
+      this.tweens.add({ targets: t, alpha: 1, y: 58, duration: 200 });
+      this.tweens.add({ targets: t, alpha: 0, delay: 1800, duration: 400, onComplete: () => t.destroy() });
     }
 
     pressA() { return new Promise((r) => this.waiters.push(r)); }
