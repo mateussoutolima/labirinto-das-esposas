@@ -28,6 +28,11 @@
       this.waiters = [];
       this.menu = null;
       this.teamCfg = CONFIG.times[team];
+      // as cenas são reaproveitadas: nada da partida anterior pode sobrar
+      this.tb = this.mb = this.balloon = this.battle = this.bag = null;
+      this.cooldowns = {};
+      this.lastSaid = this.lastTick = undefined;
+      this.escAt = 0;
 
       this.buildHud();
       this.countdown();
@@ -120,7 +125,12 @@
       if (this.time.now >= Match.startAt && Match.winner == null && !this.state.finishedAt) {
         this.hud.time.setText(G.fmtTime(this.time.now - Match.startAt));
       }
-      if (Input.hasKey('Escape')) { Scenes.backToTitle(this); return; }
+      // Esc só encerra a partida se ficar apertado por 2 segundos
+      if (Input.hasKey('Escape')) {
+        if (!this.escAt) { this.escAt = time; if (this.team === 0) this.toast('Segure Esc para sair da partida'); }
+        else if (time - this.escAt >= 2000) { Scenes.backToTitle(this); return; }
+      } else this.escAt = 0;
+      if (Match.winner != null) return; // fim de jogo: diálogos e lutas ficam parados
       this.checkHelp();
       if (this.inp.justDown('falar') && this.time.now >= Match.startAt) this.brideSays();
       // modo festa (surpresa): qualquer jogador (L1/R1, P, ou A+B no celular); só uma das telas cuida disso
@@ -259,6 +269,7 @@
     // ------------------------------------------------------------ vitória
     win() {
       if (Match.winner != null) return;
+      if (window.Disco && Disco.on) Disco.stop(this); // senão a tela final fica travada na festa
       this.state.finishedAt = this.time.now;
       Match.winner = this.team;
       this.mode = 'busy';
@@ -333,7 +344,7 @@
       let gHp = 100, bHp = 100;
       const setB = async (v) => { bHp = Math.max(0, v); bNum.setText(Math.round(bHp) + '/100'); await bBar.set(bHp / 100, true); };
 
-      await this.type(inAdventure ? `${groom.nome} quer ser convencido! Canse ele e jogue a ALIANÇA!` : `Um marido selvagem apareceu! É ${groom.nome}!`);
+      await this.type(inAdventure ? `${groom.nome} tá se fazendo demais, mostra pra ele quem que manda!` : `Um marido selvagem apareceu! É ${groom.nome}!`);
       let result = null; // 'captured' | 'fled' | 'lost'
       // efeitos que os golpes da esposa deixam no marido
       const limpo = () => ({ paranoia: false, certeza: false, parado: 0, motivo: '', confuso: 0 });

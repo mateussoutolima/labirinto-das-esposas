@@ -123,9 +123,22 @@
     frozen: false, // durante a calibração os controles não mexem no jogo
     blocked: false, // durante a festa
     padFor(team) { return this.pads[window.SOLO ? 0 : (team ^ (this.swapped ? 1 : 0))]; },
+    // cada vaga guarda o número do seu controle: se um desconectar, o outro não muda de time
+    slots: [null, null],
+    assign(all) {
+      if (window.SOLO) return all;
+      const on = (i) => all.some((p) => p.index === i);
+      for (const pad of all) {
+        if (this.slots.includes(pad.index)) continue;
+        let s = this.slots.indexOf(null);
+        if (s < 0) s = this.slots.findIndex((i) => !on(i)); // controle novo assume a vaga de quem sumiu
+        if (s >= 0) this.slots[s] = pad.index;
+      }
+      return this.slots.map((i) => all.find((p) => p.index === i));
+    },
     update() {
       const all = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
-      this.pads = all;
+      this.pads = this.assign(all);
       this.teams[0].update(this.frozen ? null : this.padFor(0));
       this.teams[1].update(this.frozen ? null : this.padFor(1));
       frameTaps = new Set(tapped);

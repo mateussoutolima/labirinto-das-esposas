@@ -225,7 +225,8 @@
     }
 
     const wizards = [];
-    const used = new Set(grooms.filter((g) => g.side).map(key)); // salas dos maridos laterais não viram lugar de mago
+    // salas dos maridos laterais e a casa da picareta não viram lugar de mago
+    const used = new Set(grooms.filter((g) => g.side).map(key).concat(pickaxe ? [key(pickaxe)] : []));
     const farEnough = (c) => wizards.every((m) => Math.abs(m.x - c.x) + Math.abs(m.y - c.y) >= 6);
     let torchCount = 0;
     wizardsCfg.forEach((cfg, idx) => {

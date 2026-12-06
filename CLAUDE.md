@@ -72,6 +72,10 @@ acrescente uma entrada nele.
   ou item não couber. Os **dois** labirintos têm uma pedra no caminho e uma picareta no chão perto
   dela, do lado de cá, a uns 6 a 14 passos (`mz.gate` e `mz.pickaxe`): fácil de achar, sem travar ninguém.
   A picareta é usada com o botão A (`World.swingPickaxe`); esbarrar na pedra não a quebra.
+- **Cenas reaproveitadas:** voltar ao título não recria os objetos das cenas. Todo estado guardado em
+  `this` precisa ser zerado no `create`, senão sobra para a partida seguinte.
+- **Sair e pular:** Esc só encerra se segurado 2 s; depois da vitória as telas dos times congelam e só
+  o time vencedor pula placar e créditos.
 - **Luta:** os golpes das esposas e seus efeitos estão em `MOVES` e `applyEffect`/`groomTurn`
   (`src/ui.js`); o menu comporta 6. Com `foto:`, o marido aparece recortado do fundo liso
   (`semFundo`, em `src/scenes-menu.js`); sem foto, aparece o boneco.

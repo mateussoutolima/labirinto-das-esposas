@@ -99,6 +99,9 @@
       cam.startFollow(this.player, true);
       cam.setBounds(-200, -200, mz.w * TILE + 400, mz.h * TILE + 400);
       this.lastBlockMsg = 0;
+      // a cena é reaproveitada na partida seguinte
+      this.testGroom = null; this.testStarted = false;
+      this.radarDist = undefined; this.nextBeat = this.lastWallBuzz = 0;
 
       // MODO TESTE (index.html?testar=Nome): a esposa já começa do lado desse marido e, depois
       // da aventura, é levada até o obstáculo dele. Serve para cada marido testar a sua jornada.
@@ -523,7 +526,6 @@
       this.tiles[y][x] = T.RUBBLE;
       this.map.putTileAt(T.RUBBLE, x, y);
       await G.wait(this, 300);
-      this.ui.mode = 'explore';
     }
   }
 

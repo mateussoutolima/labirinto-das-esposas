@@ -183,6 +183,7 @@
         const h = this.add.image(Math.random() * W, H + 20 + Math.random() * 300, 'coracao').setScale(2).setAlpha(0.5);
         this.tweens.add({ targets: h, y: -40, duration: 7000 + Math.random() * 6000, repeat: -1, delay: Math.random() * 5000 });
       }
+      this.going = false; this.goTimer = null; // a cena é reaproveitada quando se volta ao título
       if (window.TESTAR) this.time.delayedCall(300, () => this.go()); // modo teste: começa sozinho
       if (G.SOLO) { this.createSolo(); return; }
       txt(this, W / 2, 110, CONFIG.titulo.toUpperCase(), 30, '#ffd6e6', { pixel: true, stroke: '#702040', strokeThickness: 8, align: 'center', wordWrap: { width: 900 } }).setOrigin(0.5);
@@ -305,7 +306,8 @@
       this.add.sprite(W / 2, 175, 'noivas', 0).setScale(6).play('b0_down');
       const names = st.captured.map((i) => CONFIG.noivos[i].nome).join(', ') || 'nenhum';
       const prizes = st.prizes.length ? '\nPrêmios: ' + st.prizes.join(' / ') : '';
-      txt(this, W / 2, 250, 'Tempo: ' + G.fmtTime(st.finishedAt - Match.startAt) + '\nMaridos resgatados: ' + st.captured.length + '\n' + names + prizes, 30, '#ffffff', { align: 'center', wordWrap: { width: W - 40 } }).setOrigin(0.5, 0);
+      const placar = txt(this, W / 2, 235, 'Tempo: ' + G.fmtTime(st.finishedAt - Match.startAt) + '\nMaridos resgatados: ' + st.captured.length + '\n' + names + prizes, 30, '#ffffff', { align: 'center', wordWrap: { width: W - 40 } }).setOrigin(0.5, 0);
+      for (let s = 28; s >= 18 && placar.height > 235; s -= 2) placar.setFontSize(s); // 6 maridos e prêmios cabem
       const t = txt(this, W / 2, 495, 'Toque em A para ver os créditos', 30, '#fff27a').setOrigin(0.5);
       this.tweens.add({ targets: t, alpha: 0.2, duration: 600, yoyo: true, repeat: -1 });
       this.ready = this.time.now + 2500;
@@ -375,8 +377,9 @@
 
     update(time) {
       if (time < this.ready) return;
-      const go = Input.anyJustDown('a') || Input.anyJustDown('start');
-      if (!go) return;
+      // só o time vencedor pula o placar e os créditos (o outro pode ainda estar apertando botões)
+      const venc = Input.teams[Match.winner || 0];
+      if (!venc.justDown('a') && !venc.justDown('start')) return;
       if (!this.rolling) this.rollCredits();
       else if (!this.done) this.creditsDone();
       else backToTitle(this);
@@ -389,6 +392,7 @@
     if (window.Songs) Songs.stopAll();
     for (const k of ['world0', 'world1', 'ui0', 'ui1']) if (scene.scene.isActive(k) || scene.scene.isPaused(k)) scene.scene.stop(k);
     Music.key = null;
+    if (scene.scene.key !== 'end') scene.scene.stop('end'); // a tela final não pode sobrar por cima
     scene.scene.start('title');
   }
 
