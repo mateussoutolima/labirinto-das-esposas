@@ -70,15 +70,12 @@
     });
 
 
-    const ini = $('#btnInicio');
-    let armed = 0;
-    ini.addEventListener('click', () => {
+    // Início abre a pausa, que deixa continuar ou voltar ao início
+    $('#btnInicio').addEventListener('click', () => {
       const scenes = game.scene.getScenes(true);
-      if (!scenes.length || scenes.some((s) => s.scene.key === 'title')) return;
-      if (Date.now() - armed < 2500) { armed = 0; ini.textContent = 'Início'; releaseAll(); Scenes.backToTitle(scenes[0]); return; }
-      armed = Date.now();
-      ini.textContent = 'Toque de novo';
-      setTimeout(() => { if (armed && Date.now() - armed >= 2500) { armed = 0; ini.textContent = 'Início'; } }, 2600);
+      if (!scenes.length) return;
+      releaseAll();
+      Scenes.pause(scenes[0]);
     });
   };
 })();

@@ -3,7 +3,7 @@
 //  Mude só o que está entre aspas ou os números. Salve e recarregue.
 // =====================================================================
 window.CONFIG = {
-  titulo: 'O Labirinto das Esposas',
+  titulo: 'Caça ao Marido',
   nomeDaNoiva: 'Esposa', // nome que aparece na versão de celular (uma esposa só)
 
   times: [

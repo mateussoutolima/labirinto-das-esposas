@@ -31,6 +31,10 @@ Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é p
 - Jornada completa do Sulei, com boneco próprio. O desafio de busca foi mantido. Na simulação, os
   dois times ficaram parelhos (~16 min cada), mais que o horário da última ajuda.
 - Frase do começo da luta trocada. Times redivididos (ver "Decisões").
+- PR #9 com merge. Pausa: Start (+), Esc ou o botão Pausa do celular; dá para continuar ou
+  voltar ao título. O jogo passa a se chamar "Caça ao Marido" (o repositório mantém o nome
+  antigo), e o fundo do título mostra ferramentas e itens do jogo no lugar dos corações.
+- As telas de título passam a mostrar a legenda dos botões usados na partida.
 
 ### Decisões
 - Três maridos por time. Time A: Nego, Bruno, Castelo. Time B: Jureg, Kitcao, Sulei. Foi a

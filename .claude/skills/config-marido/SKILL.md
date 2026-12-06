@@ -1,6 +1,6 @@
 ---
 name: config-marido
-description: Entrevista um marido e escreve a jornada dele no Labirinto das Esposas (o arquivo dele em maridos/). Use quando um marido quer montar, criar ou mudar a sua aventura, fase, jornada, perguntas, obstáculo ou boneco no jogo.
+description: Entrevista um marido e escreve a jornada dele no Caça ao Marido (o arquivo dele em maridos/). Use quando um marido quer montar, criar ou mudar a sua aventura, fase, jornada, perguntas, obstáculo ou boneco no jogo.
 ---
 
 # Configurar a jornada de um marido

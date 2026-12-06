@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## O projeto
 
-"O Labirinto das Esposas": jogo de festa no estilo Game Boy Color, em Phaser 3, sem bundler nem npm.
+"Caça ao Marido" (antes "O Labirinto das Esposas"; o repositório guarda o nome antigo): jogo de festa no estilo Game Boy Color, em Phaser 3, sem bundler nem npm.
 Dois times jogam ao mesmo tempo em tela dividida na TV (`index.html`). Há também uma versão de
 celular com uma noiva só e botões na tela (`index-solo.html`). Textos do jogo, comentários e
 documentação são em português do Brasil; mantenha assim.
@@ -74,7 +74,10 @@ acrescente uma entrada nele.
   A picareta é usada com o botão A (`World.swingPickaxe`); esbarrar na pedra não a quebra.
 - **Cenas reaproveitadas:** voltar ao título não recria os objetos das cenas. Todo estado guardado em
   `this` precisa ser zerado no `create`, senão sobra para a partida seguinte.
-- **Sair e pular:** Esc só encerra se segurado 2 s; depois da vitória as telas dos times congelam e só
+- **Pausa:** Start (+), Esc ou o botão Início do celular abrem a cena `pausa` (`Scenes.Pause`), que
+  congela os dois times e oferece continuar ou voltar ao título. Ao continuar, `Match.startAt` anda
+  o tempo da pausa, para o relógio e as ajudas não contarem esse tempo.
+- **Pular:** depois da vitória as telas dos times congelam e só
   o time vencedor pula placar e créditos.
 - **Luta:** os golpes das esposas e seus efeitos estão em `MOVES` e `applyEffect`/`groomTurn`
   (`src/ui.js`); o menu comporta 6. Com `foto:`, o marido aparece recortado do fundo liso
@@ -83,8 +86,8 @@ acrescente uma entrada nele.
   e `Music.encounter` não trocam mais a faixa.
 - **Música:** `Music` (`src/scenes-menu.js`) toca as faixas do Phaser e decide entre labirinto e
   batalha conforme o `Match`. `Songs` (`src/disco.js`) toca `CONFIG.festa.musica` e
-  `CONFIG.creditos.musica` por `<audio>`. O modo festa e essas músicas são surpresas: nenhuma tela,
-  dica ou botão pode revelar que existem (no celular, a festa abre com A e B juntos). `CONFIG.festa.bpm` sincroniza as luzes da festa. O navegador só libera o
+  `CONFIG.creditos.musica` por `<audio>`. O modo festa e essas músicas são surpresas: o título só
+  diz "R um agito" (no celular, "A + B um agito"); nada mais revela o que acontece. `CONFIG.festa.bpm` sincroniza as luzes da festa. O navegador só libera o
   som depois de um gesto do usuário, e `src/main.js` cuida disso, inclusive no iPhone.
 - **Controles:** `src/input.js` unifica teclado e gamepad por time (`Input` e `TeamInput`). Os
   números dos botões do controle ficam em `CONFIG.controle`. A cena `controles` testa e calibra os
