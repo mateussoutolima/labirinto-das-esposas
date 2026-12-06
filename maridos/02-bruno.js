@@ -4,7 +4,7 @@
 
 marido({
   esposa: 'Nick', // aparece no título, para o grupo dela escolher o lado
-  nome: 'Bruno', time: 2, boneco: 'bruno', foto: 'fotos/bruno.png', premio: 'tocha', premioReal: 'Uma dança com o Bruno!',
+  nome: 'Bruno', time: 1, boneco: 'bruno', foto: 'fotos/bruno.png', premio: 'tocha', premioReal: 'Uma dança com o Bruno!',
   // desculpas que ele usa como "ataque" na luta (se não tiver, usa a lista geral lá embaixo)
   // frases que a Nick vive falando: vão para o botão que faz a esposa falar
   frasesDaEsposa: [

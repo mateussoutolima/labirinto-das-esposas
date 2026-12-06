@@ -4,7 +4,7 @@
 
 marido({
   esposa: 'Tati', // aparece no título, para o grupo dela escolher o lado
-  nome: 'Jureg', time: 1, boneco: 'jureg', foto: 'fotos/artur.png', premio: 'tocha',
+  nome: 'Jureg', time: 2, boneco: 'jureg', foto: 'fotos/artur.png', premio: 'tocha',
   premioReal: 'Praia no Campeche e jantar no Bonomi!',
   desculpas: ['Fico pronto em 5 minutos!', 'Já faço!', 'Fechando o computador pra descer!', 'Só mais um chocolate!', 'Não vi o celular!'],
   frasesDaEsposa: ['Chero, vamos nos atrasar.', 'Tu não atende este celular.', 'Se atrasou dnv.', 'Não fez o que eu te pedi né?', 'Tá exagerando hoje.'],

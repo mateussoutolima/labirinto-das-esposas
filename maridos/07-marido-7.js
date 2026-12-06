@@ -1,14 +1,30 @@
-// JORNADA DO SULEI (vaga 7) — PROVISÓRIA: falta a entrevista (/config-marido).
+// JORNADA DO SULEI (marido da Gabi; vaga 7) — só o Sulei edita este arquivo.
 // Como escrever: veja maridos/LEIAME.md. Para testar só esta jornada:
 //   index.html?testar=Sulei
 
 marido({
   esposa: 'Gabriela', // aparece no título, para o grupo dela escolher o lado
-  nome: 'Sulei', time: 2, boneco: 5, foto: 'fotos/joao.png', premio: 'tocha',
+  nome: 'Sulei', time: 2, boneco: 'sulei', foto: 'fotos/joao.png', premio: 'tocha',
+  premioReal: 'Uma pizza por conta do Sulei!',
+  desculpas: ['Hã? Fala de novo?', 'Juro que não ouvi!', 'Só mais um prompt no Claude!', 'Tá ventando, vou pro kite!', 'Tava pensando na Marvel!'],
+  frasesDaEsposa: ['Você não prestou atenção, né?', 'Tô falando com a parede?', 'Mia, vem dormir com a mamãe!', 'Hoje é Outlander, sim!'],
   aventura: [
-    'Amor! Que bom que você chegou, eu me perdi nesse labirinto.',
-    { pergunta: 'Você casaria comigo de novo?', certa: 1, acertou: 'Ufa! Então me leva daqui.', errou: 'Como assim?! Pensa de novo...' },
-    'Pega essa TOCHA, vai ajudar. Bora!',
+    { narrador: 'Uma cozinha surge no escuro. Cheiro de massa no ar... É o MasterChef da Gabi!' },
+    'Bem-vindas! Hoje a chef é a Gabi. Eu sou só o ajudante... que não presta atenção.',
+    { pergunta: 'No primeiro encontro, o que a Gabi cozinhou pra mim?', opcoes: ['Pizza', 'Massa', 'Ostra', 'Miojo'], certa: 2,
+      acertou: 'Isso! Caprichou igual aquela noite!', errou: 'Errou! Ela fez uma massa daquelas!' },
+    'Depois do jantar, ela disse que tinha bolado um baseado pra mim...',
+    { pergunta: 'Foi a Gabi mesmo que bolou aquele baseado?', certa: 2,
+      acertou: 'Isso! Pediu pronto pro amigo, achando que eu fumava!', errou: 'Que nada! Encomendou pronto com o amigo dela!' },
+    { pergunta: 'Qual dessas comidas a chef Gabi mais ama?', opcoes: ['Sushi', 'Feijoada', 'Ostra'], certa: 3,
+      acertou: 'Ostra! A chef aprova!', errou: 'Eliminadas da cozinha! Brincadeira, tenta de novo.' },
+    { pergunta: 'Em que cidade eu pedi a Gabi em casamento?', opcoes: ['Paris', 'Roma', 'Barcelona', 'Lisboa'], certa: 3,
+      acertou: 'No último dia de 3 meses de viagem!', errou: 'Errou! E ela já achando que eu não ia pedir...' },
+    { pergunta: 'A Mia dorme abraçada comigo?', certa: 2,
+      acertou: 'Pois é... a Mia só dorme abraçada com a Gabi.', errou: 'Quem dera! Ela troca o Sulei pela Gabi toda noite.' },
+    'Antes da chef, deixa eu terminar um código no Claude... Me vençam!',
+    { luta: true },
+    'Tá bom, a chef manda! Levem o prêmio... e não contem que eu perdi!',
   ],
   // desafio: a geladeira só sai com o Sulei junto e o Toddynho dele encontrado
   obstaculo: {
