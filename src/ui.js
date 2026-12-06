@@ -32,7 +32,6 @@
       this.tb = this.mb = this.balloon = this.battle = this.bag = null;
       this.cooldowns = {};
       this.lastSaid = this.lastTick = undefined;
-      this.escAt = 0;
 
       this.buildHud();
       this.countdown();
@@ -125,11 +124,8 @@
       if (this.time.now >= Match.startAt && Match.winner == null && !this.state.finishedAt) {
         this.hud.time.setText(G.fmtTime(this.time.now - Match.startAt));
       }
-      // Esc só encerra a partida se ficar apertado por 2 segundos
-      if (Input.hasKey('Escape')) {
-        if (!this.escAt) { this.escAt = time; if (this.team === 0) this.toast('Segure Esc para sair da partida'); }
-        else if (time - this.escAt >= 2000) { Scenes.backToTitle(this); return; }
-      } else this.escAt = 0;
+      // pausa: Start (+) em qualquer controle ou Esc (uma das telas cuida disso)
+      if (this.team === 0 && (Input.keyTapped('Escape') || Input.anyJustDown('start')) && Scenes.pause(this)) return;
       if (Match.winner != null) return; // fim de jogo: diálogos e lutas ficam parados
       this.checkHelp();
       if (this.inp.justDown('falar') && this.time.now >= Match.startAt) this.brideSays();

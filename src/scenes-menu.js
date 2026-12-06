@@ -179,15 +179,19 @@
         g.fillStyle(Phaser.Display.Color.GetColor(255, 200 + Math.random() * 55, 230), Math.random() * 0.6 + 0.2);
         g.fillRect(Math.random() * W, Math.random() * H, 2, 2);
       }
+      // ferramentas e itens do jogo subindo devagar pelo fundo
+      const itens = ['tocha', 'picareta', 'bussola', 'alianca', 'toalha', 'louca', 'geladeira', 'portao', 'toddynho',
+        'shiva', 'buda', 'gato_preto', 'gato_laranja', 'gato_cinza'].filter((k) => this.textures.exists(k));
       for (let i = 0; i < 12; i++) {
-        const h = this.add.image(Math.random() * W, H + 20 + Math.random() * 300, 'coracao').setScale(2).setAlpha(0.5);
+        const h = this.add.image(Math.random() * W, H + 20 + Math.random() * 300, itens[i % itens.length] || 'coracao').setScale(2).setAlpha(0.5);
         this.tweens.add({ targets: h, y: -40, duration: 7000 + Math.random() * 6000, repeat: -1, delay: Math.random() * 5000 });
       }
       this.going = false; this.goTimer = null; // a cena é reaproveitada quando se volta ao título
       if (window.TESTAR) this.time.delayedCall(300, () => this.go()); // modo teste: começa sozinho
       if (G.SOLO) { this.createSolo(); return; }
       txt(this, W / 2, 110, CONFIG.titulo.toUpperCase(), 30, '#ffd6e6', { pixel: true, stroke: '#702040', strokeThickness: 8, align: 'center', wordWrap: { width: 900 } }).setOrigin(0.5);
-      txt(this, W / 2, 170, 'Resgate os maridos, ache a saída!', 30, '#ffffff').setOrigin(0.5);
+      txt(this, W / 2, 166, 'Resgate os maridos, ache a saída!', 30, '#ffffff').setOrigin(0.5);
+      txt(this, W / 2, 204, 'No jogo:  A fala e confirma   •   X frases de efeito   •   R um agito   •   Start pausa', 22, '#d0c8e8').setOrigin(0.5);
 
       this.brides = CONFIG.times.map((t, i) => {
         const x = i === 0 ? W * 0.27 : W * 0.73;
@@ -240,12 +244,12 @@
       txt(this, W / 2, 168, 'Encontre os maridos e escapem do templo!', 28, '#ffffff', { align: 'center', wordWrap: { width: W - 40 } }).setOrigin(0.5);
       this.add.sprite(W / 2 - 50, 262, 'noivas', 0).setScale(6).play('b0_down');
       this.add.image(W / 2 + 60, 270, 'alianca').setScale(4.5);
-      const help = [['Direcional', 'anda'], ['A', 'fala e confirma'], ['B', 'volta']];
+      const help = [['Direcional', 'anda'], ['A', 'fala e confirma'], ['B', 'volta'], ['Balão', 'frases de efeito'], ['A + B', 'um agito']];
       help.forEach(([k, v], i) => {
-        txt(this, W / 2 - 20, 352 + i * 36, k, 12, '#ffd6e6', { pixel: true }).setOrigin(1, 0);
-        txt(this, W / 2, 342 + i * 36, v, 28, '#d0c8e8');
+        txt(this, W / 2 - 20, 334 + i * 30, k, 12, '#ffd6e6', { pixel: true }).setOrigin(1, 0);
+        txt(this, W / 2, 324 + i * 30, v, 28, '#d0c8e8');
       });
-      this.startTxt = txt(this, W / 2, 490, 'Toque em A para começar', 32, '#fff27a').setOrigin(0.5);
+      this.startTxt = txt(this, W / 2, 500, 'Toque em A para começar', 32, '#fff27a').setOrigin(0.5);
       this.tweens.add({ targets: this.startTxt, alpha: 0.2, duration: 600, yoyo: true, repeat: -1 });
       this.input.on('pointerdown', () => this.go());
       this.ready = this.time.now + 400;
@@ -386,15 +390,82 @@
     }
   }
 
+  // ---------------------------------------------------------------- pausa
+  // Start (+) no controle, Esc no teclado ou o botão Início do celular. Congela os dois times
+  // (relógio, ajudas, lutas e sons) e deixa escolher entre continuar e voltar ao início.
+  const PARTIDA = ['world0', 'world1', 'ui0', 'ui1'];
+  function podePausar(scene) {
+    const m = scene.scene.manager;
+    return !!window.Match && Match.winner == null && !(window.Disco && Disco.on) &&
+      !m.isActive('pausa') && PARTIDA.some((k) => m.isActive(k));
+  }
+  function pause(scene) {
+    if (!podePausar(scene)) return false;
+    scene.scene.launch('pausa');
+    scene.scene.bringToTop('pausa');
+    return true;
+  }
+
+  class Pause extends Phaser.Scene {
+    constructor() { super('pausa'); }
+    create() {
+      this.t0 = this.game.loop.time;
+      this.paused = PARTIDA.filter((k) => this.scene.isActive(k));
+      for (const k of this.paused) this.scene.pause(k);
+      this.sound.pauseAll();
+      Input.releaseAll();
+      this.add.rectangle(W / 2, H / 2, W, H, 0x0a0612, 0.82);
+      const cx = W / 2, top = H / 2 - 120;
+      txt(this, cx, top, 'PAUSA', G.SOLO ? 26 : 34, '#ffd6e6', { pixel: true, stroke: '#702040', strokeThickness: 8 }).setOrigin(0.5);
+      this.items = ['Continuar', 'Voltar ao início'].map((s, i) =>
+        ({ text: txt(this, cx - 110, top + 80 + i * 56, s, 36, '#ffffff') }));
+      this.cursor = txt(this, 0, 0, '▶', 30, '#ff8fb8');
+      txt(this, cx, top + 230, G.SOLO ? 'A: escolher   •   B: continuar' : 'A: escolher   •   B ou Start: continuar', 24, '#a8a0c8', { align: 'center' }).setOrigin(0.5);
+      this.idx = 0;
+      this.place();
+      this.since = this.time.now + 250; // o mesmo aperto que pausou não pode escolher nada
+      this.leaving = false;
+    }
+    place() {
+      const it = this.items[this.idx].text;
+      this.cursor.setPosition(it.x - 34, it.y + it.height / 2 - 16);
+      this.items.forEach((x, i) => x.text.setColor(i === this.idx ? '#fff27a' : '#ffffff'));
+    }
+    update(time) {
+      if (this.leaving || time < this.since) return;
+      if (Input.keyTapped('Escape') || Input.anyJustDown('start') || Input.anyJustDown('b')) { this.resumeGame(); return; }
+      for (const inp of Input.teams) {
+        if (inp.menu('up', time) && this.idx > 0) { this.idx--; this.place(); }
+        else if (inp.menu('down', time) && this.idx < this.items.length - 1) { this.idx++; this.place(); }
+        if (inp.justDown('a')) { if (this.idx === 0) this.resumeGame(); else this.quit(); return; }
+      }
+    }
+    resumeGame() {
+      this.leaving = true;
+      // o relógio da partida e as ajudas por tempo não contam o tempo de pausa
+      if (window.Match && Match.startAt != null) Match.startAt += this.game.loop.time - this.t0;
+      for (const k of this.paused) if (this.scene.isPaused(k)) this.scene.resume(k);
+      this.sound.resumeAll();
+      this.scene.stop();
+    }
+    quit() {
+      this.leaving = true;
+      this.sound.stopAll();
+      Music.key = null; Music.current = null; Music.jingle = null;
+      backToTitle(this); // volta à tela de escolha dos lados
+    }
+  }
+
   function backToTitle(scene) {
     if (window.Disco && Disco.on) Disco.stop(scene);
     if (scene.scene.isActive('disco')) scene.scene.stop('disco');
     if (window.Songs) Songs.stopAll();
     for (const k of ['world0', 'world1', 'ui0', 'ui1']) if (scene.scene.isActive(k) || scene.scene.isPaused(k)) scene.scene.stop(k);
     Music.key = null;
-    if (scene.scene.key !== 'end') scene.scene.stop('end'); // a tela final não pode sobrar por cima
+    if (scene.scene.key !== 'end') scene.scene.stop('end');
+    if (scene.scene.key !== 'pausa' && scene.scene.isActive('pausa')) scene.scene.stop('pausa'); // a tela final não pode sobrar por cima
     scene.scene.start('title');
   }
 
-  window.Scenes = { Boot, Title, End, backToTitle };
+  window.Scenes = { Boot, Title, End, Pause, backToTitle, pause };
 })();

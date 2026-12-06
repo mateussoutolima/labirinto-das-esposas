@@ -16,8 +16,8 @@
         pixelArt: true,
         scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
         input: { gamepad: false },
-        scene: G.SOLO ? [Scenes.Boot, Scenes.Title, WorldScenes[0], UIScenes[0], Scenes.End, ControlesScene, DiscoScene]
-          : [Scenes.Boot, Scenes.Title, ...WorldScenes, ...UIScenes, Scenes.End, ControlesScene, DiscoScene],
+        scene: G.SOLO ? [Scenes.Boot, Scenes.Title, WorldScenes[0], UIScenes[0], Scenes.End, ControlesScene, DiscoScene, Scenes.Pause]
+          : [Scenes.Boot, Scenes.Title, ...WorldScenes, ...UIScenes, Scenes.End, ControlesScene, DiscoScene, Scenes.Pause],
       });
       game.events.on('prestep', () => Input.update());
       window.game = game;
