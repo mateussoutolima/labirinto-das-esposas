@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+// Simulador do Duelo dos Maridos: joga milhares de lutas com as regras reais (src/duelo-regras.js)
+// e mostra quanto cada marido vence de cada outro. A meta é todo confronto entre 45% e 55%.
+//
+//   node tools/duelo.js            1 contra 1 e trios contra trios, 4000 lutas por confronto
+//   node tools/duelo.js 20000      mais lutas (mais preciso, mais lento)
+const R = require('../src/duelo-regras.js');
+
+const N = Number(process.argv[2]) || 4000;
+const NOMES = Object.keys(R.GOLPES);
+
+// Jogadora "razoável": cura quando está fraco, não repete escudo, ataca no resto.
+function escolher(d, lado, rng) {
+  const f = R.ativo(d, lado);
+  const g = f.golpes;
+  const ok = (i) => i >= 0 && R.podeUsar(f, i);
+  const cura = g.findIndex((x) => x.cura);
+  const escudo = g.findIndex((x) => x.escudo);
+  if (ok(cura) && f.hp <= 45 && rng() < 0.6) return cura;
+  const rival = R.ativo(d, 1 - lado);
+  if (ok(escudo) && !f.ultEscudo && (rival.carga || rng() < 0.2)) return escudo; // escudo contra o golpe carregado
+  const ataques = g.map((x, i) => i).filter((i) => !g[i].cura && !g[i].escudo);
+  return ataques[Math.floor(rng() * ataques.length)];
+}
+
+function lutar(times, rng) {
+  const d = R.novoDuelo(times, (i) => NOMES[i], rng() < 0.5 ? 0 : 1);
+  let turnos = 0;
+  while (d.vencedor == null && turnos < 300) {
+    const lado = d.vez;
+    const ini = R.inicioDaVez(d, lado, rng);
+    if (!ini.perdeu && d.vencedor == null) R.usarGolpe(d, lado, escolher(d, lado, rng), rng);
+    // marido derrubado: entra o próximo de pé
+    for (const l of [0, 1]) {
+      if (d.vencedor == null && R.ativo(d, l).hp <= 0) {
+        const j = d.times[l].lutadores.findIndex((f) => f.hp > 0);
+        if (j >= 0) R.entrar(d, l, j);
+      }
+    }
+    turnos++;
+  }
+  return { vencedor: d.vencedor, turnos };
+}
+
+const rng = Math.random;
+const pct = (x) => (x * 100).toFixed(0).padStart(3) + '%';
+
+// ---- 1 contra 1
+console.log(`1 contra 1 (${N} lutas cada; linha vence coluna)\n`);
+console.log('          ' + NOMES.map((n) => n.slice(0, 7).padStart(8)).join(''));
+let pior = 0, turnosTot = 0, lutas = 0;
+for (let a = 0; a < NOMES.length; a++) {
+  let linha = NOMES[a].padEnd(10);
+  for (let b = 0; b < NOMES.length; b++) {
+    if (a === b) { linha += '       -'; continue; }
+    let v = 0;
+    for (let k = 0; k < N; k++) { const r = lutar([[a], [b]], rng); if (r.vencedor === 0) v++; turnosTot += r.turnos; lutas++; }
+    pior = Math.max(pior, Math.abs(v / N - 0.5));
+    linha += '    ' + pct(v / N);
+  }
+  console.log(linha);
+}
+console.log(`\nMaior desvio de 50%: ${(pior * 100).toFixed(1)} pontos. Vezes por luta (média): ${(turnosTot / lutas).toFixed(1)}`);
+
+// ---- trios: todas as divisões dos 6 em 3 x 3
+if (NOMES.length >= 6) {
+  const idx = NOMES.map((_, i) => i);
+  const divs = [];
+  const comb = (from, k, acc) => {
+    if (acc.length === k) { divs.push(acc.slice()); return; }
+    for (let i = from; i < idx.length; i++) { acc.push(idx[i]); comb(i + 1, k, acc); acc.pop(); }
+  };
+  comb(1, 3, [0]); // o primeiro marido sempre no time A: cada divisão aparece uma vez
+  console.log(`\nTrios (${N} lutas cada, ordem de entrada sorteada a cada luta)\n`);
+  let piorT = 0, turnosT = 0, lutasT = 0;
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  for (const A of divs) {
+    const B = idx.filter((i) => !A.includes(i));
+    let v = 0;
+    for (let k = 0; k < N; k++) { const r = lutar([shuffle(A), shuffle(B)], rng); if (r.vencedor === 0) v++; turnosT += r.turnos; lutasT++; }
+    piorT = Math.max(piorT, Math.abs(v / N - 0.5));
+    console.log(`  ${A.map((i) => NOMES[i]).join(', ').padEnd(26)} x ${B.map((i) => NOMES[i]).join(', ').padEnd(26)} ${pct(v / N)}`);
+  }
+  console.log(`\nMaior desvio de 50%: ${(piorT * 100).toFixed(1)} pontos. Vezes por luta (média): ${(turnosT / lutasT).toFixed(1)}`);
+}

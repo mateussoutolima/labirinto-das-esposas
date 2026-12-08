@@ -53,37 +53,35 @@ o coordenador aprovou o PR.
 (A, B, B, A, A, B) até cada um ter 3. Um marido escolhido sai da lista: ninguém está nos dois times.
 Atalho: Y usa os times da festa (`time: 1|2` dos maridos).
 
-**Luta.** Estilo das lutas do labirinto, mas marido contra marido. A arena ocupa a tela inteira;
-o menu de cada time fica no seu lado. Os dois escolhem o golpe ao mesmo tempo, em segredo, e os golpes
-acontecem em sequência. Um marido que chega a 0 sai, e o time põe o próximo. Também dá para trocar de
-marido no lugar de atacar. Vence quem derrubar os 3 do outro.
+**Luta.** Como no Pokémon: vai um time por vez. O time da vez escolhe LUTAR (um dos 4 golpes do
+marido em campo) ou TROCAR (põe outro marido, gastando a vez); o golpe acontece e a vez passa. Quem
+começa é sorteado. Marido sem vida sai, e o dono escolhe quem entra. Vence quem derrubar os 3 do outro.
+A arena ocupa a tela inteira; o menu abre do lado do time da vez e só o controle dele mexe.
 
 **Mesmo nível para todos.** Todos têm 100 de vida e 4 golpes feitos com os mesmos moldes:
 
 | Molde | Como funciona |
 |-------|---------------|
-| Certeiro | 18 a 22 de dano, nunca erra |
-| Forte | 28 a 34 de dano, acerta 75% |
-| De efeito | 8 a 12 de dano e um efeito próprio, que dura 2 turnos |
-| Especial | cura, escudo ou um truque próprio |
+| Certeiro | 24 a 28 de dano, nunca erra |
+| Forte | 36 a 42 de dano, acerta 75% (ou vários golpes menores) |
+| De efeito | 12 a 16 de dano e um efeito próprio por 2 vezes do rival |
+| Especial | cura (2 usos) ou escudo que recupera um pouco (2 usos, não repete seguido) |
 
-Quem ataca primeiro é sorteado a cada turno; o escudo sempre vem antes. Os números finais saem do
-simulador (`tools/duelo.js`): todo confronto 1 contra 1 precisa ficar entre 45% e 55% de vitórias,
-e todo trio contra trio também.
+Os números finais estão em `src/duelo-regras.js` e foram acertados no simulador (`node tools/duelo.js`):
+no 1 contra 1, todo confronto ficou entre 44% e 56%; nas 10 divisões de trios, entre 47% e 52%.
+Uma luta de trios dura umas 46 vezes (23 de cada time).
 
-**Golpes por marido** (proposta tirada do desenho e da jornada de cada um; cada golpe tem animação
-própria):
+**Golpes por marido** (aprovados; cada golpe tem animação própria):
 
 | Marido | Desenho | Certeiro | Forte | De efeito | Especial |
 |--------|---------|----------|-------|-----------|----------|
-| Nego | cabelo cacheado, sorrisão, smoking com gravata-borboleta vermelha | FUSCA AZUL! (soquinho no ombro) | GRAVATA BUMERANGUE (a gravata gira e volta) | TOALHA MOLHADA (cobre o rival; MOLHADO: acerta menos) | SORRISÃO (brilho nos dentes; cura) |
-| Bruno | óculos, cavanhaque, suéter azul | REFLEXO DOS ÓCULOS (raio de luz) | PILHA DE LOUÇA (pratos caem do alto) | É O TDAH! (CONFUSO: pode usar um golpe sorteado) | JÁ IA LAVAR! (escudo: o próximo golpe não pega) |
-| Jureg | cabelo preto, bigode, camisa escura | JÁ FAÇO! (empurrão rápido) | ATAQUE DOS PITOTOS (três gatos, um golpe por gato) | 5 MINUTINHOS (carrega e acerta forte no turno seguinte) | SÓ MAIS UM CHOCOLATE (cura) |
-| Kitcao | barba, camiseta verde-limão | CAMISA NEON (ofusca e acerta) | SHIVA E BUDA (dois cachorros correm) | FAÇO COM CALMA (SONOLENTO: pode perder a vez) | HOME OFFICE (escudo: entra em reunião) |
+| Nego | cabelo cacheado, sorrisão, smoking com gravata-borboleta vermelha | FUSCA AZUL! (o fusca atravessa a arena) | GRAVATA BUMERANGUE (a gravata gira e volta) | TOALHA MOLHADA (cobre o rival; MOLHADO: acerta menos) | SORRISÃO (estrelinhas; cura) |
+| Bruno | óculos, cavanhaque, suéter azul | REFLEXO DOS ÓCULOS (raio de luz) | PILHA DE LOUÇA (pratos caem do alto) | É O TDAH! (CONFUSO: pode se atrapalhar e se machucar) | JÁ IA LAVAR! (escudo) |
+| Jureg | cabelo preto, bigode, camisa escura | JÁ FAÇO! (investida) | ATAQUE DOS PITOTOS (três gatos, um golpe cada) | 5 MINUTINHOS (carrega; na vez seguinte bate forte e o escudo só segura metade) | SÓ MAIS UM CHOCOLATE (cura) |
+| Kitcao | barba, camiseta verde-limão | CAMISA NEON (raio verde) | SHIVA E BUDA (dois cachorros, um golpe cada) | FAÇO COM CALMA (COM SONO: pode perder a vez) | HOME OFFICE (escudo com notebook) |
 | Sulei | cachos, barba cheia, camisa preta | PANELA DE MASTERCHEF | RASANTE DE KITE (a pipa desce em rasante) | HÃ? FALA DE NOVO (devolve parte do próximo golpe) | PIZZA DO SULEI (cura) |
-| Castelo | boneco pronto (sem desenho próprio ainda) | ACHEI QUE ERA TOALHA (pano voando) | CENTRIFUGAÇÃO (gira o rival) | ROUPA ENCARDIDA (ENCARDIDO: tira menos vida) | MAS FICOU LIMPINHO (limpa os efeitos e cura um pouco) |
+| Castelo | cabelo ondulado com mecha grisalha, óculos redondos, bigode, cavanhaque grisalho | ACHEI QUE ERA TOALHA (pano voando) | CENTRIFUGAÇÃO (gira o rival) | ROUPA ENCARDIDA (ENCARDIDO: bate mais fraco) | MAS FICOU LIMPINHO (limpa os efeitos e cura) |
 
-A confirmar: um boneco próprio para o Castelo, para ele ter um desenho como os outros.
 
 ## Entrega 3: Corrida de Kite
 
@@ -92,7 +90,10 @@ contornadas na ordem, pedras e ilhotas. São 2 voltas, perto de 3 a 4 minutos. A
 mão (lista de boias e contornos em `src/modo-kite.js`); as águas-vivas e as rajadas são sorteadas
 a cada corrida.
 
-**Tela.** Dividida como no labirinto: cada metade segue a velejadora do seu time, com
+**Quem veleja.** Cada time escolhe quem veleja: um dos maridos ou a noiva do time. Antes da largada
+também se escolhe o número de voltas.
+
+**Tela.** Dividida como no labirinto: cada metade segue quem veleja pelo seu time, com
 um minimapa das duas e a posição (1º ou 2º).
 
 **Controles.** Direcional vira e controla a velocidade; A bombeia a pipa (arrancada curta com
@@ -111,5 +112,3 @@ recarga); B corta a linha.
 **Simulador** (`tools/kite.js`): mede a duração da corrida, confere se toda boia tem passagem e
 se as rajadas e águas-vivas sorteadas não prejudicam sempre o mesmo lado.
 
-**A confirmar:** quem veleja (a noiva de cada time, como no labirinto, ou um marido escolhido) e o
-número de voltas.

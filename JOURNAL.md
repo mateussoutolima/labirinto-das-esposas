@@ -10,15 +10,22 @@ Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é p
 - Entrega 1: tela de modos depois do carregamento (Labirinto, Duelo dos Maridos e Corrida de
   Kite; os dois últimos aparecem como "em breve"). No título do Labirinto, B ou Esc volta ao menu.
   O celular e o `?testar=` continuam indo direto ao Labirinto.
+- Entrega 2: Duelo dos Maridos. Os times escolhem os maridos alternando (A, B, B, A, A, B; Y usa
+  os times da festa) e lutam um time por vez, como no Pokémon, com golpes, efeitos e animações
+  próprios de cada marido. Pausa com Esc/Start; no fim, revanche, nova escolha ou voltar aos modos.
+- Boneco próprio do Castelo (`tools/boneco_castelo.py`), usado também no labirinto.
+- Simulador do Duelo (`tools/duelo.js`): 1 contra 1 entre 44% e 56%, trios entre 47% e 52%.
 
 ### Decisões
 - "Caça ao Marido" continua sendo o nome do jogo; o labirinto vira o modo "Labirinto".
 - Cada modo fica no seu arquivo e se inscreve em `window.Modos`.
+- Duelo: um time por vez (pedido do coordenador), não escolha simultânea.
+- Corrida de Kite: cada time escolhe quem veleja (um marido ou a noiva) e o número de voltas.
+- Especiais com usos limitados (2) e escudo que não repete seguido, para a cura não decidir a luta.
 
 ### Falta
-- [ ] Aprovar os golpes do Duelo (tabela em `docs/MODOS.md`) e começar a Entrega 2.
-- [ ] Decidir quem veleja na Corrida de Kite (a noiva de cada time ou um marido) e quantas voltas.
-- [ ] Boneco próprio do Castelo, para o Duelo.
+- [ ] Jogar o Duelo com os controles de verdade e ver se o ritmo (umas 46 vezes por luta) agrada.
+- [ ] Entrega 3: Corrida de Kite.
 
 ## 05/12/2026
 

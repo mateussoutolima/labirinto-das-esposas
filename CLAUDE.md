@@ -33,13 +33,16 @@ acrescente uma entrada nele.
   partida sozinha com a esposa ao lado desse marido e, depois da aventura, a leva até o obstáculo dele.
 - **Conferir jornadas:** `node tools/checar.js [Nome]` valida os arquivos de `maridos/` (sintaxe,
   `certa` dentro das opções, imagens e fotos existentes, nomes repetidos).
+- **Equilíbrio do Duelo:** `node tools/duelo.js [lutas]` joga milhares de lutas com as regras reais e
+  mostra quanto cada marido vence de cada outro, e cada divisão de trios.
 - **Duração:** `node tools/duracao.js [tamanhos...]` simula partidas com o `config.js`, os maridos e
   o `src/maze.js` reais, com o resultado de cada time. A meta é ~15 min; os tempos de pessoa
   (`HUMANO`) são palpites a recalibrar depois de um teste real.
 - **Regerar imagens e sons:** `tools/make_assets.py` gera os assets a partir de `fonte_assets/` e
   sobrescreve os arquivos em `assets/`. Os outros scripts geram peças isoladas: `meu_boneco.py`,
   `boneco_ogro.py`, `boneco_bruno.py`, `boneco_jureg.py`,
-  `boneco_kitcao.py` e `esposas.py` fazem bonecos,
+  `boneco_kitcao.py`, `boneco_sulei.py`, `boneco_castelo.py` e `esposas.py` fazem bonecos,
+  `duelo_itens.py` faz os itens dos golpes do Duelo,
   `obstaculos.py`, `obstaculo_matheus.py`, `gatos_jureg.py`, `cachorros_kitcao.py` e `desafio_sulei.py` fazem obstáculos e
   itens de busca, `festa.py` a batida padrão da festa
   e `vinheta.py` a vinheta de encontro. Eles precisam de Pillow e, para áudio, de `ffmpeg`.
@@ -78,6 +81,10 @@ acrescente uma entrada nele.
   `window.Modos` (`src/scenes-menu.js`); o Labirinto é o modo cuja tela inicial é `title`. Um modo
   novo fica no seu arquivo e acrescenta um item a `Modos`; o plano e o workflow das entregas estão em
   `docs/MODOS.md`. O celular e o `?testar=` vão direto ao `title`.
+- **Duelo dos Maridos:** as regras (golpes, efeitos, vez de cada time) ficam em `src/duelo-regras.js`,
+  sem nada de tela, para o simulador `node tools/duelo.js` usar o mesmo código. `src/modo-duelo.js` tem
+  a escolha dos maridos (cena `duelo`) e a luta (cena `duelo-luta`), que só anima os eventos que as
+  regras devolvem. Ao mexer em números ou golpes, rode o simulador: todo confronto entre 45% e 55%.
 - **Pausa:** Start (+), Esc ou o botão Início do celular abrem a cena `pausa` (`Scenes.Pause`), que
   congela os dois times e oferece continuar ou voltar ao título. Ao continuar, `Match.startAt` anda
   o tempo da pausa, para o relógio e as ajudas não contarem esse tempo.

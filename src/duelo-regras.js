@@ -1,0 +1,264 @@
+// Regras do Duelo dos Maridos: golpes, efeitos e turnos. Sem nada de tela: o mesmo arquivo roda
+// no jogo (src/modo-duelo.js anima o que acontece aqui) e no simulador (node tools/duelo.js).
+//
+// Como na luta do Pokémon, vai um time por vez: o time da vez escolhe um golpe ou troca de marido,
+// o golpe acontece e a vez passa para o outro time.
+//
+// Todos os maridos têm a mesma vida e 4 golpes feitos com os mesmos moldes (certeiro, forte, de
+// efeito e especial). Os números são ajustados pelo simulador para ninguém levar vantagem.
+(function (root) {
+  const VIDA = 100;
+
+  // Efeitos que ficam no marido atingido; duram 2 vezes dele (contam no fim da vez dele).
+  const EFEITOS = {
+    molhado: { nome: 'MOLHADO', cor: '#6ab0ff', texto: 'ficou MOLHADO e vai errar mais!' },
+    confuso: { nome: 'CONFUSO', cor: '#ffb04a', texto: 'ficou CONFUSO e pode se atrapalhar!' },
+    sono: { nome: 'COM SONO', cor: '#b08cff', texto: 'ficou COM SONO e pode perder a vez!' },
+    encardido: { nome: 'ENCARDIDO', cor: '#a89a80', texto: 'ficou ENCARDIDO e vai bater mais fraco!' },
+  };
+  const DURACAO = 2;
+
+  // tipo: certeiro | forte | efeito | especial (molde; serve para o equilíbrio e para a tela)
+  // anim: como o golpe aparece na tela (src/modo-duelo.js)
+  const GOLPES = {
+    Nego: [
+      { nome: 'FUSCA AZUL!', tipo: 'certeiro', dano: [24, 28], acerto: 1, anim: 'soco', item: 'duelo_fusca', desc: 'soquinho no ombro' },
+      { nome: 'GRAVATA BUMERANGUE', tipo: 'forte', dano: [36, 42], acerto: 0.75, anim: 'bumerangue', item: 'duelo_gravata', desc: 'a gravata gira e volta' },
+      { nome: 'TOALHA MOLHADA', tipo: 'efeito', dano: [12, 16], acerto: 0.9, efeito: 'molhado', anim: 'cobre', item: 'toalha', desc: 'deixa o rival molhado' },
+      { nome: 'SORRISÃO', tipo: 'especial', cura: 35, usos: 2, anim: 'brilho', desc: 'brilho nos dentes: cura' },
+    ],
+    Bruno: [
+      { nome: 'REFLEXO DOS ÓCULOS', tipo: 'certeiro', dano: [24, 28], acerto: 1, anim: 'raio', cor: 0xfff27a, desc: 'raio de luz' },
+      { nome: 'PILHA DE LOUÇA', tipo: 'forte', dano: [36, 42], acerto: 0.75, anim: 'chuva', item: 'louca', desc: 'pratos caem do alto' },
+      { nome: 'É O TDAH!', tipo: 'efeito', dano: [12, 16], acerto: 0.9, efeito: 'confuso', anim: 'espiral', desc: 'deixa o rival confuso' },
+      { nome: 'JÁ IA LAVAR!', tipo: 'especial', escudo: true, usos: 2, anim: 'escudo', desc: 'o próximo golpe não pega' },
+    ],
+    Jureg: [
+      { nome: 'JÁ FAÇO!', tipo: 'certeiro', dano: [24, 28], acerto: 1, anim: 'investida', desc: 'empurrão rápido' },
+      { nome: 'ATAQUE DOS PITOTOS', tipo: 'forte', golpes: 3, dano: [13, 15], acerto: 0.8, anim: 'bando', itens: ['gato_preto', 'gato_laranja', 'gato_cinza'], desc: 'três gatos, um golpe cada' },
+      { nome: '5 MINUTINHOS', tipo: 'efeito', carga: { dano: [48, 54], acerto: 1, meioEscudo: true }, anim: 'relogio', item: 'duelo_relogio', desc: 'carrega e, na vez seguinte, bate forte (o escudo só segura metade)' },
+      { nome: 'SÓ MAIS UM CHOCOLATE', tipo: 'especial', cura: 35, usos: 2, anim: 'come', item: 'duelo_chocolate', desc: 'come um chocolate: cura' },
+    ],
+    Kitcao: [
+      { nome: 'CAMISA NEON', tipo: 'certeiro', dano: [24, 28], acerto: 1, anim: 'raio', cor: 0xb8ff3a, desc: 'ofusca e acerta' },
+      { nome: 'SHIVA E BUDA', tipo: 'forte', golpes: 2, dano: [18, 21], acerto: 0.8, anim: 'bando', itens: ['shiva', 'buda'], desc: 'dois cachorros, um golpe cada' },
+      { nome: 'FAÇO COM CALMA', tipo: 'efeito', dano: [12, 16], acerto: 0.9, efeito: 'sono', anim: 'zzz', desc: 'deixa o rival com sono' },
+      { nome: 'HOME OFFICE', tipo: 'especial', escudo: true, usos: 2, anim: 'escudo', item: 'duelo_notebook', desc: 'entra em reunião: o próximo golpe não pega' },
+    ],
+    Sulei: [
+      { nome: 'PANELA DE MASTERCHEF', tipo: 'certeiro', dano: [24, 28], acerto: 1, anim: 'arremesso', item: 'duelo_panela', desc: 'panelada certeira' },
+      { nome: 'RASANTE DE KITE', tipo: 'forte', dano: [36, 42], acerto: 0.75, anim: 'rasante', item: 'duelo_pipa', desc: 'a pipa desce em rasante' },
+      { nome: 'HÃ? FALA DE NOVO', tipo: 'efeito', dano: [12, 16], acerto: 0.9, contra: true, anim: 'onda', desc: 'devolve metade do próximo golpe' },
+      { nome: 'PIZZA DO SULEI', tipo: 'especial', cura: 35, usos: 2, anim: 'come', item: 'duelo_pizza', desc: 'uma fatia de pizza: cura' },
+    ],
+    Castelo: [
+      { nome: 'ACHEI QUE ERA TOALHA', tipo: 'certeiro', dano: [24, 28], acerto: 1, anim: 'arremesso', item: 'pano', desc: 'pano voando' },
+      { nome: 'CENTRIFUGAÇÃO', tipo: 'forte', dano: [36, 42], acerto: 0.75, anim: 'gira', desc: 'gira o rival' },
+      { nome: 'ROUPA ENCARDIDA', tipo: 'efeito', dano: [12, 16], acerto: 0.9, efeito: 'encardido', anim: 'mancha', desc: 'o rival bate mais fraco' },
+      { nome: 'MAS FICOU LIMPINHO', tipo: 'especial', cura: 35, limpa: true, usos: 2, anim: 'brilho', desc: 'limpa os efeitos e cura' },
+    ],
+  };
+  // marido sem golpes próprios (uma vaga nova): golpes genéricos, nos mesmos moldes
+  const GENERICOS = [
+    { nome: 'SÓ MAIS UMA PARTIDA!', tipo: 'certeiro', dano: [24, 28], acerto: 1, anim: 'investida', desc: 'empurrão rápido' },
+    { nome: 'JÁ VOU!', tipo: 'forte', dano: [36, 42], acerto: 0.75, anim: 'investida', desc: 'golpe forte' },
+    { nome: 'TÔ CANSADO', tipo: 'efeito', dano: [12, 16], acerto: 0.9, efeito: 'sono', anim: 'zzz', desc: 'deixa o rival com sono' },
+    { nome: 'COCHILO', tipo: 'especial', cura: 35, usos: 2, anim: 'brilho', desc: 'cura' },
+  ];
+
+  // molhado/encardido: multiplicam acerto/dano; confuso/sono: chance de perder a vez; autodano: quanto
+  // o confuso se machuca; contra: parte do golpe devolvida; escudoCura: vida que o escudo recupera
+  const MOD = { molhado: 0.6, encardido: 0.55, confuso: 0.33, autodano: 12, sono: 0.4, contra: 0.4, escudoCura: 8 };
+
+  function golpesDe(nome) { return GOLPES[nome] || GENERICOS; }
+
+  function novoLutador(idx, nome) {
+    const golpes = golpesDe(nome);
+    return { idx, nome, hp: VIDA, max: VIDA, golpes, usos: golpes.map((g) => (g.usos == null ? Infinity : g.usos)), st: {}, escudo: false, ultEscudo: false, carga: null, contra: false };
+  }
+
+  // estado do duelo: times = [[idx...], [idx...]], nomes = CONFIG.noivos[idx].nome
+  function novoDuelo(times, nomeDe, primeiro) {
+    return {
+      times: times.map((ids) => ({ lutadores: ids.map((i) => novoLutador(i, nomeDe(i))), ativo: 0 })),
+      vez: primeiro || 0,
+      vencedor: null,
+    };
+  }
+
+  const ativo = (d, lado) => d.times[lado].lutadores[d.times[lado].ativo];
+  const vivos = (d, lado) => d.times[lado].lutadores.filter((f) => f.hp > 0);
+  const entre = (rng, [a, b]) => a + Math.floor(rng() * (b - a + 1));
+
+  // Começo da vez de um time. Devolve { ev, perdeu }: perdeu = true quando a vez acaba sem escolha
+  // (golpe carregado que sai sozinho, ou sono).
+  function inicioDaVez(d, lado, rng) {
+    const ev = [];
+    const f = ativo(d, lado);
+    f.escudo = false; // o escudo protege só durante a vez do outro
+    f.contra = false;
+    if (f.carga) {
+      const g = f.carga;
+      f.carga = null;
+      ev.push({ t: 'texto', s: `Passaram os 5 minutinhos... ${f.nome} finalmente fez!` });
+      golpear(d, lado, g, rng, ev);
+      fimDaVez(d, lado, ev);
+      return { ev, perdeu: true };
+    }
+    if (f.st.sono && rng() < MOD.sono) {
+      ev.push({ t: 'status', alvo: lado, efeito: 'sono' });
+      ev.push({ t: 'texto', s: `${f.nome} cochilou e perdeu a vez!` });
+      fimDaVez(d, lado, ev);
+      return { ev, perdeu: true };
+    }
+    return { ev, perdeu: false };
+  }
+
+  // Golpes que ainda dá para usar (os especiais têm um número de usos por luta).
+  const podeUsar = (f, i) => f.usos[i] > 0;
+
+  // O time da vez usa o golpe i do marido em campo.
+  function usarGolpe(d, lado, i, rng) {
+    const ev = [];
+    const f = ativo(d, lado);
+    if (!podeUsar(f, i)) i = f.golpes.findIndex((x, k) => podeUsar(f, k));
+    let g = f.golpes[i];
+    if (f.st.confuso && rng() < MOD.confuso) { // como no Pokémon: se atrapalha e se machuca
+      f.hp = Math.max(0, f.hp - MOD.autodano);
+      ev.push({ t: 'status', alvo: lado, efeito: 'confuso' });
+      ev.push({ t: 'texto', s: `${f.nome} está confuso... se atrapalhou todo!` });
+      ev.push({ t: 'dano', alvo: lado, hp: f.hp, v: MOD.autodano });
+      fimDaVez(d, lado, ev);
+      return ev;
+    }
+    f.usos[i]--;
+    ev.push({ t: 'texto', s: `${f.nome} usou ${g.nome}!` });
+    golpear(d, lado, g, rng, ev);
+    if (!g.escudo) f.ultEscudo = false;
+    fimDaVez(d, lado, ev);
+    return ev;
+  }
+
+  // O time da vez troca o marido em campo (gasta a vez).
+  function trocar(d, lado, j) {
+    const ev = [];
+    const tm = d.times[lado];
+    const sai = ativo(d, lado);
+    sai.carga = null; sai.escudo = false; sai.contra = false; sai.ultEscudo = false;
+    tm.ativo = j;
+    ev.push({ t: 'troca', lado, sai: sai.idx, entra: tm.lutadores[j].idx });
+    ev.push({ t: 'texto', s: `Volta, ${sai.nome}! Vai, ${tm.lutadores[j].nome}!` });
+    fimDaVez(d, lado, ev);
+    return ev;
+  }
+
+  // Marido derrubado: o time põe outro em campo, sem gastar a vez.
+  function entrar(d, lado, j) {
+    d.times[lado].ativo = j;
+    const f = ativo(d, lado);
+    return [{ t: 'entra', lado, idx: f.idx }, { t: 'texto', s: `Vai, ${f.nome}!` }];
+  }
+
+  function golpear(d, lado, g, rng, ev) {
+    const f = ativo(d, lado);
+    const outro = 1 - lado;
+    const alvo = ativo(d, outro);
+    ev.push({ t: 'anim', de: lado, golpe: g });
+
+    if (g.cura) {
+      if (g.limpa) f.st = {};
+      const antes = f.hp;
+      f.hp = Math.min(f.max, f.hp + g.cura);
+      ev.push({ t: 'cura', alvo: lado, hp: f.hp, v: f.hp - antes });
+      ev.push({ t: 'texto', s: g.limpa ? `${f.nome} ficou limpinho e recuperou ${f.hp - antes}!` : `${f.nome} recuperou ${f.hp - antes} de vida!` });
+      return;
+    }
+    if (g.escudo) {
+      if (f.ultEscudo) {
+        f.ultEscudo = false;
+        ev.push({ t: 'falhou', alvo: lado });
+        ev.push({ t: 'texto', s: 'Não cola duas vezes seguidas! Não deu certo.' });
+        return;
+      }
+      f.escudo = true; f.ultEscudo = true;
+      const antes = f.hp;
+      f.hp = Math.min(f.max, f.hp + MOD.escudoCura);
+      ev.push({ t: 'escudo', alvo: lado });
+      if (f.hp > antes) ev.push({ t: 'cura', alvo: lado, hp: f.hp, v: f.hp - antes });
+      ev.push({ t: 'texto', s: f.hp > antes ? `${f.nome} se protegeu e respirou fundo (+${f.hp - antes})!` : `${f.nome} se protegeu!` });
+      return;
+    }
+    if (g.carga) {
+      f.carga = Object.assign({ nome: g.nome + ' (FEITO!)', anim: 'investida', tipo: 'forte' }, g.carga);
+      ev.push({ t: 'carga', alvo: lado });
+      ev.push({ t: 'texto', s: `${f.nome}: "Faço em 5 minutinhos!" Vai bater forte na próxima vez.` });
+      return;
+    }
+    let meio = false;
+    if (alvo.escudo && g.meioEscudo) { // o golpe carregado passa pela metade
+      alvo.escudo = false; meio = true;
+      ev.push({ t: 'bloqueio', alvo: outro });
+      ev.push({ t: 'texto', s: `${alvo.nome} se protegeu, mas metade passou!` });
+    }
+    if (alvo.escudo) {
+      alvo.escudo = false;
+      ev.push({ t: 'bloqueio', alvo: outro });
+      ev.push({ t: 'texto', s: `${alvo.nome} estava protegido. Não pegou!` });
+      return;
+    }
+    const acerto = (g.acerto == null ? 1 : g.acerto) * (f.st.molhado ? MOD.molhado : 1);
+    const vezes = g.golpes || 1;
+    let total = 0, acertos = 0;
+    for (let k = 0; k < vezes && alvo.hp > 0; k++) {
+      if (rng() >= acerto) { ev.push({ t: 'erro', alvo: outro }); continue; }
+      let v = Math.round(entre(rng, g.dano) * (f.st.encardido ? (g.meioEscudo ? (1 + MOD.encardido) / 2 : MOD.encardido) : 1) * (meio ? 0.5 : 1));
+      if (alvo.contra) {
+        alvo.contra = false;
+        const volta = Math.round(v * MOD.contra);
+        v -= volta;
+        f.hp = Math.max(0, f.hp - volta);
+        ev.push({ t: 'contra', alvo: lado, hp: f.hp, v: volta });
+        ev.push({ t: 'texto', s: `"Hã? Fala de novo?" ${alvo.nome} devolveu ${volta}!` });
+      }
+      alvo.hp = Math.max(0, alvo.hp - v);
+      total += v; acertos++;
+      ev.push({ t: 'dano', alvo: outro, hp: alvo.hp, v });
+    }
+    if (!acertos) { ev.push({ t: 'texto', s: 'Mas errou!' }); return; }
+    if (vezes > 1) ev.push({ t: 'texto', s: `Acertou ${acertos} de ${vezes}! ${total} de dano.` });
+    if (g.efeito && alvo.hp > 0) {
+      alvo.st[g.efeito] = DURACAO + 1; // +1: a vez do alvo que está para começar conta
+      ev.push({ t: 'status', alvo: outro, efeito: g.efeito });
+      ev.push({ t: 'texto', s: `${alvo.nome} ${EFEITOS[g.efeito].texto}` });
+    }
+    if (g.contra) {
+      f.contra = true;
+      ev.push({ t: 'texto', s: `${f.nome} fingiu que não ouviu... e está pronto para devolver!` });
+    }
+  }
+
+  function fimDaVez(d, lado, ev) {
+    // efeitos acabam com o tempo (em qualquer marido em campo)
+    for (const l of [0, 1]) {
+      const f = ativo(d, l);
+      for (const k of Object.keys(f.st)) {
+        if (l === lado || f.st[k] > DURACAO) f.st[k]--;
+        if (f.st[k] <= 0) { delete f.st[k]; if (l === lado && f.hp > 0) ev.push({ t: 'texto', s: `${f.nome} não está mais ${EFEITOS[k].nome}.` }); }
+      }
+    }
+    for (const l of [0, 1]) {
+      const f = ativo(d, l);
+      if (f.hp <= 0 && !f.caiu) {
+        f.caiu = true; f.st = {}; f.carga = null; f.escudo = false; f.contra = false;
+        ev.push({ t: 'desmaio', alvo: l });
+        ev.push({ t: 'texto', s: `${f.nome} cansou e saiu da luta!` });
+      }
+    }
+    for (const l of [0, 1]) if (!vivos(d, l).length && d.vencedor == null) d.vencedor = 1 - l;
+    if (d.vencedor == null) d.vez = 1 - lado;
+  }
+
+  const api = { VIDA, podeUsar, EFEITOS, GOLPES, GENERICOS, MOD, golpesDe, novoDuelo, ativo, vivos, inicioDaVez, usarGolpe, trocar, entrar };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.DueloRegras = api;
+})(typeof window !== 'undefined' ? window : globalThis);
