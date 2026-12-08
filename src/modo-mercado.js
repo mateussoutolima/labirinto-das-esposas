@@ -336,7 +336,7 @@
       j.chegou = this.t;
       sfx(this, 'jingle_encontro', 0.6);
       Input.buzz(j.t, 'captura');
-      if (this.vencedor == null) { this.vencedor = j.t; this.fim = true; h.vitoria(j.t); }
+      if (this.vencedor == null) { this.vencedor = j.t; this.fim = true; if (window.Torneio) Torneio.vitoria('mercado', j.t); h.vitoria(j.t); }
       else h.aviso(j.t, 'Pagou! Mas o outro time foi mais rápido.', '#ffffff');
     }
     // lista de memória: os dois pagaram (ou o tempo acabou) -> placar
@@ -348,6 +348,7 @@
       const res = this.jog.map((j) => R.pontuar({ certos: j.pegos.size, errados: j.errados.size, t: j.chegou }, n));
       let v = res[0].total > res[1].total ? 0 : res[1].total > res[0].total ? 1 : (this.jog[0].chegou <= this.jog[1].chegou ? 0 : 1); // empate: quem pagou antes
       this.vencedor = v;
+      if (window.Torneio) Torneio.vitoria('mercado', v);
       this.hud.placar(res, v);
     }
     abrirLista(j) {
@@ -589,7 +590,7 @@
         if (time > this.placarDesde && Input.anyJustDown('a')) {
           this.placarC.destroy(); this.placarC = null;
           const v = this.loja.vencedor;
-          this.abrirMenu(`${NOMET(v).toUpperCase()} VENCEU!`, ['Revanche', 'Escolher de novo', 'Voltar aos modos'], COR(v), v, (k) => this.sair(k));
+          this.abrirMenu(`${NOMET(v).toUpperCase()} VENCEU!`, (window.Torneio && Torneio.ativo ? ['Ver o placar do torneio'] : ['Revanche', 'Escolher de novo', 'Voltar aos modos']), COR(v), v, (k) => this.sair(window.Torneio && Torneio.ativo ? 'torneio' : k));
         }
         return;
       }
@@ -702,7 +703,7 @@
       this.time.delayedCall(3000, () => {
         b.destroy();
         const j = loja.jog[t];
-        this.abrirMenu(`${NOMET(t).toUpperCase()} VENCEU!\n${j.nome} em ${G.fmtTime(j.chegou * 1000)}`, ['Revanche', 'Escolher de novo', 'Voltar aos modos'], COR(t), t, (k) => this.sair(k));
+        this.abrirMenu(`${NOMET(t).toUpperCase()} VENCEU!\n${j.nome} em ${G.fmtTime(j.chegou * 1000)}`, (window.Torneio && Torneio.ativo ? ['Ver o placar do torneio'] : ['Revanche', 'Escolher de novo', 'Voltar aos modos']), COR(t), t, (k) => this.sair(window.Torneio && Torneio.ativo ? 'torneio' : k));
       });
     }
     sair(k) {
@@ -710,7 +711,7 @@
       Music.key = null; Music.current = null; Music.jingle = null;
       const dados = this.loja.dados;
       this.scene.stop('mercado-loja');
-      this.scene.start(k === 0 ? 'mercado-loja' : k === 1 ? 'mercado' : 'modos', k === 0 ? dados : undefined); // start também fecha este painel
+      this.scene.start(k === 'torneio' ? 'torneio-placar' : k === 0 ? 'mercado-loja' : k === 1 ? 'mercado' : 'modos', k === 0 ? dados : undefined); // start também fecha este painel
     }
   }
 

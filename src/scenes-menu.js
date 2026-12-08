@@ -194,6 +194,7 @@
   class Modes extends Phaser.Scene {
     constructor() { super('modos'); }
     create() {
+      if (window.Torneio) Torneio.encerrar(); // voltar aos modos encerra o torneio
       this.cameras.main.setBackgroundColor('#1a1426');
       const g = this.add.graphics();
       for (let i = 0; i < 70; i++) {
@@ -211,7 +212,7 @@
         c.add(bg);
         if (this.textures.exists(m.icone)) c.add(this.add.image(0, -70, m.icone).setScale(4));
         c.add(txt(this, 0, 10, m.nome, 14, m.pronto ? '#ffd6e6' : '#8a80a8', { pixel: true, align: 'center', lineSpacing: 8, wordWrap: { width: cw - 24 } }).setOrigin(0.5, 0));
-        c.add(txt(this, 0, 74, m.pronto ? m.desc.replace(/\n/g, ' ') : 'em breve', 22, m.pronto ? '#d0c8e8' : '#8a80a8', { align: 'center', wordWrap: { width: cw - 20 } }).setOrigin(0.5, 0));
+        c.add(txt(this, 0, 70, m.pronto ? m.desc.replace(/\n/g, ' ') : 'em breve', n > 4 ? 19 : 22, m.pronto ? '#d0c8e8' : '#8a80a8', { align: 'center', wordWrap: { width: cw - 20 } }).setOrigin(0.5, 0));
         if (!m.pronto) c.setAlpha(0.6);
         bg.setInteractive({ useHandCursor: true }).on('pointerdown', () => { this.idx = i; this.place(); this.choose(); });
         return { c, bg };
@@ -485,6 +486,7 @@
       // só o time vencedor pula o placar e os créditos (o outro pode ainda estar apertando botões)
       const venc = Input.teams[Match.winner || 0];
       if (!venc.justDown('a') && !venc.justDown('start')) return;
+      if (window.Torneio && Torneio.ativo) { Torneio.vitoria('labirinto', Match.winner); backToTitle(this, 'torneio-placar'); return; } // no torneio, sem créditos
       if (!this.rolling) this.rollCredits();
       else if (!this.done) this.creditsDone();
       else backToTitle(this);
@@ -557,7 +559,7 @@
     }
   }
 
-  function backToTitle(scene) {
+  function backToTitle(scene, destino) {
     if (window.Disco && Disco.on) Disco.stop(scene);
     if (scene.scene.isActive('disco')) scene.scene.stop('disco');
     if (window.Songs) Songs.stopAll();
@@ -565,7 +567,7 @@
     Music.key = null;
     if (scene.scene.key !== 'end') scene.scene.stop('end');
     if (scene.scene.key !== 'pausa' && scene.scene.isActive('pausa')) scene.scene.stop('pausa'); // a tela final não pode sobrar por cima
-    scene.scene.start('title');
+    scene.scene.start(destino || 'title');
   }
 
   window.Scenes = { Boot, Modes, Title, End, Pause, backToTitle, pause, startMatch };
