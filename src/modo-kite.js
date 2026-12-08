@@ -539,6 +539,7 @@
     }
     vitoria(t) {
       const cor = this.corrida;
+      if (window.Torneio) Torneio.vitoria('kite', t);
       sfx(this, 'jingle_encontro', 0.7);
       const b = txt(this, W / 2, H / 2 - 30, `${NOME(t).toUpperCase()}\nVENCEU A CORRIDA!`, 28, COR(t), { pixel: true, stroke: '#202030', strokeThickness: 8, align: 'center' }).setOrigin(0.5).setDepth(90).setScale(0);
       this.tweens.add({ targets: b, scale: 1, duration: 500, ease: 'Back.easeOut' });
@@ -549,7 +550,7 @@
       this.time.delayedCall(3000, () => {
         b.destroy();
         const tempo = G.fmtTime(cor.c.kites[t].chegou * 1000);
-        this.abrirMenu(`${NOME(t).toUpperCase()} VENCEU!\n${cor.dados.quem[t].nome} em ${tempo}`, ['Revanche', 'Escolher de novo', 'Voltar aos modos'], COR(t), t, (k) => this.sair(k));
+        this.abrirMenu(`${NOME(t).toUpperCase()} VENCEU!\n${cor.dados.quem[t].nome} em ${tempo}`, (window.Torneio && Torneio.ativo ? ['Ver o placar do torneio'] : ['Revanche', 'Escolher de novo', 'Voltar aos modos']), COR(t), t, (k) => this.sair(window.Torneio && Torneio.ativo ? 'torneio' : k));
       });
     }
     sair(k) {
@@ -557,7 +558,7 @@
       Music.key = null; Music.current = null; Music.jingle = null;
       const dados = this.corrida.dados;
       this.scene.stop('kite-corrida');
-      this.scene.start(k === 0 ? 'kite-corrida' : k === 1 ? 'kite' : 'modos', k === 0 ? dados : undefined); // start também fecha este painel
+      this.scene.start(k === 'torneio' ? 'torneio-placar' : k === 0 ? 'kite-corrida' : k === 1 ? 'kite' : 'modos', k === 0 ? dados : undefined); // start também fecha este painel
     }
   }
 

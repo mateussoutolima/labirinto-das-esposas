@@ -30,6 +30,14 @@
       ],
       comandos: [['Esq. / dir.', 'virar'], ['Baixo', 'frear'], ['A', 'arrancada (e amarrar a pipa)'], ['B', 'cortar a linha da rival'], ['Start', 'pausar']],
     },
+    torneio: {
+      objetivo: [
+        'Escolham quantas partidas de cada jogo. Eles são jogados um depois do outro.',
+        'Cada partida vencida vale 1 ponto. Quem tiver mais pontos no fim é a campeã.',
+        'Deu empate? Dá para jogar uma partida de desempate, sorteada.',
+      ],
+      comandos: [['Cima / baixo', 'escolher o jogo'], ['Esq. / dir.', 'quantas partidas'], ['A', 'começar o torneio'], ['B', 'voltar']],
+    },
     mercado: {
       objetivo: [
         'Lista à mão: peguem tudo da lista e passem no caixa primeiro.',
@@ -38,7 +46,7 @@
       comandos: [['Direcional', 'andar'], ['A', 'pegar o produto e pagar no caixa'], ['B', 'abrir a lista (parado)'], ['Falar', 'na escolha: lista à mão ou de memória'], ['Start', 'pausar']],
     },
   };
-  const TECLAS = { Direcional: 'W A S D / setas', 'Esq. / dir.': 'A D / ← →', Baixo: 'S / ↓', A: 'F / K', B: 'G / L', Falar: 'E / O', Start: '1 / 2 ou Esc' };
+  const TECLAS = { 'Cima / baixo': 'W S / ↑ ↓', Direcional: 'W A S D / setas', 'Esq. / dir.': 'A D / ← →', Baixo: 'S / ↓', A: 'F / K', B: 'G / L', Falar: 'E / O', Start: '1 / 2 ou Esc' };
 
   class Tela extends Phaser.Scene {
     constructor() { super('instrucoes'); }

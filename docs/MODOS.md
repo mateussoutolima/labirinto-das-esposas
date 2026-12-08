@@ -172,3 +172,11 @@ por um tempo (`ANIMO`) ou ganha uma pista do próximo produto.
 e anda pelo caminho mais curto. Com 6 itens, ~1 min 20 s; as manias atrasam de 1 a 6 s e vencem
 entre 35% e 46% contra quem não tem mania.
 
+## Torneio
+
+Na tela de modos, o cartão **Torneio** deixa escolher quantas partidas de cada jogo (0 a 5). A ordem
+intercala os jogos (um de cada, depois a segunda rodada). Antes de cada partida aparece a tela de
+comandos do jogo; depois dela, o placar do torneio (cada vitória vale 1 ponto). No fim, quem venceu mais
+é a campeã; empatado, dá para jogar um desempate sorteado entre os jogos escolhidos ou terminar assim.
+Sair para os modos (B no placar ou em qualquer tela inicial) encerra o torneio. Código em
+`src/torneio.js`; cada modo chama `Torneio.vitoria(id, time)` e, no torneio, só oferece "Ver o placar".

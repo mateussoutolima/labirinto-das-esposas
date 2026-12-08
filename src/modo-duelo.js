@@ -656,6 +656,7 @@
 
     // ---------------------------------------------------------------- fim
     async vitoria(t, tok) {
+      if (window.Torneio) Torneio.vitoria('duelo', t);
       sfx(this, 'jingle_encontro', 0.7);
       Input.buzz(t, 'captura');
       const vivos = R.vivos(this.d, t).map((f) => f.nome).join(', ');
@@ -671,6 +672,12 @@
       await this.dizer(vivos ? `${NOME(t)} venceu o duelo! Ficaram de pé: ${vivos}.` : `Os dois caíram juntos! ${NOME(t)} devolveu por último e venceu!`, 2200);
       if (tok !== this.run) return;
       let k = -1;
+      if (window.Torneio && Torneio.ativo) { // no torneio, segue para o placar
+        while (k < 0) k = await this.escolherMenu(t, 'E agora?', [{ txt: 'Ver o placar do torneio' }], 1, 'Quem venceu\nescolhe!');
+        if (tok !== this.run) return;
+        this.sair('torneio');
+        return;
+      }
       while (k < 0) k = await this.escolherMenu(t, 'E agora?', [{ txt: 'Revanche (mesmos times)' }, { txt: 'Escolher os maridos de novo' }, { txt: 'Voltar aos modos' }], 1, 'Quem venceu\nescolhe!');
       if (tok !== this.run) return;
       this.sair(k);
@@ -681,7 +688,7 @@
       this.sound.stopAll();
       Music.key = null; Music.current = null; Music.jingle = null;
       if (k === 0) this.scene.restart({ times: this.times });
-      else this.scene.start(k === 1 ? 'duelo' : 'modos');
+      else this.scene.start(k === 'torneio' ? 'torneio-placar' : k === 1 ? 'duelo' : 'modos');
     }
 
     // ---------------------------------------------------------------- pausa

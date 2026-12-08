@@ -96,6 +96,10 @@ acrescente uma entrada nele.
 - **Mercado:** mesma divisão. `src/mercado-regras.js` tem a planta, os produtos, a lista e as manias;
   `src/modo-mercado.js` tem a escolha (cena `mercado`), a loja (`mercado-loja`, uma câmera por time,
   zoom 3) e o painel (`mercado-hud`, lista, avisos, pausa e fim). Ao mexer, rode `node tools/mercado.js`.
+- **Torneio:** `src/torneio.js` (cenas `torneio`, que escolhe quantas partidas de cada modo, e
+  `torneio-placar`). Cada modo chama `Torneio.vitoria(id, time)` quando alguém vence e, com
+  `Torneio.ativo`, oferece só "Ver o placar do torneio" (no Labirinto, o vencedor vai do placar direto
+  para lá, sem créditos). Um modo novo precisa dos dois ganchos. Voltar aos modos encerra o torneio.
 - **Pausa:** Start (+), Esc ou o botão Início do celular abrem a cena `pausa` (`Scenes.Pause`), que
   congela os dois times e oferece continuar ou voltar ao título. Ao continuar, `Match.startAt` anda
   o tempo da pausa, para o relógio e as ajudas não contarem esse tempo.

@@ -9,6 +9,9 @@ Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é p
 - Mercado: com a lista aberta o boneco fica parado; novo modo "lista de memória" com pontos (+1 da
   lista, -1 de fora, bônus de tempo calibrado no simulador) e placar no fim.
 - Tela de comandos e objetivos antes de cada modo (`src/instrucoes.js`).
+- Kite: só 2 cortes por corrida, alcance menor (110 px) e animação da tesourada.
+- Modo Torneio: escolhe-se quantas partidas de cada jogo; placar entre as partidas, campeã no fim e
+  desempate sorteado (`src/torneio.js`).
 - Novo marido: Braulio (vaga 8), fora do labirinto por padrão, com obstáculo de cartas de Magic
   (`tools/magic_braulio.py`) e golpes próprios no Duelo.
 - Bonecos por peças (`src/bonecos.js`): todos os maridos agora têm `visual: {...}` (cabelo, barba,
