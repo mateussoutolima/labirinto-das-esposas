@@ -41,7 +41,7 @@
     arrancada: { mult: 1.6, dura: 1.2, recarga: 5 },
     nado: 85,
     amarrar: 6, // toques de A para amarrar a pipa
-    corte: { alcance: 170, recarga: 15, voo: 700, dura: 1.2 },
+    corte: { alcance: 110, recarga: 15, voo: 700, dura: 1.2, max: 2 }, // max: tesouradas que acertam por corrida
     // as águas-vivas vão devagar atrás de quem passa perto (bem mais devagar que a prancha: dá para
     // fugir) e, sem ninguém por perto, voltam para casa. Depois de queimar alguém, descansam.
     aguaViva: { raio: 34, mult: 0.5, dura: 2.5, imune: 3, caca: { raio: 380, vel: 55, volta: 25, coleira: 700 } },
@@ -181,7 +181,7 @@
           pipa: null, // { x, y, de: {x,y}, t } quando a linha foi cortada
           amarra: 0,
           volta: 0, ponto: 0, // próxima boia (índice em pontosDaVolta)
-          arrancada: 0, recArrancada: 0, recCorte: 0,
+          arrancada: 0, recArrancada: 0, recCorte: 0, cortes: FIS.corte.max,
           lento: 0, imune: 0, rajada: 0, // rajada: -1..1 (contra..a favor) no quadro atual
           raspando: false, // encostada no paredão
           chegou: null,
@@ -301,9 +301,14 @@
       }
       // cortar a linha da rival (B)
       if (cmd.b) {
-        if (k.recCorte > 0) ev.push({ t: 'corteRecarga', k: i, falta: k.recCorte });
-        else if (outro.estado === 'velejando' && outro.chegou == null && dist(k, outro) < FIS.corte.alcance) cortar(c, k, i, outro, ev);
-        else ev.push({ t: 'corteLonge', k: i });
+        if (k.cortes <= 0) ev.push({ t: 'semCorte', k: i });
+        else if (k.recCorte > 0) ev.push({ t: 'corteRecarga', k: i, falta: k.recCorte });
+        else {
+          const acertou = outro.estado === 'velejando' && outro.chegou == null && dist(k, outro) < FIS.corte.alcance;
+          ev.push({ t: 'tesourada', k: i, acertou }); // a tela anima a tesoura, acertando ou não
+          if (acertou) cortar(c, k, i, outro, ev);
+          else ev.push({ t: 'corteLonge', k: i });
+        }
       }
       // rajada: a favor acelera, contra freia
       let raj = 0;
@@ -381,6 +386,7 @@
 
   function cortar(c, k, i, outro, ev) {
     k.recCorte = FIS.corte.recarga;
+    k.cortes--;
     const de = posPipa(outro, c.t);
     // a pipa voa com o vento; se cair fora da pista (ou numa pedra), chega mais perto até achar
     // água; se nem assim, cai na beira de dentro do paredão; se nem assim, junto de quem a perdeu
