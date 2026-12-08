@@ -76,8 +76,42 @@ def pizza(d):  # fatia
     d.point([(5, 7), (11, 4)], fill=(80, 150, 60, 255))
 
 
+def skate(d):  # skate de lado, com rodinhas
+    d.polygon([(1, 7), (3, 9), (13, 9), (15, 7), (14, 10), (2, 10)], fill=(150, 96, 50, 255))
+    d.rectangle([3, 8, 13, 9], fill=(40, 36, 40, 255))  # lixa
+    d.line([(5, 10), (5, 11)], fill=(170, 176, 190, 255))
+    d.line([(11, 10), (11, 11)], fill=(170, 176, 190, 255))
+    for cx in (4, 6, 10, 12):
+        d.ellipse([cx - 1, 11, cx + 1, 13], fill=(240, 220, 120, 255))
+
+
+def carta(cor):  # carta de Magic, verso com moldura da cor
+    def f(d):
+        d.rectangle([3, 1, 12, 14], fill=(40, 30, 24, 255))
+        d.rectangle([4, 2, 11, 13], fill=cor)
+        d.rectangle([5, 4, 10, 8], fill=(240, 230, 200, 255))
+        d.ellipse([6, 5, 9, 8], fill=cor)
+        d.line([(5, 10), (10, 10)], fill=(240, 230, 200, 255))
+        d.line([(5, 12), (9, 12)], fill=(240, 230, 200, 255))
+    return f
+
+
+def ramen(d):  # tigela com macarrão, ovo e hashi
+    d.line([(9, 1), (14, 6)], fill=(200, 150, 90, 255))
+    d.line([(11, 0), (15, 5)], fill=(200, 150, 90, 255))
+    d.chord([1, 3, 15, 15], 0, 180, fill=(200, 40, 40, 255))
+    d.rectangle([2, 8, 14, 9], fill=(250, 220, 130, 255))  # caldo
+    d.line([(3, 8), (6, 7)], fill=(255, 240, 180, 255))
+    d.ellipse([8, 6, 11, 9], fill=W)  # ovo
+    d.point([(9, 7)], fill=(250, 170, 40, 255))
+    d.line([(4, 12), (12, 12)], fill=(250, 250, 250, 255))
+
+
 if __name__ == "__main__":
     for nome, f in [("fusca", fusca), ("gravata", gravata), ("relogio", relogio), ("chocolate", chocolate),
-                    ("notebook", notebook), ("panela", panela), ("pipa", pipa), ("pizza", pizza)]:
+                    ("notebook", notebook), ("panela", panela), ("pipa", pipa), ("pizza", pizza),
+                    ("skate", skate), ("carta_vermelha", carta((200, 50, 40, 255))),
+                    ("carta_azul", carta((50, 100, 210, 255))), ("carta_verde", carta((50, 150, 70, 255))),
+                    ("ramen", ramen)]:
         M.icon("duelo_" + nome, f)
     print("ok")

@@ -57,6 +57,12 @@
       { nome: 'ROUPA ENCARDIDA', tipo: 'efeito', dano: [12, 16], acerto: 0.9, efeito: 'encardido', anim: 'mancha', desc: 'o rival bate mais fraco' },
       { nome: 'MAS FICOU LIMPINHO', tipo: 'especial', cura: 35, limpa: true, usos: 2, anim: 'brilho', desc: 'limpa os efeitos e cura' },
     ],
+    Braulio: [
+      { nome: 'SKATEEE!', tipo: 'certeiro', dano: [24, 28], acerto: 1, anim: 'soco', item: 'duelo_skate', desc: 'o skate atravessa a arena' },
+      { nome: 'COMBO DE MAGIC', tipo: 'forte', dano: [36, 42], acerto: 0.72, anim: 'bando', itens: ['duelo_carta_vermelha', 'duelo_carta_azul', 'duelo_carta_verde'], desc: 'três cartas num golpe só' },
+      { nome: 'TÁ DORMINDO AINDA?', tipo: 'efeito', dano: [12, 16], acerto: 0.9, efeito: 'sono', anim: 'zzz', desc: 'deixa o rival com sono' },
+      { nome: 'RAMEN QUENTINHO', tipo: 'especial', cura: 35, usos: 2, anim: 'come', item: 'duelo_ramen', desc: 'uma tigela de ramen: cura' },
+    ],
   };
   // marido sem golpes próprios (uma vaga nova): golpes genéricos, nos mesmos moldes
   const GENERICOS = [

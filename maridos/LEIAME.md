@@ -17,8 +17,8 @@ Quem preferir escrever à mão segue o modelo abaixo.
 marido({
   nome: 'Bruno',
   esposa: 'Nick',       // aparece no título, para o grupo dela escolher o lado
-  time: 2,              // 1 = time da esquerda, 2 = time da direita; sem "time" = nos dois
-  boneco: 3,            // 1 a 6 = bonecos prontos; ou o nome de um boneco desenhado (ex.: 'bruno')
+  time: 2,              // 1 = time da esquerda, 2 = time da direita; sem "time" = nos dois; 0 = fora
+  visual: { ... },      // o boneco, por peças: monte na página editor/ (veja "Desenhos novos")
   foto: '',             // opcional: 'fotos/bruno.jpg' aparece no lugar do retrato
   premio: 'tocha',      // 'tocha', 'picareta', 'bussola' ou um texto ("Um shot de tequila!")
   premioReal: '',       // opcional: um prêmio extra, da vida real
@@ -42,6 +42,10 @@ marido({
   },
 });
 ```
+
+O `time` é só o ponto de partida: na TV, antes de cada partida, os times escolhem na tela de
+escalação onde fica cada marido (Time A, Time B, os dois ou fora). Com `time: 0`, o marido começa
+fora e só entra se alguém o escalar; no celular ele fica fora.
 
 Cada marido rende **1 a 2 minutos** de jogo: umas 3 a 6 perguntas, falas curtas e, se quiser, uma
 luta. A partida inteira foi pensada para uns 15 minutos; hoje são 3 maridos por time.
@@ -70,7 +74,7 @@ git worktree add ../labirinto-nego  -b jornada/nego
 
 Cada marido abre a sua pasta (`../labirinto-bruno`), edita **só** `maridos/NN-seu-nome.js`, testa e
 faz commit na sua branch. Arquivos novos (fotos, desenhos) levam o seu nome: `fotos/bruno.jpg`,
-`assets/noivo_bruno.png`, `tools/boneco_bruno.py`.
+`tools/obstaculo_bruno.py`.
 
 Não mexa em `config.js`, `src/` nem nos `index*.html`: são de todos. Se precisar mudar algo ali,
 peça para quem coordena fazer isso no `main`.
@@ -94,8 +98,8 @@ Se cada um estiver no próprio computador, em vez da worktree use um clone e a b
 
 ## Desenhos novos
 
-- **Boneco próprio:** copie `tools/boneco_bruno.py` para `tools/boneco_seunome.py`, mude as cores
-  e o nome dos arquivos, e rode o script. Ele gera `assets/noivo_seunome.png` (retrato) e
-  `assets/noivo_seunome_mundo.png` (andando). Depois use `boneco: 'seunome'`.
+- **Boneco:** rode `python3 tools/servidor.py` e abra `http://localhost:8000/editor/`. Escolha o marido,
+  monte cabelo, barba, óculos, chapéu, roupa e cores, e clique em "Salvar no jogo": a linha `visual`
+  do seu arquivo é reescrita. Quem não tem `visual` usa `boneco: 1` a `6` (bonecos prontos).
 - **Obstáculo novo:** desenhe uma imagem de 16x16 em `assets/nome.png` (veja `tools/obstaculos.py`)
   e use `imagem: 'nome'`.

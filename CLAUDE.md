@@ -28,8 +28,9 @@ acrescente uma entrada nele.
 - **Gerar os arquivos jogáveis:** `python3 tools/build.py`. Escreve `dist/jogo-das-noivas.html` e
   `dist/jogo-celular.html`, cada um em um único arquivo que funciona sem internet. `dist/` fica fora
   do git (é gerado depois de juntar as jornadas, para não dar conflito) e é o que se abre na festa.
-- **Desenvolver:** sirva a raiz por HTTP (ex.: `python3 -m http.server`) e abra `index.html` ou
-  `index-solo.html`. Nesse modo os assets vêm de `assets/`. `index.html?testar=Nome` começa a
+- **Desenvolver:** sirva a raiz com `python3 tools/servidor.py [porta]` (ou `python3 -m http.server`) e abra
+  `index.html` ou `index-solo.html`. Com o `servidor.py`, a página `editor/` (os maridos, os status e o
+  visual de cada um) grava o visual direto no arquivo do marido; servida de outro jeito, ela só mostra. Nesse modo os assets vêm de `assets/`. `index.html?testar=Nome` começa a
   partida sozinha com a esposa ao lado desse marido e, depois da aventura, a leva até o obstáculo dele.
 - **Conferir jornadas:** `node tools/checar.js [Nome]` valida os arquivos de `maridos/` (sintaxe,
   `certa` dentro das opções, imagens e fotos existentes, nomes repetidos).
@@ -42,11 +43,9 @@ acrescente uma entrada nele.
   o `src/maze.js` reais, com o resultado de cada time. A meta é ~15 min; os tempos de pessoa
   (`HUMANO`) são palpites a recalibrar depois de um teste real.
 - **Regerar imagens e sons:** `tools/make_assets.py` gera os assets a partir de `fonte_assets/` e
-  sobrescreve os arquivos em `assets/`. Os outros scripts geram peças isoladas: `meu_boneco.py`,
-  `boneco_ogro.py`, `boneco_bruno.py`, `boneco_jureg.py`,
-  `boneco_kitcao.py`, `boneco_sulei.py`, `boneco_castelo.py` e `esposas.py` fazem bonecos,
+  sobrescreve os arquivos em `assets/`. Os outros scripts geram peças isoladas: `esposas.py` faz as noivas,
   `duelo_itens.py` faz os itens dos golpes do Duelo, `kite_itens.py` as peças da Corrida de Kite, `mercado_itens.py` os produtos do Mercado,
-  `obstaculos.py`, `obstaculo_matheus.py`, `gatos_jureg.py`, `cachorros_kitcao.py` e `desafio_sulei.py` fazem obstáculos e
+  `obstaculos.py`, `obstaculo_matheus.py`, `magic_braulio.py`, `gatos_jureg.py`, `cachorros_kitcao.py` e `desafio_sulei.py` fazem obstáculos e
   itens de busca, `festa.py` a batida padrão da festa
   e `vinheta.py` a vinheta de encontro. Eles precisam de Pillow e, para áudio, de `ffmpeg`.
 - Não há testes automatizados, lint nem package manager. Para conferir sintaxe, use
@@ -130,7 +129,13 @@ com ajuda de uma IA. Ao adicionar sons ou imagens de terceiros, registre a licen
   coloca em `CONFIG.noivos`. O nome do arquivo não precisa bater com o nome no jogo. As 8 vagas já estão listadas nos dois HTML, para que ninguém precise
   editar arquivos compartilhados. Cada marido trabalha na sua worktree ou branch (`jornada/<nome>`)
   e mexe só no seu arquivo; veja `maridos/LEIAME.md`.
-- `time: 1|2` coloca o marido só no labirinto daquele time; sem `time`, ele aparece nos dois.
+- `time: 1|2` coloca o marido só no labirinto daquele time; sem `time`, ele aparece nos dois. `time: 0` o deixa fora
+  por padrão. Isso é só o padrão: na TV, depois do título, a tela de escalação (`src/escalacao.js`,
+  cena `escalacao`) deixa os times pôr cada marido no Time A, no Time B, nos dois ou fora, e lembra a
+  escolha entre as partidas (`Escalacao.ultimo`). A partida guarda a escolha em `Match.escalacao` e
+  gera os labirintos com ela; `Maze.groomInTeam` e `Maze.timeDe` interpretam o valor. O celular e o
+  `?testar=` pulam a tela e usam `Escalacao.atual()` (o celular deixa de fora quem tem `time: 0`; o
+  `?testar=` põe o marido testado nos dois labirintos se ele estiver fora).
   `Match.mazes[t]` tem um labirinto por time, com a mesma semente e portanto a mesma planta, mas
   cada um com os seus maridos. Use `needGrooms(team)` e `Match.mazes[this.team]`, nunca um labirinto
   único.
@@ -144,8 +149,10 @@ com ajuda de uma IA. Ao adicionar sons ou imagens de terceiros, registre a licen
   de **cada** time, não só o do vencedor.
 - Ao mexer no gerador, gere milhares de sementes e confira: todos os maridos, obstáculos e itens
   presentes, e sempre há solução.
-- Bonecos (`boneco: 'nome'` → `assets/noivo_nome.png` e `noivo_nome_mundo.png`) e desenhos de
-  obstáculo (`imagem: 'nome'` → `assets/nome.png`) são carregados pelo nome em `src/scenes-menu.js`.
+- Bonecos: `visual: {...}` (uma linha só no arquivo do marido) é desenhado por peças em `src/bonecos.js`
+  (cabelo, barba, óculos, chapéu, roupa, cores) e vira as texturas `noivo_v<i>` no `Boot`; edite pela página
+  `editor/`. Sem `visual`, vale `boneco: 1..6` (prontos) ou `boneco: 'nome'` (`assets/noivo_nome.png`).
+  Desenhos de obstáculo (`imagem: 'nome'` → `assets/nome.png`) são carregados pelo nome em `src/scenes-menu.js`.
 
 ## Ritmo e vibração
 

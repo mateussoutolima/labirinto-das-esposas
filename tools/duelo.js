@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Simulador do Duelo dos Maridos: joga milhares de lutas com as regras reais (src/duelo-regras.js)
-// e mostra quanto cada marido vence de cada outro. A meta é todo confronto entre 45% e 55%.
+// e mostra quanto cada marido vence de cada outro e cada trio de cada outro. A meta é todo confronto entre 45% e 55%.
 //
 //   node tools/duelo.js            1 contra 1 e trios contra trios, 4000 lutas por confronto
 //   node tools/duelo.js 20000      mais lutas (mais preciso, mais lento)
@@ -62,20 +62,24 @@ for (let a = 0; a < NOMES.length; a++) {
 }
 console.log(`\nMaior desvio de 50%: ${(pior * 100).toFixed(1)} pontos. Vezes por luta (média): ${(turnosTot / lutas).toFixed(1)}`);
 
-// ---- trios: todas as divisões dos 6 em 3 x 3
+// ---- trios: todos os pares de trios sem marido repetido (com 6 maridos, as 10 divisões em 3 x 3;
+// com mais, quem sobra fica de fora)
 if (NOMES.length >= 6) {
   const idx = NOMES.map((_, i) => i);
-  const divs = [];
-  const comb = (from, k, acc) => {
-    if (acc.length === k) { divs.push(acc.slice()); return; }
-    for (let i = from; i < idx.length; i++) { acc.push(idx[i]); comb(i + 1, k, acc); acc.pop(); }
+  const trios = [];
+  const comb = (from, acc) => {
+    if (acc.length === 3) { trios.push(acc.slice()); return; }
+    for (let i = from; i < idx.length; i++) { acc.push(idx[i]); comb(i + 1, acc); acc.pop(); }
   };
-  comb(1, 3, [0]); // o primeiro marido sempre no time A: cada divisão aparece uma vez
-  console.log(`\nTrios (${N} lutas cada, ordem de entrada sorteada a cada luta)\n`);
+  comb(0, []);
+  const divs = [];
+  for (const A of trios) for (const B of trios) {
+    if (A[0] < B[0] && !A.some((i) => B.includes(i))) divs.push([A, B]); // cada par aparece uma vez
+  }
+  console.log(`\nTrios (${divs.length} confrontos, ${N} lutas cada, ordem de entrada sorteada a cada luta)\n`);
   let piorT = 0, turnosT = 0, lutasT = 0;
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  for (const A of divs) {
-    const B = idx.filter((i) => !A.includes(i));
+  for (const [A, B] of divs) {
     let v = 0;
     for (let k = 0; k < N; k++) { const r = lutar([shuffle(A), shuffle(B)], rng); if (r.vencedor === 0) v++; turnosT += r.turnos; lutasT++; }
     piorT = Math.max(piorT, Math.abs(v / N - 0.5));

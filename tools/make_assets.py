@@ -357,11 +357,9 @@ if __name__ == "__main__":
     make_groom_walkers()
     make_tiles()
     make_audio()
-    # as esposas exploradoras e os bonecos personalizados substituem os desenhos acima
-    import esposas, meu_boneco, boneco_ogro, boneco_bruno  # noqa: E401
-    for mod, name in ((meu_boneco, "eu"), (boneco_ogro, "ogro"), (boneco_bruno, "bruno")):
-        mod.walker().save(os.path.join(OUT, f"noivo_{name}_mundo.png"))
-        mod.portrait().save(os.path.join(OUT, f"noivo_{name}.png"))
+    # as esposas exploradoras substituem os desenhos acima
+    # (os bonecos dos maridos são desenhados por peças no jogo: src/bonecos.js)
+    import esposas
     sheet = Image.new("RGBA", (160, 32), (0, 0, 0, 0))
     for t in (0, 1):
         sheet.paste(esposas.walker(t), (0, t * 16))

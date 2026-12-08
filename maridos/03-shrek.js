@@ -4,7 +4,8 @@
 
 marido({
   esposa: 'Tati', // aparece no título, para o grupo dela escolher o lado
-  nome: 'Jureg', time: 2, boneco: 'jureg', foto: 'fotos/artur.png', premio: 'tocha',
+  nome: 'Jureg', time: 2, foto: 'fotos/artur.png', premio: 'tocha',
+  visual: {"pele": "#f0c4a6", "cabelo": "liso", "corCabelo": "#1c1a1e", "barba": "bigode", "corBarba": "#1c1a1e", "oculos": "nenhum", "chapeu": "nenhum", "corChapeu": "#d04848", "roupa": "camiseta", "corRoupa": "#34343e", "corRoupa2": "#f4f0e8", "corCalca": "#4a5676", "corpo": "largo", "corrente": false, "mecha": false}, // boneco por peças: edite pela página editor/
   premioReal: 'Praia no Campeche e jantar no Bonomi!',
   desculpas: ['Fico pronto em 5 minutos!', 'Já faço!', 'Fechando o computador pra descer!', 'Só mais um chocolate!', 'Não vi o celular!'],
   frasesDaEsposa: ['Chero, vamos nos atrasar.', 'Tu não atende este celular.', 'Se atrasou dnv.', 'Não fez o que eu te pedi né?', 'Tá exagerando hoje.'],
