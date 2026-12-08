@@ -85,30 +85,33 @@ Uma luta de trios dura umas 46 vezes (23 de cada time).
 
 ## Entrega 3: Corrida de Kite
 
-**Pista.** Mar visto de cima, com praia de largada e chegada, boias numeradas que precisam ser
-contornadas na ordem, pedras e ilhotas. São 2 voltas, perto de 3 a 4 minutos. A pista é desenhada à
-mão (lista de boias e contornos em `src/modo-kite.js`); as águas-vivas e as rajadas são sorteadas
-a cada corrida.
+**Escolha.** Cada time escolhe quem veleja (cima/baixo): um dos maridos, com os do time primeiro, ou a
+noiva do time. Os dois não podem pegar o mesmo marido. Esquerda/direita escolhe de 1 a 5 voltas
+(3 de partida). Com os dois prontos (A), a corrida começa.
 
-**Quem veleja.** Cada time escolhe quem veleja: um dos maridos ou a noiva do time. Antes da largada
-também se escolhe o número de voltas.
+**Pista.** Mar visto de cima (6400 x 4000), desenhado à mão em `src/kite-regras.js`: praia à esquerda,
+largada e chegada quadriculadas, 4 boias numeradas que precisam ser contornadas na ordem, uma ilha
+com palmeiras no meio e quatro pedras perto do caminho. As águas-vivas (18, perto do caminho) e as
+rajadas (9) são sorteadas a cada corrida. As duas partidas ficam à mesma distância da primeira boia.
 
-**Tela.** Dividida como no labirinto: cada metade segue quem veleja pelo seu time, com
-um minimapa das duas e a posição (1º ou 2º).
+**Tela.** Dividida: uma câmera para cada time segue quem veleja. Cada metade mostra volta, próxima
+boia, posição (1º ou 2º), as recargas de A e B, um mapinha e avisos. Um aro e uma seta na cor do time
+apontam a próxima boia (só na metade daquele time).
 
-**Controles.** Direcional vira e controla a velocidade; A bombeia a pipa (arrancada curta com
-recarga); B corta a linha.
+**Controles.** Esquerda/direita viram (a prancha anda sozinha), baixo freia, A dá uma arrancada
+(recarga de 5 s), B corta a linha da rival, Start ou Esc pausam.
 
 **Regras.**
-- **Cortar a linha:** perto da rival, se a sua pipa cruza a linha dela, B corta. Recarga de 20 s
-  para não virar briga sem fim.
+- **Cortar a linha:** com a rival a até 170 px, B corta. Recarga de 15 s.
 - **Pipa perdida:** a pipa voa com o vento e cai na água. Quem perdeu nada (bem mais devagar) até ela,
-  aperta A várias vezes para amarrar e volta a velejar.
-- **Águas-vivas:** encostar deixa mais lenta por alguns segundos (a tela pisca roxo e o controle vibra).
-- **Rajadas:** faixas de vento que andam pelo mar. A favor, acelera; contra, freia. Aparecem com
-  setas para dar para escolher entrar ou desviar.
-- Vence quem cruzar a chegada primeiro depois das voltas.
+  aperta A 6 vezes para amarrar e volta a velejar.
+- **Águas-vivas:** encostar deixa com metade da velocidade por 2,5 s (a tela pisca roxo e o controle vibra).
+- **Rajadas:** círculos de vento com setas que andam pelo mar. A favor, até +55% de velocidade;
+  contra, até -55%.
+- **Pedras e ilha:** bater freia quase tudo.
+- Vence quem cruzar a chegada primeiro depois das voltas. No fim, quem venceu escolhe entre revanche,
+  escolher de novo ou voltar aos modos.
 
-**Simulador** (`tools/kite.js`): mede a duração da corrida, confere se toda boia tem passagem e
-se as rajadas e águas-vivas sorteadas não prejudicam sempre o mesmo lado.
-
+**Simulador** (`node tools/kite.js [corridas] [voltas]`): confere o mapa e põe dois robôs para correr.
+Com 3 voltas: ~50 s por volta, ~2 min 30 s de corrida, 52% x 48% entre os lados, ~1 corte,
+~10 águas-vivas e ~10 rajadas por corrida (os robôs não desviam de nada).

@@ -35,6 +35,8 @@ acrescente uma entrada nele.
   `certa` dentro das opções, imagens e fotos existentes, nomes repetidos).
 - **Equilíbrio do Duelo:** `node tools/duelo.js [lutas]` joga milhares de lutas com as regras reais e
   mostra quanto cada marido vence de cada outro, e cada divisão de trios.
+- **Corrida de Kite:** `node tools/kite.js [corridas] [voltas]` confere o mapa e mede a corrida com dois
+  robôs (duração, vantagem de lado, cortes, águas-vivas).
 - **Duração:** `node tools/duracao.js [tamanhos...]` simula partidas com o `config.js`, os maridos e
   o `src/maze.js` reais, com o resultado de cada time. A meta é ~15 min; os tempos de pessoa
   (`HUMANO`) são palpites a recalibrar depois de um teste real.
@@ -42,7 +44,7 @@ acrescente uma entrada nele.
   sobrescreve os arquivos em `assets/`. Os outros scripts geram peças isoladas: `meu_boneco.py`,
   `boneco_ogro.py`, `boneco_bruno.py`, `boneco_jureg.py`,
   `boneco_kitcao.py`, `boneco_sulei.py`, `boneco_castelo.py` e `esposas.py` fazem bonecos,
-  `duelo_itens.py` faz os itens dos golpes do Duelo,
+  `duelo_itens.py` faz os itens dos golpes do Duelo, `kite_itens.py` as peças da Corrida de Kite,
   `obstaculos.py`, `obstaculo_matheus.py`, `gatos_jureg.py`, `cachorros_kitcao.py` e `desafio_sulei.py` fazem obstáculos e
   itens de busca, `festa.py` a batida padrão da festa
   e `vinheta.py` a vinheta de encontro. Eles precisam de Pillow e, para áudio, de `ffmpeg`.
@@ -85,6 +87,10 @@ acrescente uma entrada nele.
   sem nada de tela, para o simulador `node tools/duelo.js` usar o mesmo código. `src/modo-duelo.js` tem
   a escolha dos maridos (cena `duelo`) e a luta (cena `duelo-luta`), que só anima os eventos que as
   regras devolvem. Ao mexer em números ou golpes, rode o simulador: todo confronto entre 45% e 55%.
+- **Corrida de Kite:** mesma divisão. `src/kite-regras.js` tem o mapa e a física (`passo` devolve
+  eventos); `src/modo-kite.js` tem a escolha (cena `kite`), a corrida (`kite-corrida`, com uma câmera
+  por time; o que é só de um time fica escondido da outra câmera com `camera.ignore`) e o painel
+  (`kite-hud`, com pausa e fim). Ao mexer no mapa ou na física, rode `node tools/kite.js`.
 - **Pausa:** Start (+), Esc ou o botão Início do celular abrem a cena `pausa` (`Scenes.Pause`), que
   congela os dois times e oferece continuar ou voltar ao título. Ao continuar, `Match.startAt` anda
   o tempo da pausa, para o relógio e as ajudas não contarem esse tempo.

@@ -15,6 +15,9 @@ Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é p
   próprios de cada marido. Pausa com Esc/Start; no fim, revanche, nova escolha ou voltar aos modos.
 - Boneco próprio do Castelo (`tools/boneco_castelo.py`), usado também no labirinto.
 - Simulador do Duelo (`tools/duelo.js`): 1 contra 1 entre 44% e 56%, trios entre 47% e 52%.
+- Entrega 3: Corrida de Kite. Cada time escolhe quem veleja (marido ou noiva) e as voltas (1 a 5);
+  tela dividida com boias, ilha, pedras, águas-vivas, rajadas, arrancada e linha cortada (nadar até a
+  pipa e amarrar). Simulador `tools/kite.js`: ~2 min 30 s com 3 voltas, 52% x 48% entre os lados.
 
 ### Decisões
 - "Caça ao Marido" continua sendo o nome do jogo; o labirinto vira o modo "Labirinto".
@@ -24,8 +27,8 @@ Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é p
 - Especiais com usos limitados (2) e escudo que não repete seguido, para a cura não decidir a luta.
 
 ### Falta
+- [ ] Jogar a Corrida de Kite com os controles de verdade: curva, velocidade e alcance do corte.
 - [ ] Jogar o Duelo com os controles de verdade e ver se o ritmo (umas 46 vezes por luta) agrada.
-- [ ] Entrega 3: Corrida de Kite.
 
 ## 05/12/2026
 
