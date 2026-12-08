@@ -101,6 +101,8 @@
     }
     isDown(b) { return !!this.now[b]; }
     justDown(b) { return !!this.now[b] && !this.prev[b]; }
+    // o que foi apertado neste quadro não conta mais (ex.: o A que fechou a pausa)
+    engolir() { this.prev = { ...this.now }; }
     // para menus: dispara ao apertar e repete devagar se segurar
     menu(b, time) {
       if (this.justDown(b)) { this.repeatAt[b] = time + 350; return true; }

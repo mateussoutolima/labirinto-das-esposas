@@ -427,7 +427,6 @@
         else if (inp.menu('down', time) && m.idx < m.itens.length - 1) { m.idx++; this.marcar(); }
         if (inp.justDown('a')) { const k = m.idx; this.fecharMenu(); m.aoEscolher(k); return; }
       }
-      if (m.quem != null && Input.keyTapped('Enter')) { const k = m.idx; this.fecharMenu(); m.aoEscolher(k); }
     }
     pausar() {
       this.pausado = true;
@@ -435,7 +434,7 @@
       this.sound.pauseAll();
       this.abrirMenu('PAUSA', ['Continuar', 'Escolher de novo', 'Voltar aos modos'], '#bfe8ff', null, (k) => {
         this.pausado = false;
-        if (k === 0) { this.scene.resume('kite-corrida'); this.sound.resumeAll(); }
+        if (k === 0) { Input.teams.forEach((x) => x.engolir()); this.scene.resume('kite-corrida'); this.sound.resumeAll(); }
         else this.sair(k);
       }, true);
     }

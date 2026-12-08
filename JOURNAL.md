@@ -18,6 +18,15 @@ Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é p
 - Entrega 3: Corrida de Kite. Cada time escolhe quem veleja (marido ou noiva) e as voltas (1 a 5);
   tela dividida com boias, ilha, pedras, águas-vivas, rajadas, arrancada e linha cortada (nadar até a
   pipa e amarrar). Simulador `tools/kite.js`: ~2 min 30 s com 3 voltas, 52% x 48% entre os lados.
+- Entrega 4: Mercado. Cada time escolhe quem compra e o tamanho da lista (3 a 12); loja com layout
+  de supermercado, 37 produtos desenhados (`tools/mercado_itens.py`), A pega e paga, B mostra a lista.
+  Manias de alguns maridos com compensação. Simulador `tools/mercado.js`.
+- Revisão adversarial das entregas de hoje e correções: fechar a pausa com A ou B não age mais no
+  jogo (`TeamInput.engolir`); Enter não escolhe pelo outro time no fim da corrida; empate no Duelo
+  (os dois últimos caem juntos) não favorece mais um lado, e o golpe de vários acertos para quando o
+  atacante cai; clique com a luta pausada não escolhe golpe; até 8 maridos cabem na escolha do Duelo;
+  "testar controles" pelo título volta ao título; no Mercado, as marcas de um time não aparecem na
+  câmera do outro.
 
 ### Decisões
 - "Caça ao Marido" continua sendo o nome do jogo; o labirinto vira o modo "Labirinto".
@@ -25,10 +34,12 @@ Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é p
 - Duelo: um time por vez (pedido do coordenador), não escolha simultânea.
 - Corrida de Kite: cada time escolhe quem veleja (um marido ou a noiva) e o número de voltas.
 - Especiais com usos limitados (2) e escudo que não repete seguido, para a cura não decidir a luta.
+- Mercado: toda mania devolve parte do atraso (ânimo ou pista), para ser engraçada sem decidir.
 
 ### Falta
 - [ ] Jogar a Corrida de Kite com os controles de verdade: curva, velocidade e alcance do corte.
 - [ ] Jogar o Duelo com os controles de verdade e ver se o ritmo (umas 46 vezes por luta) agrada.
+- [ ] Jogar o Mercado de verdade e recalibrar o tempo de procura do simulador.
 
 ## 05/12/2026
 

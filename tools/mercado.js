@@ -1,0 +1,91 @@
+#!/usr/bin/env node
+// Simulador do Mercado: robôs fazem as compras com as regras reais (src/mercado-regras.js).
+// Mede quanto dura uma partida e quanto as manias atrasam: o Bruno esquece a lista e o Jureg
+// para nos gatos. A meta é a mania ser engraçada sem decidir a partida (vitória entre 40% e 50%
+// contra quem não tem mania).
+//
+//   node tools/mercado.js [partidas]
+const R = require('../src/mercado-regras.js');
+
+const N = Number(process.argv[2]) || 400;
+const VEL = 4.5; // casas por segundo (igual ao jogo)
+const PROCURA = [3, 15]; // segundos "procurando" cada produto (gente não sabe de cor onde fica)
+
+function dist(a, b) { const p = R.caminho(a[0], a[1], b[0], b[1]); return p ? p.length - 1 : Infinity; }
+
+// Uma pessoa fazendo as compras. mania: null | 'esquece' | 'gatos'. Devolve o tempo até pagar.
+function comprar(part, mania, rng) {
+  let pos = R.entradas()[2];
+  let t = 0;
+  const falta = part.lista.slice();
+  let ultimaPega = null, esqueceu = 0, proxEsquece = R.MANIAS.Bruno.aPartirDe;
+  let animoAte = -1; // ânimo depois de uma mania: anda mais rápido
+  let farejou = false; // gato que veio junto mostra onde está o próximo produto
+  const passo = () => (t < animoAte ? 1 / (VEL * R.ANIMO.mult) : 1 / VEL);
+  const gatos = mania === 'gatos' ? part.gatosPos.map((g) => ({ ...g, visto: false })) : [];
+  const andar = (dest) => {
+    const p = R.caminho(pos[0], pos[1], dest[0], dest[1]);
+    for (let i = 1; i < p.length; i++) {
+      pos = p[i]; t += passo();
+      for (const g of gatos) {
+        if (g.visto || !R.avista(pos[0], pos[1], g.x, g.y, R.MANIAS.Jureg.visao)) continue;
+        g.visto = true;
+        const viz = R.acessos(g.x, g.y).sort((a, b) => dist(pos, a) - dist(pos, b))[0];
+        t += 0.6 + dist(pos, viz) / VEL + R.duracaoGato() * 0.85; // "!" + ir até o gato + conversa (alguns textos pulados)
+        pos = viz;
+        if (rng() < R.MANIAS.Jureg.chanceSim) farejou = true; // a esposa deixou: o gato vem junto e fareja
+        else animoAte = t + R.ANIMO.dura;
+        return andar(dest); // continua de onde parou
+      }
+    }
+  };
+  while (falta.length) {
+    // vai até o produto mais perto da lista
+    let melhor = null;
+    const dd = R.distancias(pos[0], pos[1]);
+    for (const id of falta) for (const o of R.ondePegar(part.prod, id)) {
+      const d = dd(o.chao[0], o.chao[1]);
+      if (!melhor || d < melhor.d) melhor = { d, id, o };
+    }
+    // olha a lista no meio do caminho (é aí que o Bruno percebe que esqueceu)
+    const p = R.caminho(pos[0], pos[1], melhor.o.chao[0], melhor.o.chao[1]);
+    const meio = p[Math.floor(p.length * (0.2 + rng() * 0.6))];
+    andar(meio);
+    if (mania === 'esquece' && ultimaPega && dist(pos, ultimaPega) >= R.MANIAS.Bruno.longe && t >= proxEsquece && esqueceu < R.MANIAS.Bruno.vezes) {
+      esqueceu++; proxEsquece = t + R.MANIAS.Bruno.intervalo;
+      t += 1.5; // "Cadê a lista?!"
+      andar(ultimaPega);
+      animoAte = t + R.ANIMO.dura; // "agora não esqueço mais!"
+    }
+    andar(melhor.o.chao);
+    t += farejou ? 1 : PROCURA[0] + rng() * (PROCURA[1] - PROCURA[0]) + 0.5;
+    farejou = false;
+    falta.splice(falta.indexOf(melhor.id), 1);
+    ultimaPega = pos;
+  }
+  let caixa = null;
+  const dc = R.distancias(pos[0], pos[1]);
+  for (const o of R.ondePagar()) { const d = dc(o.chao[0], o.chao[1]); if (!caixa || d < caixa.d) caixa = { d, o }; }
+  andar(caixa.o.chao);
+  return t + 1;
+}
+
+const rng = Math.random;
+const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+console.log(`Mercado: ${N} partidas por linha (mesma loja e mesma lista para os dois)\n`);
+console.log('itens  sem mania   Bruno (+atraso, vence)   Jureg (+atraso, vence)   Bruno x Jureg');
+for (const itens of [4, 6, 8, 10, 12]) {
+  const tt = { n: 0, b: 0, j: 0 }, vit = { b: 0, j: 0, bj: 0 };
+  for (let k = 0; k < N; k++) {
+    const part = R.novaPartida({ itens });
+    const n = comprar(part, null, rng), n2 = comprar(part, null, rng);
+    const b = comprar(part, 'esquece', rng), j = comprar(part, 'gatos', rng);
+    tt.n += n; tt.b += b; tt.j += j;
+    if (b < n2) vit.b++;
+    if (j < n2) vit.j++;
+    if (b < j) vit.bj++;
+  }
+  const m = (x) => x / N;
+  console.log(`${String(itens).padStart(5)}  ${fmt(m(tt.n)).padStart(8)}   ${fmt(m(tt.b))} (+${(m(tt.b) - m(tt.n)).toFixed(0)} s, ${(vit.b / N * 100).toFixed(0)}%)`.padEnd(48) +
+    `   ${fmt(m(tt.j))} (+${(m(tt.j) - m(tt.n)).toFixed(0)} s, ${(vit.j / N * 100).toFixed(0)}%)`.padEnd(28) + `   ${(vit.bj / N * 100).toFixed(0)}%`);
+}

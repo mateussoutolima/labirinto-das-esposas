@@ -46,7 +46,7 @@
       this.banner = txt(this, W / 2, 76, '', 30, '#ffffff').setOrigin(0.5);
 
       // cartões dos maridos: 3 colunas
-      const cols = Math.min(3, n), cw = 196, ch = 176, gx = 16, gy = 14;
+      const cols = Math.min(n > 6 ? 4 : 3, n), cw = 196, ch = 176, gx = 16, gy = 14;
       const x0 = W / 2 - ((cols - 1) * (cw + gx)) / 2, y0 = 196;
       this.cards = CONFIG.noivos.map((noivo, i) => {
         const x = x0 + (i % cols) * (cw + gx), y = y0 + Math.floor(i / cols) * (ch + gy);
@@ -150,7 +150,7 @@
       }
       const inp = Input.teams[t];
       if (inp.justDown('b')) { this.desfazer(); return; }
-      const n = this.cards.length, cols = Math.min(3, n);
+      const n = this.cards.length, cols = Math.min(n > 6 ? 4 : 3, n);
       let i = this.cur[t];
       if (inp.menu('left', time) && i % cols > 0) i--;
       else if (inp.menu('right', time) && i % cols < cols - 1 && i + 1 < n) i++;
@@ -277,7 +277,7 @@
       const colW = (w - 50) / cols, rowH = cols > 1 ? 34 : 30;
       const itens = opcoes.map((o, i) => {
         const tx = txt(this, x + 46 + (i % cols) * colW, y + 42 + Math.floor(i / cols) * rowH, o.txt, cols > 1 ? 24 : 26, o.off ? '#a0a0b0' : '#202030');
-        tx.setInteractive({ useHandCursor: true }).on('pointerdown', () => { if (this.menu && !opcoes[i].off) { this.menu.idx = i; this.menu.res(i); } });
+        tx.setInteractive({ useHandCursor: true }).on('pointerdown', () => { if (this.menu && !this.pausa && !opcoes[i].off) { this.menu.idx = i; this.menu.res(i); } });
         c.add(tx);
         return tx;
       });
@@ -668,7 +668,7 @@
       this.tweens.add({ targets: this.spr[t], x: W / 2, duration: 600, ease: 'Sine.easeInOut' });
       const b = txt(this, W / 2, 60, `${NOME(t).toUpperCase()} VENCEU!`, 30, COR(t), { pixel: true, stroke: '#202030', strokeThickness: 8 }).setOrigin(0.5).setDepth(51).setScale(0);
       this.tweens.add({ targets: b, scale: 1, duration: 500, ease: 'Back.easeOut' });
-      await this.dizer(`${NOME(t)} venceu o duelo! Ficaram de pé: ${vivos}.`, 1800);
+      await this.dizer(vivos ? `${NOME(t)} venceu o duelo! Ficaram de pé: ${vivos}.` : `Os dois caíram juntos! ${NOME(t)} devolveu por último e venceu!`, 2200);
       if (tok !== this.run) return;
       let k = -1;
       while (k < 0) k = await this.escolherMenu(t, 'E agora?', [{ txt: 'Revanche (mesmos times)' }, { txt: 'Escolher os maridos de novo' }, { txt: 'Voltar aos modos' }], 1, 'Quem venceu\nescolhe!');

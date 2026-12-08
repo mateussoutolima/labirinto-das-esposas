@@ -8,7 +8,8 @@ separada, numa branch própria, com PR próprio.
 | 1 | Tela de modos | Menu de entrada; o labirinto vira o primeiro modo | `modos/menu` |
 | 2 | Duelo dos Maridos | Os times escolhem maridos e lutam 3 contra 3 | `modos/duelo` |
 | 3 | Corrida de Kite | Corrida de kitesurf em tela dividida | `modos/kite` |
-| 4 | (depois) Celular | Duelo e corrida contra o computador no `index-solo.html` | `modos/celular` |
+| 4 | Mercado | Compras em tela dividida: pegar a lista toda e passar no caixa | `modos/mercado` |
+| 5 | (depois) Celular | Duelo e corrida contra o computador no `index-solo.html` | `modos/celular` |
 
 ## Workflow de toda entrega
 
@@ -115,3 +116,28 @@ apontam a próxima boia (só na metade daquele time).
 **Simulador** (`node tools/kite.js [corridas] [voltas]`): confere o mapa e põe dois robôs para correr.
 Com 3 voltas: ~50 s por volta, ~2 min 30 s de corrida, 52% x 48% entre os lados, ~1 corte,
 ~10 águas-vivas e ~10 rajadas por corrida (os robôs não desviam de nada).
+
+## Entrega 4: Mercado
+
+**Escolha.** Cada time escolhe quem faz as compras (cima/baixo: um marido ou a noiva do time) e,
+juntos, o tamanho da lista (esquerda/direita, de 3 a 12 itens; 6 de partida). A marca que os dois
+estão prontos.
+
+**Loja.** Planta de 44 x 30 casas desenhada em `src/mercado-regras.js`, seguindo o layout comum de
+supermercado: entrada à direita, hortifrúti logo na entrada, padaria, açougue e laticínios nas
+paredes do fundo, congelados na lateral, gôndolas de mercearia, matinais, bebidas, doces, limpeza e
+higiene no meio (com um corredor cruzando), e os caixas perto da saída. Os produtos mudam de
+prateleira dentro da própria seção a cada partida, e a lista é sorteada espalhando as seções.
+
+**Controles.** Direcional anda, A pega o produto da prateleira em frente (só se estiver na lista) e
+paga no caixa (só com tudo no carrinho), B abre e fecha a lista (riscado o que já foi pego).
+Start ou Esc pausam.
+
+**Manias.** Alguns maridos têm manias que atrasam um pouco (`MANIAS` em `src/mercado-regras.js`). Para
+não decidir a partida, toda mania devolve parte do atraso: depois dela, o marido anda mais rápido
+por um tempo (`ANIMO`) ou ganha uma pista do próximo produto.
+
+**Simulador** (`node tools/mercado.js [partidas]`): uma pessoa que procura cada produto (3 a 15 s)
+e anda pelo caminho mais curto. Com 6 itens, ~1 min 20 s; as manias atrasam de 1 a 6 s e vencem
+entre 35% e 46% contra quem não tem mania.
+
