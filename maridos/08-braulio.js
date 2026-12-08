@@ -22,6 +22,8 @@ marido({
       acertou: 'Boraaa! Ainda quero ir no show.', errou: 'Vamos aprender mais sobre o meu gosto musical!' },
     { pergunta: 'O meu hobby favorito é Magic?', certa: 2,
       acertou: 'Boa! Nem tudo é cartinha.', errou: 'E você achando que Magic é vida...' },
+    { pergunta: 'Eu odeio quando você...', opcoes: ['Fica sem me responder', 'Diz "tô de boa" e não tá', 'Me chama de amigo'], certa: 3,
+      errou: 'Amigo, amor? AMIGOOO?' },
     'Se não SKATEEE, eu vou fazer de um jeito que você não vai SKATEEE!',
     { luta: true },
     'A próxima eu vou lembrar!',
