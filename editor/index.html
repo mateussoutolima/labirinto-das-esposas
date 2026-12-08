@@ -51,6 +51,16 @@ input[type=color]{width:46px;height:34px;padding:0;border:2px solid var(--line);
 .acoes .salvar{background:var(--rosa);border-color:var(--rosa);color:#1a0d16}
 .acoes button:disabled{opacity:.45;cursor:default}
 #msg{min-height:26px;margin-top:10px;color:var(--ok)}
+.barra{position:sticky;top:-18px;z-index:5;margin:-18px -18px 14px;padding:12px 18px;background:#3a2140;border-bottom:3px solid var(--rosa);display:none;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-radius:11px 11px 0 0}
+.barra.on{display:flex}
+.barra.salvo{background:#1f3a26;border-color:var(--ok)}
+.barra span{color:var(--rosa2)}
+.barra.salvo span{color:var(--ok)}
+.barra .btns{display:flex;gap:8px}
+.barra button{cursor:pointer}
+.barra .salvar{background:var(--rosa);border-color:var(--rosa);color:#1a0d16}
+.barra button:disabled{opacity:.45;cursor:default}
+.marido .editado{position:absolute;top:10px;left:10px;font-size:17px;color:#1a0d16;background:var(--rosa);border-radius:5px;padding:0 6px}
 #msg.erro{color:#ff8f8f}
 ul.golpes{list-style:none;padding:0;margin:0;display:grid;gap:6px}
 ul.golpes li{background:var(--card2);border-radius:8px;padding:6px 10px;font-size:21px}
@@ -62,7 +72,8 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:18px;background:#0d0916;
 <body>
 <header>
   <div>
-    <h1>OS MARIDOS</h1>
+    <a href="../index.html" style="color:var(--soft);text-decoration:none;font-size:22px">← Voltar ao jogo</a>
+    <h1 style="margin-top:8px">OS MARIDOS</h1>
     <p style="margin:10px 0 0;color:var(--soft)">Veja cada marido no jogo e mude o visual dele: cabelo, barba, óculos, chapéu, roupa.</p>
   </div>
   <div id="modo">Carregando...</div>
@@ -117,12 +128,13 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:18px;background:#0d0916;
   }
   const SEQ = [[4, 0, 5, 0], [6, 1, 7, 1], [8, 2, 9, 2], [8, 2, 9, 2]];
   let passo = 0;
-  const folhas = new WeakMap();
+  const folhas = new Map(); // desenho de cada visual (a chave é o visual em texto: muda junto com a edição)
   function desenhar() {
     for (const cv of animados) {
       if (!cv.isConnected) { animados.delete(cv); continue; }
-      let f = folhas.get(cv._v);
-      if (!f) { f = Bonecos.mundo(cv._v); folhas.set(cv._v, f); }
+      const chave = JSON.stringify(cv._v);
+      let f = folhas.get(chave);
+      if (!f) { if (folhas.size > 200) folhas.clear(); f = Bonecos.mundo(cv._v); folhas.set(chave, f); }
       const ctx = cv.getContext('2d');
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, cv.width, cv.height);
@@ -176,7 +188,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:18px;background:#0d0916;
         el('div', {}, andando(v, 6, 0), andando(v, 6, 1)), el('div', {}, andando(v, 6, 3), andando(v, 6, 2))));
       desenhar();
     };
-    const alterou = () => { desenharPalco(); $('#salvar').disabled = !servidor || !mudou(); $('#desfazer').disabled = !mudou(); $('#msg').textContent = ''; $('#codigo').style.display = 'none'; };
+    const alterou = () => { desenharPalco(); barra(); $('#msg').textContent = ''; $('#codigo').style.display = 'none'; };
 
     const sel = (chave, rotulo) => el('label', {}, rotulo, (() => {
       const s = el('select', { onchange: (e) => { v[chave] = e.target.value; alterou(); } });
@@ -212,6 +224,11 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:18px;background:#0d0916;
     const luta = aventura.some((p) => p && p.luta);
 
     painel.replaceChildren(
+      el('div', { id: 'barra', class: 'barra', role: 'status' },
+        el('span', { id: 'barraTxt' }, ''),
+        el('div', { class: 'btns' },
+          el('button', { id: 'salvar', class: 'salvar', type: 'button', onclick: salvar }, 'Salvar'),
+          el('button', { id: 'desfazer', type: 'button', onclick: () => { atual.v = Bonecos.normalizar(JSON.parse(atual.salvo)); montar(); } }, 'Voltar ao original'))),
       el('h2', {}, n.nome.toUpperCase()),
       el('div', { style: 'color:var(--soft);margin:6px 0 12px' }, (n.esposa ? 'Esposa: ' + n.esposa + ' • ' : ''), el('span', { style: 'color:' + tc }, tn)),
       palco,
@@ -226,8 +243,6 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:18px;background:#0d0916;
         cor('corRoupa2', 'Cor das listras'), cor('corCalca', 'Cor da calça'),
         marca('corrente', 'Corrente no pescoço'), marca('mecha', 'Mecha grisalha')),
       el('div', { class: 'acoes' },
-        el('button', { id: 'salvar', class: 'salvar', type: 'button', disabled: '', onclick: salvar }, 'Salvar no jogo'),
-        el('button', { id: 'desfazer', type: 'button', disabled: '', onclick: () => { atual.v = Bonecos.normalizar(JSON.parse(atual.salvo)); montar(); } }, 'Desfazer'),
         el('button', { type: 'button', onclick: copiar }, 'Copiar código')),
       el('div', { id: 'msg', role: 'status' }),
       el('pre', { id: 'codigo' }),
@@ -239,7 +254,19 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:18px;background:#0d0916;
       listaGolpes,
     );
     desenharPalco();
-    if (!servidor) $('#salvar').title = 'Rode python3 tools/servidor.py para salvar direto';
+    barra();
+  }
+  // barra do topo: aparece assim que começa a editar
+  function barra(salvoAgora) {
+    const b = $('#barra');
+    if (!b) return;
+    const sujo = mudou();
+    b.className = 'barra' + (sujo || salvoAgora ? ' on' : '') + (salvoAgora && !sujo ? ' salvo' : '');
+    $('#barraTxt').textContent = sujo ? (servidor ? 'Mudanças não salvas' : 'Só dá para salvar com python3 tools/servidor.py') : '✔ Salvo! O jogo já usa este visual (recarregue o jogo se estiver aberto).';
+    $('#salvar').style.display = $('#desfazer').style.display = sujo ? '' : 'none';
+    $('#salvar').disabled = !servidor;
+    const card = document.querySelectorAll('.marido')[atual.i];
+    if (card) { const t = card.querySelector('.editado'); if (sujo && !t) card.append(el('span', { class: 'editado' }, 'editando')); if (!sujo && t) t.remove(); }
   }
 
   async function salvar() {
@@ -251,10 +278,10 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:18px;background:#0d0916;
       if (!r.ok) throw new Error(d.erro || 'erro ao salvar');
       atual.n.visual = JSON.parse(JSON.stringify(atual.v));
       atual.salvo = JSON.stringify(atual.v);
-      msg.className = ''; msg.textContent = '✔ Salvo em ' + d.arquivo + '. Recarregue o jogo para ver.';
-      $('#salvar').disabled = true; $('#desfazer').disabled = true;
+      msg.className = ''; msg.textContent = 'Gravado em ' + d.arquivo + '.';
       cartoes();
-    } catch (e) { msg.className = 'erro'; msg.textContent = '✖ ' + e.message; }
+      barra(true);
+    } catch (e) { msg.className = 'erro'; msg.textContent = '✖ ' + e.message; $('#barraTxt').textContent = '✖ Não salvou: ' + e.message; }
   }
   async function copiar() {
     const linha = 'visual: ' + JSON.stringify(atual.v).replace(/","/g, '", "').replace(/":/g, '": ').replace(/,"/g, ', "') + ',';

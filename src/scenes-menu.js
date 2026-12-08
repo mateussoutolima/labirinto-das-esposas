@@ -218,6 +218,13 @@
       });
       this.msg = txt(this, W / 2, 484, '', 26, '#fff27a').setOrigin(0.5);
       txt(this, W / 2, 524, 'Esquerda e direita: escolher   •   A ou Enter: entrar', 22, '#8a80a8').setOrigin(0.5);
+      // atalho para a página dos maridos (editor/): só no jogo servido pela pasta, não no arquivo da festa
+      this.temEditor = !window.ASSET_DATA && !G.SOLO;
+      if (this.temEditor) {
+        const b = txt(this, W - 16, 14, 'MARIDOS (M)', 11, '#ffd6e6', { pixel: true, backgroundColor: '#3a2c58', padding: { x: 10, y: 8 } }).setOrigin(1, 0);
+        b.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.abrirMaridos())
+          .on('pointerover', () => b.setBackgroundColor('#5a4a80')).on('pointerout', () => b.setBackgroundColor('#3a2c58'));
+      }
 
       this.idx = Math.max(0, Modos.findIndex((m) => m.id === Modes.last));
       this.place();
@@ -233,6 +240,7 @@
       });
       this.msg.setText('');
     }
+    abrirMaridos() { this.leaving = true; location.href = 'editor/'; }
     choose() {
       const m = Modos[this.idx];
       if (!m.pronto) { this.msg.setText(`${m.nome}: em breve!`); return; }
@@ -243,6 +251,7 @@
     update(time) {
       if (this.leaving || time < this.since) return;
       if (Input.anyJustDown('select') || Input.keyTapped('KeyT')) { this.scene.start('controles', { volta: 'modos' }); return; }
+      if (this.temEditor && Input.keyTapped('KeyM')) { this.abrirMaridos(); return; }
       for (const inp of Input.teams) {
         if (inp.menu('left', time) && this.idx > 0) { this.idx--; this.place(); }
         else if (inp.menu('right', time) && this.idx < Modos.length - 1) { this.idx++; this.place(); }

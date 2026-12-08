@@ -30,7 +30,8 @@ acrescente uma entrada nele.
   do git (é gerado depois de juntar as jornadas, para não dar conflito) e é o que se abre na festa.
 - **Desenvolver:** sirva a raiz com `python3 tools/servidor.py [porta]` (ou `python3 -m http.server`) e abra
   `index.html` ou `index-solo.html`. Com o `servidor.py`, a página `editor/` (os maridos, os status e o
-  visual de cada um) grava o visual direto no arquivo do marido; servida de outro jeito, ela só mostra. Nesse modo os assets vêm de `assets/`. `index.html?testar=Nome` começa a
+  visual de cada um) grava o visual direto no arquivo do marido; servida de outro jeito, ela só mostra.
+  A tela de modos tem o botão "MARIDOS (M)" que abre essa página (não aparece no arquivo da festa nem no celular). Nesse modo os assets vêm de `assets/`. `index.html?testar=Nome` começa a
   partida sozinha com a esposa ao lado desse marido e, depois da aventura, a leva até o obstáculo dele.
 - **Conferir jornadas:** `node tools/checar.js [Nome]` valida os arquivos de `maridos/` (sintaxe,
   `certa` dentro das opções, imagens e fotos existentes, nomes repetidos).
