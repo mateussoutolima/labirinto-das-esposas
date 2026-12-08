@@ -165,9 +165,79 @@
       ctx.fillStyle = grad;
       ctx.beginPath(); ctx.arc(D / 2, D / 2, R0, 0, Math.PI * 2); ctx.fill();
       this.textures.addCanvas('escuro', c);
-      this.scene.start('title');
+      // o celular e o modo teste vão direto ao labirinto; na TV, primeiro se escolhe o modo
+      this.scene.start(G.SOLO || window.TESTAR ? 'title' : 'modos');
     }
   }
+
+  // ---------------------------------------------------------------- escolha do modo
+  // Cada modo novo só acrescenta um item aqui (cena: a tela inicial do modo; pronto: false = "em breve").
+  window.Modos = [
+    { id: 'labirinto', nome: 'Labirinto', desc: 'Resgate os maridos\ne ache a saída', icone: 'tocha', cena: 'title', pronto: true },
+    { id: 'duelo', nome: 'Duelo dos Maridos', desc: 'Monte seu time de maridos\ne lute contra o outro', icone: 'alianca', cena: 'duelo', pronto: false },
+    { id: 'kite', nome: 'Corrida de Kite', desc: 'Contorne as boias\ne corte a linha da rival', icone: 'bussola', cena: 'kite', pronto: false },
+  ];
+
+  class Modes extends Phaser.Scene {
+    constructor() { super('modos'); }
+    create() {
+      this.cameras.main.setBackgroundColor('#1a1426');
+      const g = this.add.graphics();
+      for (let i = 0; i < 70; i++) {
+        g.fillStyle(Phaser.Display.Color.GetColor(255, 200 + Math.random() * 55, 230), Math.random() * 0.6 + 0.2);
+        g.fillRect(Math.random() * W, Math.random() * H, 2, 2);
+      }
+      txt(this, W / 2, 96, CONFIG.titulo.toUpperCase(), 30, '#ffd6e6', { pixel: true, stroke: '#702040', strokeThickness: 8, align: 'center' }).setOrigin(0.5);
+      txt(this, W / 2, 150, 'Escolham o modo de jogo', 30, '#ffffff').setOrigin(0.5);
+
+      const n = Modos.length, cw = 270, gap = 30, x0 = W / 2 - ((n - 1) * (cw + gap)) / 2;
+      this.cards = Modos.map((m, i) => {
+        const x = x0 + i * (cw + gap), y = 320;
+        const c = this.add.container(x, y);
+        const bg = this.add.rectangle(0, 0, cw, 250, 0x2a2140).setStrokeStyle(4, 0x5a4a80);
+        c.add(bg);
+        if (this.textures.exists(m.icone)) c.add(this.add.image(0, -62, m.icone).setScale(4));
+        c.add(txt(this, 0, 10, m.nome, 14, m.pronto ? '#ffd6e6' : '#8a80a8', { pixel: true, align: 'center', wordWrap: { width: cw - 24 } }).setOrigin(0.5, 0));
+        c.add(txt(this, 0, 62, m.pronto ? m.desc : 'em breve', 24, m.pronto ? '#d0c8e8' : '#8a80a8', { align: 'center' }).setOrigin(0.5, 0));
+        if (!m.pronto) c.setAlpha(0.6);
+        bg.setInteractive({ useHandCursor: true }).on('pointerdown', () => { this.idx = i; this.place(); this.choose(); });
+        return { c, bg };
+      });
+      this.msg = txt(this, W / 2, 476, '', 26, '#fff27a').setOrigin(0.5);
+      txt(this, W / 2, 524, 'Esquerda e direita: escolher   •   A ou Enter: entrar', 22, '#8a80a8').setOrigin(0.5);
+
+      this.idx = Math.max(0, Modos.findIndex((m) => m.id === Modes.last));
+      this.place();
+      this.since = this.time.now + 300; // o aperto que trouxe até aqui não escolhe nada
+      this.leaving = false;
+      Music.play(this, 'musica_titulo');
+    }
+    place() {
+      this.cards.forEach(({ c, bg }, i) => {
+        const on = i === this.idx;
+        bg.setStrokeStyle(4, on ? 0xff8fb8 : 0x5a4a80).setFillStyle(on ? 0x3a2c58 : 0x2a2140);
+        c.setScale(on ? 1.06 : 1);
+      });
+      this.msg.setText('');
+    }
+    choose() {
+      const m = Modos[this.idx];
+      if (!m.pronto) { this.msg.setText(`${m.nome}: em breve!`); return; }
+      this.leaving = true;
+      Modes.last = m.id;
+      this.scene.start(m.cena);
+    }
+    update(time) {
+      if (this.leaving || time < this.since) return;
+      if (Input.anyJustDown('select') || Input.keyTapped('KeyT')) { this.scene.start('controles', { volta: 'modos' }); return; }
+      for (const inp of Input.teams) {
+        if (inp.menu('left', time) && this.idx > 0) { this.idx--; this.place(); }
+        else if (inp.menu('right', time) && this.idx < Modos.length - 1) { this.idx++; this.place(); }
+      }
+      if (Input.anyJustDown('a') || Input.anyJustDown('start') || Input.keyTapped('Enter')) this.choose();
+    }
+  }
+  Modes.last = 'labirinto';
 
   // ---------------------------------------------------------------- título
   class Title extends Phaser.Scene {
@@ -207,7 +277,7 @@
       this.startTxt = txt(this, W / 2, 492, '', 30, '#fff27a').setOrigin(0.5);
       this.tweens.add({ targets: this.startTxt, alpha: 0.2, duration: 600, yoyo: true, repeat: -1 });
       this.testBtn = txt(this, W - 16, 16, 'Testar controles', 22, '#1a1426', { backgroundColor: '#ffd6e6', padding: { x: 10, y: 5 } }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
-      txt(this, W / 2, 524, 'Y: trocar os lados   •   − ou T: testar controles   •   Enter: começar já', 22, '#8a80a8').setOrigin(0.5);
+      txt(this, W / 2, 524, 'Y: trocar os lados   •   B: outros modos   •   T: testar controles   •   Enter: começar', 22, '#8a80a8').setOrigin(0.5);
 
       this.ready = [false, false];
       this.input.on('pointerdown', (ptr, objs) => {
@@ -220,6 +290,7 @@
     updateTeams(time) {
       if (time < this.since) return;
       if (Input.anyJustDown('select') || Input.keyTapped('KeyT')) { this.scene.start('controles'); return; }
+      if (Input.anyJustDown('b') || Input.keyTapped('Escape')) { this.scene.start('modos'); return; } // volta à escolha do modo
       if (Input.anyJustDown('y') || Input.keyTapped('Tab')) { Input.swap(); this.ready = [false, false]; }
       if (Input.keyTapped('Enter') || Input.anyJustDown('start')) { this.go(); return; }
       const pads = [0, 1].map((i) => Input.padFor(i));
@@ -467,5 +538,5 @@
     scene.scene.start('title');
   }
 
-  window.Scenes = { Boot, Title, End, Pause, backToTitle, pause };
+  window.Scenes = { Boot, Modes, Title, End, Pause, backToTitle, pause };
 })();

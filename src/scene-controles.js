@@ -7,7 +7,8 @@
   class Controles extends Phaser.Scene {
     constructor() { super('controles'); }
 
-    create() {
+    create(data) {
+      this.volta = (data && data.volta) || 'title'; // volta para a tela de onde veio
       this.cameras.main.setBackgroundColor('#1a1426');
       txt(this, W / 2, 34, 'TESTAR CONTROLES', 20, '#ffd6e6', { pixel: true, stroke: '#702040', strokeThickness: 6 }).setOrigin(0.5);
       txt(this, W / 2, 72, 'Aperte os botões: eles acendem aqui. Se algo acender errado, calibre o controle.', 24, '#d0c8e8', { align: 'center', wordWrap: { width: W - 40 } }).setOrigin(0.5);
@@ -52,7 +53,7 @@
 
     leave() {
       Input.frozen = false;
-      this.scene.start('title');
+      this.scene.start(this.volta);
     }
 
     startCal(p) {
