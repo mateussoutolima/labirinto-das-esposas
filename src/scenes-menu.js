@@ -118,12 +118,18 @@
       }
       // + os itens dos golpes do Duelo (src/duelo-regras.js)
       const duelo = window.DueloRegras ? Object.values(DueloRegras.GOLPES).concat([DueloRegras.GENERICOS]).flat().flatMap((g) => [g.item, ...(g.itens || [])]) : [];
+      // + os produtos do Mercado e os gatos do Jureg (src/mercado-regras.js)
+      if (window.MercadoRegras) {
+        for (const ps of Object.values(MercadoRegras.PRODUTOS)) for (const [id] of ps) duelo.push('merc_' + id);
+        duelo.push('merc_lista', 'merc_celular', ...MercadoRegras.MANIAS.Jureg.gatos);
+      }
       for (const im of new Set(Maze.obstaclesOf(CONFIG.noivos).flatMap((o) => [o.imagem, ...(o.buscar || []).map((b) => b.imagem)]).concat(duelo).filter(Boolean))) {
         if (exists(im + '.png')) this.load.image(im, A(im + '.png'));
       }
       this.load.spritesheet('tiles', A('tiles.png'), { frameWidth: 16, frameHeight: 16 });
       this.load.image('tileset', A('tiles.png'));
-      for (const n of ['bussola', 'seta', 'exclamacao', 'alianca', 'tocha', 'picareta', 'coracao', 'noiva_costas_0', 'noiva_costas_1', 'noivo_0', 'noivo_1', 'noivo_2', 'noivo_3']) this.load.image(n, A(n + '.png'));
+      for (const n of ['bussola', 'seta', 'exclamacao', 'alianca', 'tocha', 'picareta', 'coracao', 'noiva_costas_0', 'noiva_costas_1', 'noivo_0', 'noivo_1', 'noivo_2', 'noivo_3',
+        'kite_agua_viva', 'kite_boia', 'kite_pipa', 'kite_palmeira']) this.load.image(n, A(n + '.png'));
       for (const n of ['musica_titulo', 'musica_labirinto', 'musica_batalha', 'jingle_encontro', 'musica_festa', 'sfx_golpe', 'sfx_passo', 'sfx_magia', 'sfx_fuga']) this.load.audio(n, A(n + '.mp3'));
       CONFIG.noivos.forEach((n, i) => { if (n.foto) this.load.image('foto_' + i, window.PHOTO ? window.PHOTO(n.foto) : n.foto); });
       this.load.on('loaderror', (f) => console.warn('Não carregou:', f.key, f.url && String(f.url).slice(0, 80)));
@@ -192,20 +198,20 @@
       txt(this, W / 2, 96, CONFIG.titulo.toUpperCase(), 30, '#ffd6e6', { pixel: true, stroke: '#702040', strokeThickness: 8, align: 'center' }).setOrigin(0.5);
       txt(this, W / 2, 150, 'Escolham o modo de jogo', 30, '#ffffff').setOrigin(0.5);
 
-      const n = Modos.length, cw = 270, gap = 30, x0 = W / 2 - ((n - 1) * (cw + gap)) / 2;
+      const n = Modos.length, gap = 20, cw = Math.min(270, (W - 40) / n - gap), x0 = W / 2 - ((n - 1) * (cw + gap)) / 2;
       this.cards = Modos.map((m, i) => {
         const x = x0 + i * (cw + gap), y = 320;
         const c = this.add.container(x, y);
-        const bg = this.add.rectangle(0, 0, cw, 250, 0x2a2140).setStrokeStyle(4, 0x5a4a80);
+        const bg = this.add.rectangle(0, 0, cw, 280, 0x2a2140).setStrokeStyle(4, 0x5a4a80);
         c.add(bg);
-        if (this.textures.exists(m.icone)) c.add(this.add.image(0, -62, m.icone).setScale(4));
-        c.add(txt(this, 0, 10, m.nome, 14, m.pronto ? '#ffd6e6' : '#8a80a8', { pixel: true, align: 'center', wordWrap: { width: cw - 24 } }).setOrigin(0.5, 0));
-        c.add(txt(this, 0, 62, m.pronto ? m.desc : 'em breve', 24, m.pronto ? '#d0c8e8' : '#8a80a8', { align: 'center' }).setOrigin(0.5, 0));
+        if (this.textures.exists(m.icone)) c.add(this.add.image(0, -70, m.icone).setScale(4));
+        c.add(txt(this, 0, 10, m.nome, 14, m.pronto ? '#ffd6e6' : '#8a80a8', { pixel: true, align: 'center', lineSpacing: 8, wordWrap: { width: cw - 24 } }).setOrigin(0.5, 0));
+        c.add(txt(this, 0, 74, m.pronto ? m.desc.replace(/\n/g, ' ') : 'em breve', 22, m.pronto ? '#d0c8e8' : '#8a80a8', { align: 'center', wordWrap: { width: cw - 20 } }).setOrigin(0.5, 0));
         if (!m.pronto) c.setAlpha(0.6);
         bg.setInteractive({ useHandCursor: true }).on('pointerdown', () => { this.idx = i; this.place(); this.choose(); });
         return { c, bg };
       });
-      this.msg = txt(this, W / 2, 476, '', 26, '#fff27a').setOrigin(0.5);
+      this.msg = txt(this, W / 2, 484, '', 26, '#fff27a').setOrigin(0.5);
       txt(this, W / 2, 524, 'Esquerda e direita: escolher   •   A ou Enter: entrar', 22, '#8a80a8').setOrigin(0.5);
 
       this.idx = Math.max(0, Modos.findIndex((m) => m.id === Modes.last));
@@ -283,7 +289,7 @@
 
       this.ready = [false, false];
       this.input.on('pointerdown', (ptr, objs) => {
-        if (objs.includes(this.testBtn)) this.scene.start('controles');
+        if (objs.includes(this.testBtn)) this.scene.start('controles', { volta: 'title' });
         else this.go();
       });
       this.since = this.time.now + 400;
@@ -291,7 +297,7 @@
     }
     updateTeams(time) {
       if (time < this.since) return;
-      if (Input.anyJustDown('select') || Input.keyTapped('KeyT')) { this.scene.start('controles'); return; }
+      if (Input.anyJustDown('select') || Input.keyTapped('KeyT')) { this.scene.start('controles', { volta: 'title' }); return; }
       if (Input.anyJustDown('b') || Input.keyTapped('Escape')) { this.scene.start('modos'); return; } // volta à escolha do modo
       if (Input.anyJustDown('y') || Input.keyTapped('Tab')) { Input.swap(); this.ready = [false, false]; }
       if (Input.keyTapped('Enter') || Input.anyJustDown('start')) { this.go(); return; }

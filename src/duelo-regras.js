@@ -209,7 +209,7 @@
     const acerto = (g.acerto == null ? 1 : g.acerto) * (f.st.molhado ? MOD.molhado : 1);
     const vezes = g.golpes || 1;
     let total = 0, acertos = 0;
-    for (let k = 0; k < vezes && alvo.hp > 0; k++) {
+    for (let k = 0; k < vezes && alvo.hp > 0 && f.hp > 0; k++) {
       if (rng() >= acerto) { ev.push({ t: 'erro', alvo: outro }); continue; }
       let v = Math.round(entre(rng, g.dano) * (f.st.encardido ? (g.meioEscudo ? (1 + MOD.encardido) / 2 : MOD.encardido) : 1) * (meio ? 0.5 : 1));
       if (alvo.contra) {
@@ -254,7 +254,10 @@
         ev.push({ t: 'texto', s: `${f.nome} cansou e saiu da luta!` });
       }
     }
-    for (const l of [0, 1]) if (!vivos(d, l).length && d.vencedor == null) d.vencedor = 1 - l;
+    const fora = [0, 1].map((l) => !vivos(d, l).length);
+    // os dois últimos caíram juntos (golpe devolvido): vence quem levou o golpe, que devolveu por último
+    if (fora[0] && fora[1]) d.vencedor = 1 - lado;
+    else for (const l of [0, 1]) if (fora[l]) d.vencedor = 1 - l;
     if (d.vencedor == null) d.vez = 1 - lado;
   }
 
