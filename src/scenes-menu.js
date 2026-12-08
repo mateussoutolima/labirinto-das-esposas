@@ -246,7 +246,7 @@
       if (!m.pronto) { this.msg.setText(`${m.nome}: em breve!`); return; }
       this.leaving = true;
       Modes.last = m.id;
-      this.scene.start(m.cena);
+      this.scene.start('instrucoes', { modo: m.id, cena: m.cena }); // comandos e objetivos antes de cada modo
     }
     update(time) {
       if (this.leaving || time < this.since) return;
