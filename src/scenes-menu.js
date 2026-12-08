@@ -116,7 +116,9 @@
         if (exists(`noivo_${b}_mundo.png`)) this.load.spritesheet(`noivo_${b}_mundo`, A(`noivo_${b}_mundo.png`), { frameWidth: 16, frameHeight: 16 });
         if (exists(`noivo_${b}.png`)) this.load.image(`noivo_${b}`, A(`noivo_${b}.png`));
       }
-      for (const im of new Set(Maze.obstaclesOf(CONFIG.noivos).flatMap((o) => [o.imagem, ...(o.buscar || []).map((b) => b.imagem)]).filter(Boolean))) {
+      // + os itens dos golpes do Duelo (src/duelo-regras.js)
+      const duelo = window.DueloRegras ? Object.values(DueloRegras.GOLPES).concat([DueloRegras.GENERICOS]).flat().flatMap((g) => [g.item, ...(g.itens || [])]) : [];
+      for (const im of new Set(Maze.obstaclesOf(CONFIG.noivos).flatMap((o) => [o.imagem, ...(o.buscar || []).map((b) => b.imagem)]).concat(duelo).filter(Boolean))) {
         if (exists(im + '.png')) this.load.image(im, A(im + '.png'));
       }
       this.load.spritesheet('tiles', A('tiles.png'), { frameWidth: 16, frameHeight: 16 });

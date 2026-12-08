@@ -1,0 +1,83 @@
+"""Itens dos golpes do Duelo dos Maridos (16x16).
+
+Rodar:  python3 tools/duelo_itens.py   (gera assets/duelo_*.png)
+"""
+import make_assets as M
+
+W = (255, 255, 255, 255)
+
+
+def fusca(d):  # fusquinha azul
+    d.chord([2, 3, 14, 14], 180, 360, fill=(60, 110, 210, 255))
+    d.rectangle([1, 8, 15, 11], fill=(60, 110, 210, 255))
+    d.polygon([(5, 4), (8, 4), (8, 8), (4, 8)], fill=(170, 220, 250, 255))
+    d.polygon([(9, 4), (11, 4), (12, 8), (9, 8)], fill=(170, 220, 250, 255))
+    for cx in (4, 12):
+        d.ellipse([cx - 2, 10, cx + 2, 14], fill=(30, 30, 36, 255))
+        d.point([(cx, 12)], fill=(180, 180, 190, 255))
+    d.point([(14, 9)], fill=(255, 230, 120, 255))
+
+
+def gravata(d):  # gravata-borboleta vermelha
+    d.polygon([(1, 4), (7, 7), (7, 9), (1, 12)], fill=(220, 40, 50, 255))
+    d.polygon([(15, 4), (9, 7), (9, 9), (15, 12)], fill=(220, 40, 50, 255))
+    d.rectangle([6, 6, 10, 10], fill=(170, 24, 36, 255))
+    d.line([(2, 6), (4, 7)], fill=(255, 120, 120, 255))
+
+
+def relogio(d):  # despertador
+    d.ellipse([2, 3, 14, 15], fill=(240, 200, 60, 255))
+    d.ellipse([4, 5, 12, 13], fill=W)
+    d.line([(8, 9), (8, 6)], fill=(30, 30, 40, 255))
+    d.line([(8, 9), (10, 10)], fill=(30, 30, 40, 255))
+    d.ellipse([1, 1, 5, 5], fill=(220, 60, 60, 255))
+    d.ellipse([11, 1, 15, 5], fill=(220, 60, 60, 255))
+
+
+def chocolate(d):  # barra mordida
+    d.rectangle([3, 2, 13, 14], fill=(96, 52, 30, 255))
+    for x in (3, 8):
+        for y in (2, 6, 10):
+            d.rectangle([x + 1, y + 1, x + 3, y + 2], fill=(130, 74, 44, 255))
+    d.rectangle([3, 9, 13, 14], fill=(210, 40, 60, 255))  # embalagem
+    d.line([(4, 11), (12, 11)], fill=(255, 220, 120, 255))
+    d.ellipse([10, 0, 15, 4], fill=(0, 0, 0, 0))  # mordida
+
+
+def notebook(d):
+    d.rectangle([3, 2, 13, 10], fill=(60, 64, 76, 255))
+    d.rectangle([4, 3, 12, 9], fill=(120, 200, 255, 255))
+    d.line([(5, 5), (9, 5)], fill=W)
+    d.line([(5, 7), (11, 7)], fill=W)
+    d.polygon([(1, 11), (15, 11), (14, 14), (2, 14)], fill=(150, 156, 170, 255))
+
+
+def panela(d):
+    d.rectangle([3, 6, 12, 13], fill=(170, 176, 190, 255))
+    d.rectangle([2, 5, 13, 6], fill=(120, 126, 140, 255))
+    d.line([(13, 8), (15, 7)], fill=(40, 40, 46, 255), width=2)
+    d.line([(4, 8), (4, 12)], fill=(220, 226, 236, 255))
+    d.point([(6, 2), (8, 3), (10, 2)], fill=(230, 230, 240, 255))  # vapor
+
+
+def pipa(d):  # kite de kitesurf (arco)
+    d.chord([0, 1, 16, 13], 180, 360, fill=(255, 90, 60, 255))
+    d.chord([3, 4, 13, 12], 180, 360, fill=(0, 0, 0, 0))
+    d.line([(2, 6), (14, 6)], fill=(255, 210, 60, 255))
+    d.line([(1, 7), (8, 15)], fill=(240, 240, 240, 255))
+    d.line([(15, 7), (8, 15)], fill=(240, 240, 240, 255))
+
+
+def pizza(d):  # fatia
+    d.polygon([(2, 2), (14, 2), (8, 15)], fill=(250, 200, 80, 255))
+    d.rectangle([2, 1, 14, 3], fill=(190, 120, 50, 255))
+    for x, y in [(6, 5), (10, 6), (8, 9)]:
+        d.ellipse([x - 1, y - 1, x + 1, y + 1], fill=(200, 40, 40, 255))
+    d.point([(5, 7), (11, 4)], fill=(80, 150, 60, 255))
+
+
+if __name__ == "__main__":
+    for nome, f in [("fusca", fusca), ("gravata", gravata), ("relogio", relogio), ("chocolate", chocolate),
+                    ("notebook", notebook), ("panela", panela), ("pipa", pipa), ("pizza", pizza)]:
+        M.icon("duelo_" + nome, f)
+    print("ok")
