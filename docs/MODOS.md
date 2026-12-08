@@ -111,7 +111,7 @@ apontam a próxima boia (só na metade daquele time).
 (recarga de 5 s), B corta a linha da rival, Start ou Esc pausam.
 
 **Regras.**
-- **Cortar a linha:** com a rival a até 170 px, B corta. Recarga de 15 s.
+- **Cortar a linha:** com a rival a até 110 px, B corta. Só 2 cortes por corrida (tesourada que erra não gasta), recarga de 15 s. Cada aperto mostra uma tesoura e o aro do alcance.
 - **Pipa perdida:** a pipa voa com o vento e cai na água, sempre dentro da pista (se o voo passaria
   do paredão, ela cai antes). Quem perdeu nada (bem mais devagar) até ela, aperta A 6 vezes para
   amarrar e volta a velejar.

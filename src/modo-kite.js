@@ -252,6 +252,34 @@
       this.desenhar(time);
     }
 
+    // tesourada: um aro mostra o alcance e uma tesoura abre e fecha em volta da velejadora
+    animarTesoura(t, acertou) {
+      const spr = this.riders[t].spr, cor = acertou ? 0x9ee6a0 : 0xffffff;
+      const aro = this.add.graphics({ x: spr.x, y: spr.y }).setDepth(40);
+      aro.lineStyle(4, cor, 0.9).strokeCircle(0, 0, K.FIS.corte.alcance);
+      aro.setScale(0.2);
+      this.tweens.add({ targets: aro, scale: 1, alpha: 0, duration: 380, ease: 'Cubic.easeOut', onComplete: () => aro.destroy() });
+      const tes = this.add.container(spr.x, spr.y - 40).setDepth(41);
+      let sobe = 0; // a tesoura acompanha a velejadora
+      const seguir = () => { if (!tes.active) return; aro.setPosition(spr.x, spr.y); tes.setPosition(spr.x, spr.y - 40 - sobe); };
+      this.events.on('update', seguir);
+      tes.once('destroy', () => this.events.off('update', seguir));
+      const lamina = (lado) => {
+        const g = this.add.graphics();
+        g.fillStyle(0xe8eef4, 1).fillTriangle(0, -3, 0, 3, 30, 0); // lâmina
+        g.lineStyle(3, acertou ? 0xff5070 : 0xffb04a, 1).strokeCircle(-8, lado * 6, 6); // cabo
+        g.setAngle(-lado * 35);
+        tes.add(g);
+        return g;
+      };
+      const a = lamina(1), b = lamina(-1);
+      tes.setScale(0.4);
+      this.tweens.add({ targets: tes, scale: 1.6, duration: 140, ease: 'Back.easeOut' });
+      this.tweens.add({ targets: [a, b], angle: 0, duration: 110, delay: 140, yoyo: true, repeat: 1 }); // snip-snip
+      this.tweens.add({ targets: tes, alpha: 0, duration: 260, delay: 520, onUpdate: (tw) => { sobe = 24 * tw.progress; }, onComplete: () => tes.destroy() });
+      if (!acertou) sfx(this, 'sfx_fuga', 0.25);
+    }
+
     evento(e) {
       const h = this.hud;
       switch (e.t) {
@@ -275,6 +303,8 @@
         case 'rajada': Input.buzz(e.k, e.favor ? 'acerto' : 'parede'); h.aviso(e.k, e.favor ? 'RAJADA A FAVOR!' : 'VENTO CONTRA!', e.favor ? '#9ee6a0' : '#ffb04a'); break;
         case 'arrancada': Input.rumble(e.k, 120, 0.5); break;
         case 'corteLonge': h.aviso(e.k, 'Chegue mais perto da rival\npara cortar a linha', '#ffffff'); break;
+        case 'semCorte': h.aviso(e.k, 'Acabaram as tesouradas!', '#ffb04a'); break;
+        case 'tesourada': this.animarTesoura(e.k, e.acertou); break;
         case 'corteRecarga': h.aviso(e.k, `Tesoura recarregando: ${Math.ceil(e.falta)} s`, '#ffffff'); break;
         case 'aguaVivaVem':
           if (this.c.t - this.avisoVem[e.k] < 8) break;
@@ -457,7 +487,8 @@
           g.fillStyle(pronto ? 0x9ee6a0 : 0x8ab0d0, 1).fillRect(p.ox + 152, y + 6, 106 * frac, 10);
         };
         bar(H - 56, 1 - k.recArrancada / K.FIS.arrancada.recarga, k.recArrancada <= 0);
-        bar(H - 30, 1 - k.recCorte / K.FIS.corte.recarga, k.recCorte <= 0);
+        if (k.cortes > 0) bar(H - 30, 1 - k.recCorte / K.FIS.corte.recarga, k.recCorte <= 0);
+        p.lB.setText(k.cortes > 0 ? `B cortar  x${k.cortes}` : 'B sem tesoura').setColor(k.cortes > 0 ? '#ffffff' : '#808890');
         // mapinha
         const m = p.mapa.clear();
         const mw = MAPA_W, mh = MAPA_H, mx = p.ox + HALF - mw - 10, my = H - mh - 10, sx = mw / K.MAPA.w, sy = mh / K.MAPA.h;
