@@ -95,8 +95,13 @@ noiva do time. Os dois não podem pegar o mesmo marido. Esquerda/direita escolhe
 
 **Pista.** Mar visto de cima (6400 x 4000), desenhado à mão em `src/kite-regras.js`: praia à esquerda,
 largada e chegada quadriculadas, 4 boias numeradas que precisam ser contornadas na ordem, uma ilha
-com palmeiras no meio e quatro pedras perto do caminho. As águas-vivas (18, perto do caminho) e as
-rajadas (9) são sorteadas a cada corrida. As duas partidas ficam à mesma distância da primeira boia.
+com palmeiras no meio e quatro pedras perto do caminho. A pista é um corredor de 960 px em volta do
+caminho das boias, fechado por paredões de pedra (como as rotas do Pokémon), para ninguém se perder
+no mar aberto; fora dele o mar fica escuro. A colisão usa a distância até o caminho (`MAPA.pista`),
+então não dá para atravessar o paredão; as pedras (`MAPA.paredes`, `assets/kite_pedra.png`) são só
+desenho. As águas-vivas (20, a até 300 px do caminho) e as rajadas (8, dentro da pista; a que sai
+dela nasce em outro ponto) são sorteadas a cada corrida. As duas partidas ficam à mesma distância da
+primeira boia. O mapinha mostra o corredor e os paredões.
 
 **Tela.** Dividida: uma câmera para cada time segue quem veleja. Cada metade mostra volta, próxima
 boia, posição (1º ou 2º), as recargas de A e B, um mapinha e avisos. Um aro e uma seta na cor do time
@@ -107,18 +112,27 @@ apontam a próxima boia (só na metade daquele time).
 
 **Regras.**
 - **Cortar a linha:** com a rival a até 170 px, B corta. Recarga de 15 s.
-- **Pipa perdida:** a pipa voa com o vento e cai na água. Quem perdeu nada (bem mais devagar) até ela,
-  aperta A 6 vezes para amarrar e volta a velejar.
-- **Águas-vivas:** encostar deixa com metade da velocidade por 2,5 s (a tela pisca roxo e o controle vibra).
-- **Rajadas:** círculos de vento com setas que andam pelo mar. A favor, até +55% de velocidade;
-  contra, até -55%.
-- **Pedras e ilha:** bater freia quase tudo.
+- **Pipa perdida:** a pipa voa com o vento e cai na água, sempre dentro da pista (se o voo passaria
+  do paredão, ela cai antes). Quem perdeu nada (bem mais devagar) até ela, aperta A 6 vezes para
+  amarrar e volta a velejar.
+- **Águas-vivas:** encostar deixa com metade da velocidade por 2,5 s (a tela pisca roxo e o controle
+  vibra). Quem passa a até 380 px de uma água-viva é seguido por ela, devagar (55 px/s, contra 240 da
+  prancha e 85 nadando): dá para fugir. Seguindo alguém, ela pulsa rápido e fica avermelhada. Ela não
+  sai da pista, não se afasta mais de 700 px de casa, volta para casa sem ninguém por perto e descansa
+  2,5 s depois de queimar alguém.
+- **Rajadas:** círculos de vento com aro, riscos e setas que andam pela pista. A favor, até +55% de
+  velocidade; contra, até -55%.
+- **Pedras, ilha e paredão:** bater de frente freia quase tudo; encostar de lado no paredão só
+  desliza, para ninguém ficar preso.
 - Vence quem cruzar a chegada primeiro depois das voltas. No fim, quem venceu escolhe entre revanche,
   escolher de novo ou voltar aos modos.
 
-**Simulador** (`node tools/kite.js [corridas] [voltas]`): confere o mapa e põe dois robôs para correr.
-Com 3 voltas: ~50 s por volta, ~2 min 30 s de corrida, 52% x 48% entre os lados, ~1 corte,
-~10 águas-vivas e ~10 rajadas por corrida (os robôs não desviam de nada).
+**Simulador** (`node tools/kite.js [corridas] [voltas]`): confere o mapa (pontos dentro da pista,
+pedras longe do paredão, partidas equidistantes) e põe dois robôs para correr. Com 3 voltas: ~53 s
+por volta, ~2 min 37 s de corrida, 53% x 47% entre os lados, ~1 corte, ~28 águas-vivas e ~24 rajadas
+por corrida (os robôs não desviam de nada; antes dos paredões eram ~10 e ~10). No fim, corridas com
+comandos ao acaso conferem que ninguém atravessa o paredão nem fica preso nele e que toda pipa cai
+dentro da pista.
 
 ## Entrega 4: Mercado
 
