@@ -3,6 +3,23 @@
 Registro do que mudou, do que foi decidido e do que falta. A entrada mais nova vem primeiro.
 Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é público.
 
+## 08/12/2026
+
+### Feito
+- Plano dos novos modos de jogo e o workflow de cada entrega em `docs/MODOS.md`.
+- Entrega 1: tela de modos depois do carregamento (Labirinto, Duelo dos Maridos e Corrida de
+  Kite; os dois últimos aparecem como "em breve"). No título do Labirinto, B ou Esc volta ao menu.
+  O celular e o `?testar=` continuam indo direto ao Labirinto.
+
+### Decisões
+- "Caça ao Marido" continua sendo o nome do jogo; o labirinto vira o modo "Labirinto".
+- Cada modo fica no seu arquivo e se inscreve em `window.Modos`.
+
+### Falta
+- [ ] Aprovar os golpes do Duelo (tabela em `docs/MODOS.md`) e começar a Entrega 2.
+- [ ] Decidir quem veleja na Corrida de Kite (a noiva de cada time ou um marido) e quantas voltas.
+- [ ] Boneco próprio do Castelo, para o Duelo.
+
 ## 05/12/2026
 
 ### Feito
@@ -31,10 +48,13 @@ Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é p
 - Jornada completa do Sulei, com boneco próprio. O desafio de busca foi mantido. Na simulação, os
   dois times ficaram parelhos (~16 min cada), mais que o horário da última ajuda.
 - Frase do começo da luta trocada. Times redivididos (ver "Decisões").
-- PR #9 com merge. Pausa: Start (+), Esc ou o botão Pausa do celular; dá para continuar ou
+- PRs #8 (Times A e B), #9 (correções, Sulei e times novos) e #10 (pausa, nome e título) com
+  merge: está tudo no ar.
+- Pausa: Start (+), Esc ou o botão Pausa do celular; dá para continuar ou
   voltar ao título. O jogo passa a se chamar "Caça ao Marido" (o repositório mantém o nome
   antigo), e o fundo do título mostra ferramentas e itens do jogo no lugar dos corações.
 - As telas de título passam a mostrar a legenda dos botões usados na partida.
+- Esc segurado por 2 s deu lugar à pausa, que pede uma escolha antes de sair.
 
 ### Decisões
 - Três maridos por time. Time A: Nego, Bruno, Castelo. Time B: Jureg, Kitcao, Sulei. Foi a
@@ -44,6 +64,8 @@ Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é p
   composição dos times.
 - A pedra e a picareta existem nos dois labirintos e têm de ser fáceis de achar.
 - A cada entrevista, sugerir desafios para o labirinto a partir das respostas.
+- O nome do jogo é "Caça ao Marido"; o repositório e a pasta mantêm o nome antigo.
+- A legenda do título pode citar o botão do agito, mas sem dizer o que ele faz.
 - Mudanças entram por branch e PR. Parte do trabalho deste dia foi direto para a `main`, antes
   desse combinado.
 
@@ -59,9 +81,11 @@ Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é p
 - A última ajuda dispara aos 14,5 min (`regras.ajudas`). Proposta não aplicada: 16 / 17,5 / 19.
 
 ### Falta
-- [ ] Sulei jogar a própria fase e aprovar.
+- [ ] Sulei jogar a própria fase e aprovar; um trecho dela pode não servir num repositório público.
+- [ ] Desafio extra do Sulei (sugestões: procurar a Mia ou o kite), se ele quiser.
+- [ ] Testar a pausa com os controles de verdade (Start).
+- [ ] Decidir se a tela final também troca os corações por itens do jogo.
 - [ ] Confirmar as cores dos dois cachorros do Kitcao e as falas do desafio dele.
-- [ ] Rever o equilíbrio e os times (ver "Equilíbrio").
 - [ ] Decidir: adiar as ajudas por tempo, encurtar as aventuras ou reduzir o labirinto.
 - [ ] Testar com os controles reais a desconexão e a reconexão no meio da partida.
 - [ ] Conferir no iPhone se as músicas tocadas sem um toque saem com som (suspeita da revisão).
@@ -70,7 +94,8 @@ Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é p
 - [ ] Confirmar a cor do terceiro gato do Jureg e as falas dos dois desafios de busca.
 - [ ] Castelo: o nome na tela mudou, mas os textos e o prêmio ainda usam o nome anterior.
 - [ ] Jureg: uma pergunta cita um lugar na resposta e outro na mensagem de erro.
-- [ ] Conferir se `joao.png` é mesmo o Sulei e `heik.png` o Kitcao (ligação feita por dedução).
+- [ ] Conferir se `heik.png` é mesmo o Kitcao; o Sulei vai mandar uma foto do rosto (hoje é
+  `joao.png`, que bate com a descrição dele).
 - [ ] Fotos de corpo inteiro para a luta (as atuais vão só até a cintura).
 - [ ] Jogar uma partida inteira com os controles, som e vibração; recalibrar `HUMANO` em
   `tools/duracao.js`.
