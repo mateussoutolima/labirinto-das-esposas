@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Os Maridos — Caça ao Marido</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#120d1b;--card:#1e1630;--card2:#271d3d;--line:#3a2d55;--ink:#f3ecf8;--soft:#b9aec8;--rosa:#ff6f9c;--rosa2:#ffd6e6;--ok:#9ee6a0;--aviso:#ffd27a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:24px/1.1 VT323,monospace;background-image:radial-gradient(#ffffff14 1px,transparent 1.5px);background-size:22px 22px}
+h1,h2,h3{font-family:"Press Start 2P",monospace;font-weight:400;margin:0;line-height:1.4}
+h1{font-size:clamp(20px,3vw,30px);color:var(--rosa2);text-shadow:3px 3px 0 #702040}
+h2{font-size:15px;color:var(--rosa)}
+h3{font-size:11px;color:var(--soft);margin:18px 0 8px}
+header{padding:28px 28px 8px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+#modo{font-size:22px;padding:6px 12px;border-radius:8px;border:2px solid var(--line);background:var(--card)}
+#modo.ok{color:var(--ok);border-color:#3c6a40}
+#modo.so{color:var(--aviso)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 540px;gap:24px;padding:16px 28px 40px;align-items:start}
+@media (max-width:1100px){main{grid-template-columns:1fr}}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.marido{position:relative;font:inherit;color:inherit;background:var(--card);border:3px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;text-align:center;transition:transform .12s,border-color .12s}
+.marido:hover{transform:translateY(-3px);border-color:#6a5590}
+.marido.sel{border-color:var(--rosa);box-shadow:0 0 0 3px #ff6f9c44}
+.marido .fig{display:flex;align-items:end;justify-content:center;gap:4px;height:150px}
+.marido b{display:block;font-family:"Press Start 2P",monospace;font-size:12px;font-weight:400;margin:10px 0 4px}
+.marido small{color:var(--soft);font-size:20px}
+.time{display:inline-block;margin-top:6px;padding:0 8px;border-radius:6px;font-size:19px;background:#0006}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+.foto{position:absolute;top:10px;right:10px;width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid var(--line)}
+aside{position:sticky;top:12px;background:var(--card);border:3px solid var(--line);border-radius:14px;padding:18px;max-height:calc(100vh - 24px);overflow:auto}
+.vazio{color:var(--soft);text-align:center;padding:60px 10px}
+.palco{display:flex;gap:14px;align-items:center;justify-content:center;background:var(--card2);border-radius:10px;padding:12px;flex-wrap:wrap}
+.anda{display:flex;flex-direction:column;gap:6px}
+.anda div{display:flex;gap:6px}
+.campos{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+label{display:flex;flex-direction:column;gap:3px;font-size:20px;color:var(--soft)}
+select,button{font:inherit;font-size:22px;color:var(--ink);background:#0d0916;border:2px solid var(--line);border-radius:8px;padding:4px 8px}
+select:focus,button:focus-visible,input:focus-visible{outline:2px solid var(--rosa);outline-offset:1px}
+.cor{display:flex;align-items:center;gap:8px}
+input[type=color]{width:46px;height:34px;padding:0;border:2px solid var(--line);border-radius:8px;background:none;cursor:pointer}
+.peles{display:flex;gap:6px;flex-wrap:wrap}
+.peles button{width:34px;height:34px;padding:0;border-radius:50%}
+.peles button.sel{outline:3px solid var(--rosa);outline-offset:1px}
+.check{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
+.check input{width:20px;height:20px;accent-color:var(--rosa)}
+.acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.acoes button{cursor:pointer}
+.acoes .salvar{background:var(--rosa);border-color:var(--rosa);color:#1a0d16}
+.acoes button:disabled{opacity:.45;cursor:default}
+#msg{min-height:26px;margin-top:10px;color:var(--ok)}
+#msg.erro{color:#ff8f8f}
+ul.golpes{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+ul.golpes li{background:var(--card2);border-radius:8px;padding:6px 10px;font-size:21px}
+ul.golpes li b{font-family:"Press Start 2P",monospace;font-size:10px;font-weight:400;color:var(--rosa2);margin-right:6px}
+.tag{display:inline-block;font-size:17px;padding:0 6px;border-radius:5px;background:#0008;color:var(--aviso);margin-left:4px}
+pre{white-space:pre-wrap;word-break:break-all;font-size:18px;background:#0d0916;border-radius:8px;padding:8px;color:var(--soft);display:none}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>OS MARIDOS</h1>
+    <p style="margin:10px 0 0;color:var(--soft)">Veja cada marido no jogo e mude o visual dele: cabelo, barba, óculos, chapéu, roupa.</p>
+  </div>
+  <div id="modo">Carregando...</div>
+</header>
+<main>
+  <section class="grade" id="grade" aria-label="Maridos"></section>
+  <aside id="painel"><div class="vazio">Escolha um marido para ver e editar.</div></aside>
+</main>
+<script>
+(async function () {
+  const $ = (s, el) => (el || document).querySelector(s);
+  const el = (tag, attrs, ...filhos) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); }
+    for (const f of filhos) if (f != null) e.append(f);
+    return e;
+  };
+  const carregar = (src) => new Promise((ok, erro) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => erro(new Error('não carregou ' + src)); document.head.append(s); });
+
+  // os mesmos arquivos de maridos que o jogo usa (lista lida do index.html)
+  const html = await (await fetch('../index.html', { cache: 'no-store' })).text();
+  const maridos = [...html.matchAll(/<script src="(maridos\/[^"]+\.js)"><\/script>/g)].map((m) => m[1]);
+  await carregar('../config.js');
+  for (const m of maridos) await carregar('../' + m);
+  for (const s of ['src/bonecos.js', 'src/duelo-regras.js', 'src/mercado-regras.js']) await carregar('../' + s);
+
+  // dá para gravar? (só com python3 tools/servidor.py)
+  let servidor = false;
+  try { servidor = (await fetch('/api/ping', { cache: 'no-store' })).ok; } catch (e) { /* sem servidor */ }
+  const modo = $('#modo');
+  modo.className = servidor ? 'ok' : 'so';
+  modo.textContent = servidor ? '● Salvando direto no repositório' : '○ Só visualização: rode python3 tools/servidor.py para salvar';
+
+  const O = Bonecos.OPCOES;
+  const nomeTime = (n) => {
+    const t = n.time;
+    if (Number(t) === 0) return ['Fora do labirinto', '#b9aec8'];
+    if (t == null || t === '') return ['Nos dois times', '#ffd27a'];
+    const tm = CONFIG.times[Number(t) - 1] || {};
+    return [tm.nome || 'Time ' + t, tm.cor || '#fff'];
+  };
+  const MANIAS = { esquece: 'Mercado: vive esquecendo a lista', gatos: 'Mercado: não resiste a um gatinho' };
+  const TIPOS = { certeiro: 'certeiro', forte: 'forte', efeito: 'efeito', especial: 'especial' };
+
+  // animação de andar num canvas: direção 0 frente, 1 costas, 2 direita, 3 esquerda
+  const animados = new Set();
+  function andando(visual, escala, dir) {
+    const cv = el('canvas', { width: 16 * escala, height: 16 * escala, 'aria-hidden': 'true' });
+    cv._v = visual; cv._dir = dir; cv._e = escala;
+    animados.add(cv);
+    return cv;
+  }
+  const SEQ = [[4, 0, 5, 0], [6, 1, 7, 1], [8, 2, 9, 2], [8, 2, 9, 2]];
+  let passo = 0;
+  const folhas = new WeakMap();
+  function desenhar() {
+    for (const cv of animados) {
+      if (!cv.isConnected) { animados.delete(cv); continue; }
+      let f = folhas.get(cv._v);
+      if (!f) { f = Bonecos.mundo(cv._v); folhas.set(cv._v, f); }
+      const ctx = cv.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      const q = SEQ[cv._dir][passo % 4];
+      ctx.save();
+      if (cv._dir === 3) { ctx.translate(cv.width, 0); ctx.scale(-1, 1); }
+      ctx.drawImage(f, q * 16, 0, 16, 16, 0, 0, cv.width, cv.height);
+      ctx.restore();
+    }
+  }
+  setInterval(() => { passo++; desenhar(); }, 160);
+
+  // ---------------------------------------------------------------- cartões
+  const grade = $('#grade');
+  let atual = null; // { n, v (rascunho), salvo }
+  function cartoes() {
+    grade.replaceChildren();
+    CONFIG.noivos.forEach((n, i) => {
+      const v = Bonecos.normalizar(n.visual);
+      const [tn, tc] = nomeTime(n);
+      const fig = el('div', { class: 'fig' }, Bonecos.retrato(v, 3), andando(v, 4, 0));
+      let c_foto = null;
+      if (n.foto) c_foto = (el('img', { class: 'foto', src: '../' + n.foto, alt: 'Foto do ' + n.nome }));
+      const c = el('button', { class: 'marido' + (atual && atual.i === i ? ' sel' : ''), type: 'button', onclick: () => abrir(i) },
+        fig, el('b', {}, n.nome), el('small', {}, n.esposa ? 'esposa: ' + n.esposa : ''), el('br'),
+        el('span', { class: 'time', style: 'color:' + tc }, tn));
+      if (c_foto) c.append(c_foto);
+      if (!n.visual) c.append(el('div', { class: 'tag' }, 'boneco antigo'));
+      grade.append(c);
+    });
+    desenhar();
+  }
+
+  // ---------------------------------------------------------------- painel
+  const painel = $('#painel');
+  function abrir(i) {
+    if (atual && mudou() && !confirm('Há mudanças não salvas no ' + atual.n.nome + '. Descartar?')) return;
+    const n = CONFIG.noivos[i];
+    atual = { i, n, v: Bonecos.normalizar(n.visual) };
+    atual.salvo = JSON.stringify(atual.v);
+    cartoes();
+    montar();
+  }
+  const mudou = () => atual && JSON.stringify(atual.v) !== atual.salvo;
+
+  function montar() {
+    const { n, v } = atual;
+    const palco = el('div', { class: 'palco' });
+    const desenharPalco = () => {
+      palco.replaceChildren(Bonecos.retrato(v, 5), el('div', { class: 'anda' },
+        el('div', {}, andando(v, 6, 0), andando(v, 6, 1)), el('div', {}, andando(v, 6, 3), andando(v, 6, 2))));
+      desenhar();
+    };
+    const alterou = () => { desenharPalco(); $('#salvar').disabled = !servidor || !mudou(); $('#desfazer').disabled = !mudou(); $('#msg').textContent = ''; $('#codigo').style.display = 'none'; };
+
+    const sel = (chave, rotulo) => el('label', {}, rotulo, (() => {
+      const s = el('select', { onchange: (e) => { v[chave] = e.target.value; alterou(); } });
+      for (const [k, txt] of Object.entries(O[chave])) { const o = el('option', { value: k }, txt); if (v[chave] === k) o.selected = true; s.append(o); }
+      return s;
+    })());
+    const cor = (chave, rotulo) => el('label', {}, rotulo, el('span', { class: 'cor' }, (() => {
+      const c = el('input', { type: 'color', value: v[chave], 'aria-label': rotulo });
+      c.addEventListener('input', (e) => { v[chave] = e.target.value; alterou(); });
+      return c;
+    })()));
+    const marca = (chave, rotulo) => el('label', { class: 'check' }, (() => {
+      const c = el('input', { type: 'checkbox' }); c.checked = !!v[chave];
+      c.addEventListener('change', (e) => { v[chave] = e.target.checked; alterou(); });
+      return c;
+    })(), rotulo);
+    const peles = el('div', { class: 'peles', role: 'group', 'aria-label': 'Tom de pele' });
+    const desenharPeles = () => {
+      peles.replaceChildren(...Bonecos.PELES.map((p) => el('button', { type: 'button', class: v.pele === p ? 'sel' : '', style: 'background:' + p, 'aria-label': 'Pele ' + p, onclick: () => { v.pele = p; desenharPeles(); alterou(); } })));
+      const outra = el('input', { type: 'color', value: v.pele, 'aria-label': 'Outro tom de pele' });
+      outra.addEventListener('input', (e) => { v.pele = e.target.value; desenharPeles(); alterou(); });
+      peles.append(outra);
+    };
+    desenharPeles();
+
+    // status no jogo
+    const golpes = DueloRegras.golpesDe(n.nome);
+    const listaGolpes = el('ul', { class: 'golpes' }, ...golpes.map((g) => el('li', {}, el('b', {}, g.nome), g.desc || '', el('span', { class: 'tag' }, TIPOS[g.tipo] || g.tipo), g.usos ? el('span', { class: 'tag' }, g.usos + ' usos') : null)));
+    const mania = MercadoRegras.maniaDe ? MercadoRegras.maniaDe(n.nome) : null;
+    const [tn, tc] = nomeTime(n);
+    const aventura = n.aventura || [];
+    const perguntas = aventura.filter((p) => p && p.pergunta).length;
+    const luta = aventura.some((p) => p && p.luta);
+
+    painel.replaceChildren(
+      el('h2', {}, n.nome.toUpperCase()),
+      el('div', { style: 'color:var(--soft);margin:6px 0 12px' }, (n.esposa ? 'Esposa: ' + n.esposa + ' • ' : ''), el('span', { style: 'color:' + tc }, tn)),
+      palco,
+      el('h3', {}, 'VISUAL'),
+      el('div', { class: 'campos' },
+        el('label', { style: 'grid-column:1/-1' }, 'Pele', peles),
+        sel('cabelo', 'Cabelo'), cor('corCabelo', 'Cor do cabelo'),
+        sel('barba', 'Barba'), cor('corBarba', 'Cor da barba'),
+        sel('oculos', 'Óculos'), sel('corpo', 'Corpo'),
+        sel('chapeu', 'Chapéu'), cor('corChapeu', 'Cor do chapéu'),
+        sel('roupa', 'Roupa'), cor('corRoupa', 'Cor da roupa'),
+        cor('corRoupa2', 'Cor das listras'), cor('corCalca', 'Cor da calça'),
+        marca('corrente', 'Corrente no pescoço'), marca('mecha', 'Mecha grisalha')),
+      el('div', { class: 'acoes' },
+        el('button', { id: 'salvar', class: 'salvar', type: 'button', disabled: '', onclick: salvar }, 'Salvar no jogo'),
+        el('button', { id: 'desfazer', type: 'button', disabled: '', onclick: () => { atual.v = Bonecos.normalizar(JSON.parse(atual.salvo)); montar(); } }, 'Desfazer'),
+        el('button', { type: 'button', onclick: copiar }, 'Copiar código')),
+      el('div', { id: 'msg', role: 'status' }),
+      el('pre', { id: 'codigo' }),
+      el('h3', {}, 'NO JOGO'),
+      el('div', { style: 'font-size:21px;color:var(--soft);margin-bottom:8px' },
+        `Aventura: ${aventura.length} passos, ${perguntas} perguntas${luta ? ', com luta' : ''}${n.obstaculo ? ' • tem obstáculo' : ''}`),
+      mania ? el('div', { style: 'margin-bottom:8px;color:var(--aviso)' }, MANIAS[mania.tipo] || 'Mercado: tem mania') : null,
+      el('div', { style: 'font-size:20px;color:var(--soft);margin-bottom:6px' }, 'Golpes no Duelo:'),
+      listaGolpes,
+    );
+    desenharPalco();
+    if (!servidor) $('#salvar').title = 'Rode python3 tools/servidor.py para salvar direto';
+  }
+
+  async function salvar() {
+    const msg = $('#msg');
+    if (!atual.n._arquivo) { msg.className = 'erro'; msg.textContent = 'Não sei o arquivo deste marido.'; return; }
+    try {
+      const r = await fetch('/api/visual', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ arquivo: atual.n._arquivo, visual: atual.v }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.erro || 'erro ao salvar');
+      atual.n.visual = JSON.parse(JSON.stringify(atual.v));
+      atual.salvo = JSON.stringify(atual.v);
+      msg.className = ''; msg.textContent = '✔ Salvo em ' + d.arquivo + '. Recarregue o jogo para ver.';
+      $('#salvar').disabled = true; $('#desfazer').disabled = true;
+      cartoes();
+    } catch (e) { msg.className = 'erro'; msg.textContent = '✖ ' + e.message; }
+  }
+  async function copiar() {
+    const linha = 'visual: ' + JSON.stringify(atual.v).replace(/","/g, '", "').replace(/":/g, '": ').replace(/,"/g, ', "') + ',';
+    const pre = $('#codigo'); pre.textContent = linha; pre.style.display = 'block';
+    try { await navigator.clipboard.writeText(linha); $('#msg').className = ''; $('#msg').textContent = 'Copiado! Cole no lugar da linha visual do arquivo ' + (atual.n._arquivo || 'do marido') + '.'; } catch (e) { /* mostra o texto */ }
+  }
+  addEventListener('beforeunload', (e) => { if (mudou()) { e.preventDefault(); e.returnValue = ''; } });
+
+  cartoes();
+})().catch((e) => { document.getElementById('modo').textContent = 'Erro: ' + e.message; });
+</script>
+</body>
+</html>

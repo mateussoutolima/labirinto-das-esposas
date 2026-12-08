@@ -114,5 +114,7 @@ window.CONFIG = {
 window.TESTAR = ((typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('testar')) || '').trim().toLowerCase();
 window.marido = (m) => {
   if (!m || m.ativo === false || !m.nome) return;
+  const sc = typeof document !== 'undefined' && document.currentScript;
+  if (sc && sc.getAttribute('src')) m._arquivo = sc.getAttribute('src').replace(/^(\.\.\/)+/, ''); // a página de edição grava aqui
   window.CONFIG.noivos.push(m);
 };

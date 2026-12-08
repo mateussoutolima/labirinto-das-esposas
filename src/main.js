@@ -17,7 +17,7 @@
         scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
         input: { gamepad: false },
         scene: G.SOLO ? [Scenes.Boot, Scenes.Title, WorldScenes[0], UIScenes[0], Scenes.End, ControlesScene, DiscoScene, Scenes.Pause]
-          : [Scenes.Boot, Scenes.Modes, Scenes.Title, ...WorldScenes, ...UIScenes, Scenes.End, ControlesScene, DiscoScene, Scenes.Pause, ...(window.DueloScenes || []), ...(window.KiteScenes || []), ...(window.MercadoScenes || [])],
+          : [Scenes.Boot, Scenes.Modes, Scenes.Title, EscalacaoScene, ...WorldScenes, ...UIScenes, Scenes.End, ControlesScene, DiscoScene, Scenes.Pause, ...(window.DueloScenes || []), ...(window.KiteScenes || []), ...(window.MercadoScenes || [])],
       });
       game.events.on('prestep', () => Input.update());
       window.game = game;

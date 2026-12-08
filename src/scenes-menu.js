@@ -5,14 +5,17 @@
 
   // ---------------------------------------------------------------- estado da partida
   window.Match = null;
-  function newMatch() {
+  // escalacao: o time de cada marido nesta partida (1, 2, null = os dois, 0 = fora), da tela de escalação
+  function newMatch(escalacao) {
     const R = CONFIG.regras;
     const seed = R.semente || Math.floor(Math.random() * 1e9);
     // um labirinto por time: mesma planta (mesma semente), cada um com os seus maridos e obstáculos
+    const esc = escalacao || Escalacao.atual();
+    const noivos = CONFIG.noivos.map((n, k) => Object.assign({}, n, { time: esc[k] })); // mesmos índices de CONFIG.noivos
     const obstaculos = Maze.obstaclesOf(CONFIG.noivos);
-    const mazes = Maze.generatePair(R.tamanhoLabirinto, seed, CONFIG.magos, CONFIG.noivos, obstaculos, G.SOLO ? [null, null] : [0, 1], { tochas: R.tochasNoChao });
+    const mazes = Maze.generatePair(R.tamanhoLabirinto, seed, CONFIG.magos, noivos, obstaculos, G.SOLO ? [null, null] : [0, 1], { tochas: R.tochasNoChao });
     window.Match = {
-      seed, mazes, obstaculos,
+      seed, mazes, obstaculos, escalacao: esc,
       startAt: 0,
       winner: null,
       teams: [0, 1].map(() => ({ captured: [], prizes: [], torches: 0, pickaxe: false, compass: false, wizardsDone: new Set(), usedQuestions: new Set(), bichos: new Set(), finishedAt: null, inBattle: false, withGroom: false, ajudas: new Set(), maridosVem: false })),
@@ -109,10 +112,11 @@
       this.load.spritesheet('noivas', A('noivas.png'), { frameWidth: 16, frameHeight: 16 });
       this.load.spritesheet('personagens', A('personagens.png'), { frameWidth: 16, frameHeight: 16 });
       this.load.spritesheet('noivos_mundo', A('noivos_mundo.png'), { frameWidth: 16, frameHeight: 16 });
-      // bonecos personalizados dos maridos (boneco: 'nome' -> assets/noivo_nome.png e noivo_nome_mundo.png)
+      // bonecos dos maridos: visual: {...} é desenhado por peças no create (src/bonecos.js);
+      // boneco: 'nome' -> assets/noivo_nome.png e noivo_nome_mundo.png (desenho feito à mão)
       // e desenhos dos obstáculos (imagem: 'nome' -> assets/nome.png): carregados pelo nome, sem mexer aqui
       const exists = (f) => !window.ASSET_DATA || !!window.ASSET_DATA[f];
-      for (const b of new Set(CONFIG.noivos.map((n) => n.boneco).filter((b) => typeof b === 'string' && b))) {
+      for (const b of new Set(CONFIG.noivos.filter((n) => !n.visual).map((n) => n.boneco).filter((b) => typeof b === 'string' && b))) {
         if (exists(`noivo_${b}_mundo.png`)) this.load.spritesheet(`noivo_${b}_mundo`, A(`noivo_${b}_mundo.png`), { frameWidth: 16, frameHeight: 16 });
         if (exists(`noivo_${b}.png`)) this.load.image(`noivo_${b}`, A(`noivo_${b}.png`));
       }
@@ -135,6 +139,7 @@
       this.load.on('loaderror', (f) => console.warn('Não carregou:', f.key, f.url && String(f.url).slice(0, 80)));
     }
     create() {
+      if (window.Bonecos) Bonecos.registrar(this); // bonecos por peças (visual: {...})
       // animações das noivas (time 0 = linha 0, time 1 = linha 1)
       for (const t of [0, 1]) {
         const b = t * 10;
@@ -276,7 +281,8 @@
         const spr = this.add.sprite(x, 290, 'noivas', i * 10).setScale(6).play(`b${i}_down`);
         txt(this, x, 370, t.nome, 16, t.cor, { pixel: true, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
         // as esposas de cada time, para cada grupo pegar o lado com os próprios maridos
-        const esposas = CONFIG.noivos.filter((n) => n.esposa && Maze.groomInTeam(n, i)).map((n) => n.esposa);
+        const esc = Escalacao.atual(); // a última escalação (ou a dos arquivos dos maridos)
+        const esposas = CONFIG.noivos.filter((n, k) => n.esposa && Maze.groomInTeam({ time: esc[k] }, i)).map((n) => n.esposa);
         txt(this, x, 400, esposas.join('  •  '), 32, '#ffffff', { align: 'center', wordWrap: { width: W / 2 - 30 }, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
         this['padTxt' + i] = txt(this, x, 422, '', 24, '#d0c8e8', { align: 'center' }).setOrigin(0.5, 0);
         return spr;
@@ -342,15 +348,22 @@
       if (this.going) return;
       this.going = true;
       this.goTimer = null;
-      newMatch();
-      Match.startAt = this.time.now + 3500;
-      Music.play(this, 'musica_labirinto');
-      for (const t of G.SOLO ? [0] : [0, 1]) {
-        this.scene.launch('world' + t, { team: t });
-        this.scene.launch('ui' + t, { team: t });
-      }
-      this.scene.stop();
+      // na TV, antes da partida os times escolhem onde fica cada marido (o celular e o teste pulam)
+      if (!G.SOLO && !window.TESTAR) { this.scene.start('escalacao'); return; }
+      startMatch(this);
     }
+  }
+
+  // começa a partida a partir da cena atual (título ou escalação)
+  function startMatch(scene, escalacao) {
+    newMatch(escalacao);
+    Match.startAt = scene.time.now + 3500;
+    Music.play(scene, 'musica_labirinto');
+    for (const t of G.SOLO ? [0] : [0, 1]) {
+      scene.scene.launch('world' + t, { team: t });
+      scene.scene.launch('ui' + t, { team: t });
+    }
+    scene.scene.stop();
   }
 
   // ---------------------------------------------------------------- fim
@@ -546,5 +559,5 @@
     scene.scene.start('title');
   }
 
-  window.Scenes = { Boot, Modes, Title, End, Pause, backToTitle, pause };
+  window.Scenes = { Boot, Modes, Title, End, Pause, backToTitle, pause, startMatch };
 })();

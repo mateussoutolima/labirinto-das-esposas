@@ -1,0 +1,182 @@
+// Escalação: antes da partida do Labirinto (na TV), os times decidem onde fica cada marido:
+// no Time A, no Time B, nos dois labirintos ou fora. O padrão vem do arquivo de cada marido
+// (time: 1, 2, sem time = os dois, 0 = fora). A escolha vale até mudar de novo (Escalacao.ultimo).
+// O celular e o ?testar= pulam esta tela e usam Escalacao.atual().
+(function () {
+  const { W, txt } = G;
+  const COR = (t) => CONFIG.times[t].cor;
+  const NOME = (t) => CONFIG.times[t].nome;
+  const ORDEM = [1, 2, null, 0]; // A troca nesta ordem: Time A, Time B, os dois, fora
+
+  // valor do arquivo do marido: 1, 2, null (os dois) ou 0 (fora)
+  const doArquivo = (n) => { const t = Maze.timeDe(n); return [0, 1, 2].includes(t) ? t : null; };
+
+  window.Escalacao = {
+    ultimo: null, // a última escolha (índices de CONFIG.noivos), lembrada entre as partidas
+    padrao() { return CONFIG.noivos.map(doArquivo); },
+    // a escalação que vale agora: a última escolhida ou a dos arquivos
+    atual() {
+      const u = this.ultimo;
+      const e = u && u.length === CONFIG.noivos.length ? u.slice() : this.padrao();
+      // ?testar=Nome: o marido testado entra mesmo se estiver fora
+      const k = window.TESTAR ? CONFIG.noivos.findIndex((n) => n.nome.trim().toLowerCase() === window.TESTAR) : -1;
+      if (k >= 0 && e[k] === 0) e[k] = null;
+      return e;
+    },
+    // quantos maridos cada time tem nesta escalação
+    contar(e) { return [0, 1].map((t) => e.filter((v) => v !== 0 && (v == null || v === t + 1)).length); },
+    rotulo(v) { return v === 0 ? 'FORA' : v == null ? 'OS DOIS' : NOME(v - 1).toUpperCase(); },
+  };
+
+  // retrato em pixel art do marido (o boneco dele)
+  function retrato(scene, idx, largura) {
+    const b = (CONFIG.noivos[idx] || {}).boneco;
+    let key = 'noivo_' + (idx % 4);
+    if (typeof b === 'string' && scene.textures.exists('noivo_' + b)) key = 'noivo_' + b;
+    else if (typeof b === 'number') key = 'noivo_' + ((b - 1) % 4);
+    if (!scene.textures.exists(key)) key = 'noivo_0';
+    const w = scene.textures.get(key).getSourceImage().width || 32;
+    return { key, scale: largura / w };
+  }
+
+  class Escalar extends Phaser.Scene {
+    constructor() { super('escalacao'); }
+    create() {
+      // a cena é reaproveitada: todo o estado é refeito aqui
+      this.cameras.main.setBackgroundColor('#1a1426');
+      const g = this.add.graphics();
+      for (let i = 0; i < 70; i++) {
+        g.fillStyle(Phaser.Display.Color.GetColor(255, 200 + Math.random() * 55, 230), Math.random() * 0.6 + 0.2);
+        g.fillRect(Math.random() * W, Math.random() * G.H, 2, 2);
+      }
+      this.esc = Escalacao.atual();
+      this.leaving = false;
+      const n = CONFIG.noivos.length;
+      this.n = n;
+      this.cols = Math.min(4, Math.max(1, n));
+      this.cur = [0, Math.min(n - 1, this.cols - 1)];
+      this.ultimaColuna = [null, null]; // coluna de onde cada cursor desceu até o botão
+
+      txt(this, W / 2, 30, 'ESCALAÇÃO DOS MARIDOS', 20, '#ffd6e6', { pixel: true, stroke: '#702040', strokeThickness: 7 }).setOrigin(0.5);
+      txt(this, W / 2, 64, 'Onde fica cada marido? Aperte A no marido para trocar', 26, '#ffffff').setOrigin(0.5);
+      this.contagem = [0, 1].map((t) => txt(this, t === 0 ? W * 0.25 : W * 0.75, 98, '', 26, COR(t), { stroke: '#000', strokeThickness: 4 }).setOrigin(0.5));
+
+      // cartões: até 4 por linha
+      const cw = 200, ch = 140, gx = 14, gy = 14, rows = Math.ceil(n / this.cols);
+      const x0 = W / 2 - ((this.cols - 1) * (cw + gx)) / 2;
+      const y0 = rows > 2 ? 170 : 186;
+      const passo = rows > 2 ? Math.floor((420 - y0) / (rows - 1)) : ch + gy;
+      this.cards = CONFIG.noivos.map((noivo, i) => {
+        const x = x0 + (i % this.cols) * (cw + gx), y = y0 + Math.floor(i / this.cols) * passo;
+        const bg = this.add.rectangle(x, y, cw, rows > 2 ? passo - 8 : ch, 0x2a2140).setStrokeStyle(3, 0x5a4a80);
+        const r = retrato(this, i, rows > 2 ? 40 : 64);
+        const img = this.add.image(x - 52, y + 4, r.key).setScale(r.scale);
+        const nome = txt(this, x + 30, y - 30, noivo.nome.toUpperCase(), 11, '#ffd6e6', { pixel: true }).setOrigin(0.5);
+        const esposa = txt(this, x + 30, y - 8, noivo.esposa ? '♥ ' + noivo.esposa : '', 22, '#d0c8e8').setOrigin(0.5);
+        const tag = txt(this, x + 30, y + 26, '', 11, '#1a1426', { pixel: true, padding: { x: 6, y: 4 } }).setOrigin(0.5);
+        bg.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.trocar(null, i));
+        return { bg, img, nome, esposa, tag, x, y, w: cw, h: bg.height };
+      });
+
+      // botão de começar (o cursor chega nele descendo da última linha)
+      this.btnY = Math.min(468, this.cards[n - 1].y + this.cards[n - 1].h / 2 + 34);
+      this.btn = txt(this, W / 2, this.btnY, 'COMEÇAR!', 16, '#1a1426', { pixel: true, backgroundColor: '#9ee6a0', padding: { x: 16, y: 8 } }).setOrigin(0.5)
+        .setInteractive({ useHandCursor: true }).on('pointerdown', () => this.confirmar());
+      this.molduras = [0, 1].map((t) => this.add.rectangle(0, 0, 10, 10).setStrokeStyle(5, G.hexToInt(COR(t))).setFillStyle(0, 0));
+      this.msg = txt(this, W / 2, 496, '', 24, '#fff27a').setOrigin(0.5);
+      txt(this, W / 2, 524, 'Direcional: escolher   •   A: trocar o time   •   Start: começar   •   B ou Esc: voltar', 22, '#8a80a8').setOrigin(0.5);
+      this.since = this.time.now + 300;
+      this.atualizar();
+      Music.play(this, 'musica_titulo');
+    }
+
+    // A no marido i: passa para o próximo destino (t = time que apertou, para vibrar)
+    trocar(t, i) {
+      if (this.leaving) return;
+      const k = ORDEM.indexOf(this.esc[i]);
+      this.esc[i] = ORDEM[(k + 1) % ORDEM.length];
+      Escalacao.ultimo = this.esc.slice();
+      if (t != null) Input.rumble(t, 80, 0.4);
+      if (this.cache.audio.exists('sfx_magia')) this.sound.play('sfx_magia', { volume: 0.3 });
+      const c = this.cards[i];
+      this.tweens.killTweensOf(c.tag);
+      c.tag.setScale(1);
+      this.tweens.add({ targets: c.tag, scale: 1.2, duration: 90, yoyo: true });
+      this.msg.setText('');
+      this.atualizar();
+    }
+
+    confirmar() {
+      if (this.leaving) return;
+      const [a, b] = Escalacao.contar(this.esc);
+      if (!a || !b) { this.msg.setText(`O ${NOME(a ? 1 : 0)} está sem maridos! Ponha pelo menos um.`); return; }
+      this.leaving = true;
+      Escalacao.ultimo = this.esc.slice();
+      Scenes.startMatch(this, this.esc.slice());
+    }
+
+    voltar() {
+      this.leaving = true;
+      Escalacao.ultimo = this.esc.slice();
+      this.scene.start('title');
+    }
+
+    atualizar() {
+      const [a, b] = Escalacao.contar(this.esc);
+      [a, b].forEach((q, t) => this.contagem[t].setText(`${NOME(t)}: ${q} ${q === 1 ? 'marido' : 'maridos'}`).setColor(q ? COR(t) : '#ff6060'));
+      if (!this.msg.text && Math.abs(a - b) > 1) this.msg.setText('Um time está com bem mais maridos: a partida dele fica mais longa.');
+      if (this.msg.text.startsWith('Um time') && Math.abs(a - b) <= 1) this.msg.setText('');
+      this.cards.forEach((c, i) => {
+        const v = this.esc[i];
+        const fora = v === 0;
+        const cor = fora ? '#606070' : v == null ? '#ffd6e6' : COR(v - 1);
+        c.bg.setFillStyle(fora ? 0x16111f : 0x2a2140).setStrokeStyle(3, G.hexToInt(cor));
+        c.img.setAlpha(fora ? 0.35 : 1);
+        c.nome.setAlpha(fora ? 0.5 : 1);
+        c.esposa.setAlpha(fora ? 0.5 : 1);
+        c.tag.setText(Escalacao.rotulo(v)).setBackgroundColor(cor);
+      });
+      this.molduras.forEach((m, t) => {
+        const i = this.cur[t];
+        if (i >= this.n) { m.setPosition(W / 2 + (t === 0 ? -3 : 3), this.btnY).setSize(this.btn.width + 16, this.btn.height + 12); return; }
+        const c = this.cards[i];
+        m.setPosition(c.x + (t === 0 ? -3 : 3), c.y).setSize(c.w + 10, c.h + 10);
+      });
+      // Phaser não recentraliza o contorno ao mudar o tamanho: refaz a origem
+      this.molduras.forEach((m) => m.setOrigin(0.5).updateDisplayOrigin());
+    }
+
+    mover(t, dir) {
+      const n = this.n, cols = this.cols;
+      let i = this.cur[t];
+      if (i >= n) { // no botão
+        if (dir === 'up') i = this.ultimaColuna[t] != null ? this.ultimaColuna[t] : n - 1;
+      } else if (dir === 'left') i = Math.max(0, i - 1);
+      else if (dir === 'right') i = Math.min(n - 1, i + 1);
+      else if (dir === 'up') i = i - cols >= 0 ? i - cols : i;
+      else if (dir === 'down') {
+        if (i + cols < n) i += cols;
+        else if (Math.floor(i / cols) < Math.floor((n - 1) / cols)) i = n - 1; // linha de baixo incompleta
+        else { this.ultimaColuna[t] = i; i = n; } // da última linha, desce para o botão
+      }
+      this.cur[t] = i;
+      this.atualizar();
+    }
+
+    update(time) {
+      if (this.leaving || time < this.since) return;
+      if (Input.anyJustDown('b') || Input.keyTapped('Escape')) { this.voltar(); return; }
+      if (Input.anyJustDown('start')) { this.confirmar(); return; }
+      for (const t of [0, 1]) {
+        const inp = Input.teams[t];
+        for (const d of ['up', 'down', 'left', 'right']) if (inp.menu(d, time)) this.mover(t, d);
+        if (inp.justDown('a')) {
+          if (this.cur[t] >= this.n) { this.confirmar(); return; }
+          this.trocar(t, this.cur[t]);
+        }
+      }
+    }
+  }
+
+  window.EscalacaoScene = Escalar;
+})();

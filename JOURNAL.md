@@ -6,6 +6,12 @@ Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é p
 ## 08/12/2026
 
 ### Feito
+- Novo marido: Braulio (vaga 8), fora do labirinto por padrão, com obstáculo de cartas de Magic
+  (`tools/magic_braulio.py`) e golpes próprios no Duelo.
+- Bonecos por peças (`src/bonecos.js`): todos os maridos agora têm `visual: {...}` (cabelo, barba,
+  óculos, chapéu, roupa e cores) desenhado na hora; os desenhos à mão antigos saíram.
+- Página `editor/` com os maridos, o status de cada um (time, aventura, golpes do Duelo, mania do
+  Mercado) e o editor do visual. Com `python3 tools/servidor.py`, salvar grava direto no arquivo do marido.
 - Plano dos novos modos de jogo e o workflow de cada entrega em `docs/MODOS.md`.
 - Entrega 1: tela de modos depois do carregamento (Labirinto, Duelo dos Maridos e Corrida de
   Kite; os dois últimos aparecem como "em breve"). No título do Labirinto, B ou Esc volta ao menu.
@@ -21,6 +27,11 @@ Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é p
 - Entrega 4: Mercado. Cada time escolhe quem compra e o tamanho da lista (3 a 12); loja com layout
   de supermercado, 37 produtos desenhados (`tools/mercado_itens.py`), A pega e paga, B mostra a lista.
   Manias de alguns maridos com compensação. Simulador `tools/mercado.js`.
+- Escalação dos maridos no Labirinto (`src/escalacao.js`): depois do título, na TV, os times põem
+  cada marido no Time A, no Time B, nos dois ou fora; o labirinto é gerado com essa escolha, que fica
+  lembrada entre as partidas. `time: 0` no arquivo do marido = fora por padrão. Conferido com milhares
+  de sementes (3x3, 4x3, 1x6, 6x1, todos nos dois e celular): todos os maridos, obstáculos e itens
+  presentes e sempre com solução.
 - Revisão adversarial das entregas de hoje e correções: fechar a pausa com A ou B não age mais no
   jogo (`TeamInput.engolir`); Enter não escolhe pelo outro time no fim da corrida; empate no Duelo
   (os dois últimos caem juntos) não favorece mais um lado, e o golpe de vários acertos para quando o
@@ -37,6 +48,8 @@ Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é p
 - Mercado: toda mania devolve parte do atraso (ânimo ou pista), para ser engraçada sem decidir.
 
 ### Falta
+- [ ] Foto do Braulio em `fotos/` (de frente, fundo liso) e `foto:` no arquivo dele.
+- [ ] Conferir os bonecos por peças com os maridos e ajustar pela página `editor/`.
 - [ ] Jogar a Corrida de Kite com os controles de verdade: curva, velocidade e alcance do corte.
 - [ ] Jogar o Duelo com os controles de verdade e ver se o ritmo (umas 46 vezes por luta) agrada.
 - [ ] Jogar o Mercado de verdade e recalibrar o tempo de procura do simulador.

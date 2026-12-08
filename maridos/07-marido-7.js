@@ -4,7 +4,8 @@
 
 marido({
   esposa: 'Gabriela', // aparece no título, para o grupo dela escolher o lado
-  nome: 'Sulei', time: 2, boneco: 'sulei', foto: 'fotos/joao.png', premio: 'tocha',
+  nome: 'Sulei', time: 2, foto: 'fotos/joao.png', premio: 'tocha',
+  visual: {"pele": "#f0c4a6", "cabelo": "cacheado", "corCabelo": "#1a1618", "barba": "cheia", "corBarba": "#1a1618", "oculos": "nenhum", "chapeu": "nenhum", "corChapeu": "#d04848", "roupa": "camiseta", "corRoupa": "#28262e", "corRoupa2": "#f4f0e8", "corCalca": "#3e64a8", "corpo": "normal", "corrente": false, "mecha": false}, // boneco por peças: edite pela página editor/
   premioReal: 'Uma pizza por conta do Sulei!',
   desculpas: ['Hã? Fala de novo?', 'Juro que não ouvi!', 'Só mais um prompt no Claude!', 'Tá ventando, vou pro kite!', 'Tava pensando na Marvel!'],
   frasesDaEsposa: ['Você não prestou atenção, né?', 'Tô falando com a parede?', 'Mia, vem dormir com a mamãe!', 'Hoje é Outlander, sim!'],

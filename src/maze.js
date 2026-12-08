@@ -41,9 +41,17 @@
       .filter((o, k, all) => o.groomIdx >= 0 && all.findIndex((p) => p.groomIdx === o.groomIdx) === k);
   }
 
-  // marido k está no labirinto deste time? (time: 1 ou 2 no config.js; sem time = nos dois)
+  // time do marido: 1 ou 2 = só nesse time; null (sem time) = nos dois; 0 = fora do labirinto.
+  // Na TV, a tela de escalação (src/escalacao.js) decide antes da partida e a partida usa a escolha.
+  function timeDe(cfg) {
+    return cfg.time == null || cfg.time === '' ? null : Number(cfg.time);
+  }
+
+  // marido k está no labirinto deste time? team null = versão de celular (todos, menos os de fora)
   function groomInTeam(cfg, team) {
-    return team == null || cfg.time == null || cfg.time === '' || Number(cfg.time) === team + 1;
+    const t = timeDe(cfg);
+    if (t === 0) return false;
+    return team == null || t == null || t === team + 1;
   }
 
   // team: 0 ou 1 (cada time tem os seus maridos); null = todos os maridos (versão de celular).
@@ -372,5 +380,5 @@
     return mazes;
   }
 
-  window.Maze = { T, generate, generatePair, groomInTeam, obstaclesOf };
+  window.Maze = { T, generate, generatePair, groomInTeam, timeDe, obstaclesOf };
 })();

@@ -50,7 +50,7 @@ o coordenador aprovou o PR.
 
 ## Entrega 2: Duelo dos Maridos
 
-**Escolha dos maridos.** Os 6 maridos ativos aparecem em cartões. Os times escolhem alternando
+**Escolha dos maridos.** Os maridos ativos (hoje 7) aparecem em cartões (4 colunas quando passam de 6). Os times escolhem alternando
 (A, B, B, A, A, B) até cada um ter 3. Um marido escolhido sai da lista: ninguém está nos dois times.
 Atalho: Y usa os times da festa (`time: 1|2` dos maridos).
 
@@ -69,8 +69,10 @@ A arena ocupa a tela inteira; o menu abre do lado do time da vez e só o control
 | Especial | cura (2 usos) ou escudo que recupera um pouco (2 usos, não repete seguido) |
 
 Os números finais estão em `src/duelo-regras.js` e foram acertados no simulador (`node tools/duelo.js`):
-no 1 contra 1, todo confronto ficou entre 44% e 56%; nas 10 divisões de trios, entre 47% e 52%.
-Uma luta de trios dura umas 46 vezes (23 de cada time).
+no 1 contra 1, todo confronto ficou entre 45% e 55%; nos 70 confrontos de trios possíveis com 7 maridos
+(quem sobra fica de fora), entre 46% e 54%. Uma luta de trios dura umas 47 vezes (23 de cada time).
+O forte do Braulio é um golpe só e acerta 72% (não 75%): com o sono e a cura juntos, ele ficava um
+pouco à frente.
 
 **Golpes por marido** (aprovados; cada golpe tem animação própria):
 
@@ -82,6 +84,7 @@ Uma luta de trios dura umas 46 vezes (23 de cada time).
 | Kitcao | barba, camiseta verde-limão | CAMISA NEON (raio verde) | SHIVA E BUDA (dois cachorros, um golpe cada) | FAÇO COM CALMA (COM SONO: pode perder a vez) | HOME OFFICE (escudo com notebook) |
 | Sulei | cachos, barba cheia, camisa preta | PANELA DE MASTERCHEF | RASANTE DE KITE (a pipa desce em rasante) | HÃ? FALA DE NOVO (devolve parte do próximo golpe) | PIZZA DO SULEI (cura) |
 | Castelo | cabelo ondulado com mecha grisalha, óculos redondos, bigode, cavanhaque grisalho | ACHEI QUE ERA TOALHA (pano voando) | CENTRIFUGAÇÃO (gira o rival) | ROUPA ENCARDIDA (ENCARDIDO: bate mais fraco) | MAS FICOU LIMPINHO (limpa os efeitos e cura) |
+| Braulio | cabelo castanho ondulado, barba curta, camiseta listrada marrom, corrente prateada | SKATEEE! (o skate atravessa a arena) | COMBO DE MAGIC (três cartas correm até o rival; um golpe só, 36 a 42, acerta 72%) | TÁ DORMINDO AINDA? (COM SONO: pode perder a vez) | RAMEN QUENTINHO (cura) |
 
 
 ## Entrega 3: Corrida de Kite
