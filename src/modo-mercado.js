@@ -44,6 +44,7 @@
       if (!Escolha.ultimo) Escolha.ultimo = { idx: [0, 0], itens: 6 };
       this.idx = Escolha.ultimo.idx.slice();
       this.itens = Escolha.ultimo.itens;
+      this.memoria = !!Escolha.ultimo.memoria; // lista de memória: só aparece no começo
       this.pronto = [false, false];
       this.leaving = false;
       txt(this, W / 2, 34, 'MERCADO', 22, '#c8f0b0', { pixel: true, stroke: '#2a5a20', strokeThickness: 7 }).setOrigin(0.5);
@@ -59,9 +60,10 @@
         const status = txt(this, x, 404, '', 26, '#9ee6a0').setOrigin(0.5);
         return { spr, nome, mania, status };
       });
-      this.itensTxt = txt(this, W / 2, 452, '', 30, '#fff27a').setOrigin(0.5);
-      this.msg = txt(this, W / 2, 486, '', 24, '#ffb0c8').setOrigin(0.5);
-      txt(this, W / 2, 522, 'Cima/baixo: quem compra  •  Esq./dir.: itens na lista  •  A: pronto  •  B: voltar', 21, '#7aa07a').setOrigin(0.5);
+      this.itensTxt = txt(this, W / 2, 440, '', 30, '#fff27a').setOrigin(0.5);
+      this.modoTxt = txt(this, W / 2, 472, '', 26, '#c8f0b0').setOrigin(0.5);
+      this.msg = txt(this, W / 2, 500, '', 24, '#ffb0c8').setOrigin(0.5);
+      txt(this, W / 2, 526, 'Cima/baixo: quem compra  •  Esq./dir.: itens  •  E ou O: modo da lista  •  A: pronto  •  B: voltar', 20, '#7aa07a').setOrigin(0.5);
       this.since = this.time.now + 300;
       this.atualizar();
       Music.play(this, 'musica_titulo');
@@ -78,13 +80,14 @@
         c.status.setText(this.pronto[t] ? '✔ Pronto!' : 'A quando estiver pronto').setColor(this.pronto[t] ? '#9ee6a0' : '#8ab08a');
       }
       this.itensTxt.setText(`ITENS NA LISTA:  ◀ ${this.itens} ▶`);
+      this.modoTxt.setText(this.memoria ? 'LISTA DE MEMÓRIA: decore, pegue o que lembrar e ganhe pontos!' : 'LISTA À MÃO: B abre a lista (parado)');
     }
     conflito() { return mesmo(this.ops[0][this.idx[0]], this.ops[1][this.idx[1]]); }
     comecar() {
       if (this.conflito()) { this.msg.setText('Os dois times escolheram o mesmo marido!'); return; }
       this.leaving = true;
-      Escolha.ultimo = { idx: this.idx.slice(), itens: this.itens };
-      this.scene.start('mercado-loja', { quem: [0, 1].map((t) => this.ops[t][this.idx[t]]), itens: this.itens });
+      Escolha.ultimo = { idx: this.idx.slice(), itens: this.itens, memoria: this.memoria };
+      this.scene.start('mercado-loja', { quem: [0, 1].map((t) => this.ops[t][this.idx[t]]), itens: this.itens, memoria: this.memoria });
     }
     update(time) {
       if (this.leaving || time < this.since) return;
@@ -100,6 +103,7 @@
         }
         if (inp.menu('left', time) && this.itens > 3) { this.itens--; mudou = true; }
         else if (inp.menu('right', time) && this.itens < 12) { this.itens++; mudou = true; }
+        if (inp.justDown('falar')) { this.memoria = !this.memoria; mudou = true; }
         if (inp.justDown('a') && !this.pronto[t]) {
           if (this.conflito()) { this.msg.setText(`${this.ops[t][this.idx[t]].nome} já está no outro time!`); continue; }
           this.pronto[t] = true; mudou = true;
@@ -120,6 +124,7 @@
     create(data) {
       this.dados = data;
       this.p = R.novaPartida({ itens: data.itens });
+      this.memoria = !!data.memoria;
       this.t = 0;
       this.rodando = false;
       this.fim = false;
@@ -142,7 +147,7 @@
         const mania = maniaDe(op);
         return {
           t, op, spr, marca, base: b.base, x: cx * T + 8, y: cy * T + 12, dir: 'up', passo: 0,
-          pegos: new Set(), ultimaPega: null, chegou: null, ocupado: false,
+          pegos: new Set(), errados: new Set(), ultimaPega: null, chegou: null, ocupado: false,
           mania, nome: op.tipo === 'marido' ? CONFIG.noivos[op.idx].nome : op.nome,
           // Bruno
           semLista: false, listaEm: null, esqueceu: 0, proxEsquece: mania && mania.tipo === 'esquece' ? mania.aPartirDe : Infinity, listaSpr: null,
@@ -223,6 +228,11 @@
     update(time, delta) {
       const dt = Math.min(0.05, delta / 1000);
       if (this.rodando) this.t += dt;
+      if (this.rodando && this.memoria && this.t >= R.PONTOS.limite(this.p.lista.length)) {
+        // acabou o tempo: quem não pagou passa no caixa assim mesmo, sem bônus de tempo
+        for (const j of this.jog) if (j.chegou == null) j.chegou = R.PONTOS.limite(this.p.lista.length);
+        this.encerrar();
+      }
       for (const j of this.jog) this.atualizarJogador(j, dt, time);
       this.seguirGatos();
     }
@@ -232,9 +242,10 @@
       const s = j.spr;
       let mx = 0, my = 0;
       if (this.rodando && !j.ocupado && j.chegou == null && !this.hud.menu) {
-        if (inp.isDown('left')) { mx = -1; j.dir = 'left'; } else if (inp.isDown('right')) { mx = 1; j.dir = 'right'; }
+        if (this.hud.listaAberta[j.t]) { /* lendo a lista: fica parado */ }
+        else if (inp.isDown('left')) { mx = -1; j.dir = 'left'; } else if (inp.isDown('right')) { mx = 1; j.dir = 'right'; }
         else if (inp.isDown('up')) { my = -1; j.dir = 'up'; } else if (inp.isDown('down')) { my = 1; j.dir = 'down'; }
-        if (inp.justDown('a')) this.apertouA(j);
+        if (inp.justDown('a') && !this.hud.listaAberta[j.t]) this.apertouA(j);
         if (inp.justDown('b')) this.abrirLista(j);
       }
       const vel = VEL * T * (this.t < j.animoAte ? R.ANIMO.mult : 1);
@@ -274,6 +285,17 @@
       const h = this.hud;
       if (c === 'C') { this.pagar(j); return; }
       const id = R.dentro(fx, fy) ? this.p.prod[fy][fx] : null;
+      if (id && this.memoria) {
+        // de memória: pega o que quiser, sem saber se estava na lista (o placar conta no fim)
+        if (j.pegos.has(id) || j.errados.has(id)) { h.aviso(j.t, `${R.NOME[id]} já está no carrinho.`, '#ffffff'); return; }
+        (this.p.lista.includes(id) ? j.pegos : j.errados).add(id);
+        sfx(this, 'sfx_magia', 0.4);
+        Input.buzz(j.t, 'acerto');
+        this.pulo(j, id);
+        h.aviso(j.t, `+ ${R.NOME[id]}!  (${j.pegos.size + j.errados.size} no carrinho)`, '#ffffff');
+        if (j.farejo === id) this.limparFaro(j);
+        return;
+      }
       if (id) {
         if (j.semLista) { h.aviso(j.t, 'Sem a lista não lembro\no que era pra pegar!', '#ffb04a'); return; }
         if (!this.p.lista.includes(id)) { h.aviso(j.t, `${R.NOME[id]}? Não está na lista!`, '#ffb04a'); Input.buzz(j.t, 'parede'); return; }
@@ -300,6 +322,15 @@
     }
     pagar(j) {
       const h = this.hud;
+      if (this.memoria) {
+        if (!j.pegos.size && !j.errados.size) { h.aviso(j.t, 'O carrinho está vazio!', '#ffb04a'); return; }
+        j.chegou = this.t;
+        sfx(this, 'jingle_encontro', 0.6);
+        Input.buzz(j.t, 'captura');
+        if (this.jog.every((x) => x.chegou != null)) this.encerrar();
+        else h.aviso(j.t, 'Pagou! Agora é esperar\no outro time...', '#9ee6a0');
+        return;
+      }
       const faltam = this.p.lista.filter((id) => !j.pegos.has(id));
       if (faltam.length) { h.aviso(j.t, `Ainda faltam ${faltam.length} ${faltam.length > 1 ? 'itens' : 'item'}!`, '#ffb04a'); Input.buzz(j.t, 'bloqueado'); return; }
       j.chegou = this.t;
@@ -308,9 +339,21 @@
       if (this.vencedor == null) { this.vencedor = j.t; this.fim = true; h.vitoria(j.t); }
       else h.aviso(j.t, 'Pagou! Mas o outro time foi mais rápido.', '#ffffff');
     }
+    // lista de memória: os dois pagaram (ou o tempo acabou) -> placar
+    encerrar() {
+      if (this.fim) return;
+      this.fim = true;
+      this.rodando = false;
+      const n = this.p.lista.length;
+      const res = this.jog.map((j) => R.pontuar({ certos: j.pegos.size, errados: j.errados.size, t: j.chegou }, n));
+      let v = res[0].total > res[1].total ? 0 : res[1].total > res[0].total ? 1 : (this.jog[0].chegou <= this.jog[1].chegou ? 0 : 1); // empate: quem pagou antes
+      this.vencedor = v;
+      this.hud.placar(res, v);
+    }
     abrirLista(j) {
       const h = this.hud;
       if (h.listaAberta[j.t]) { h.mostrarLista(j.t, false); return; }
+      if (this.memoria) { h.aviso(j.t, 'Lista de memória!\nPuxa pela cabeça...', '#ffd27a'); return; }
       const m = j.mania;
       const [cx, cy] = this.casa(j);
       const longe = j.ultimaPega && R.distancias(cx, cy)(j.ultimaPega[0], j.ultimaPega[1]) >= m.longe;
@@ -448,6 +491,7 @@
     create(data) {
       this.loja = data.loja;
       this.menu = null;
+      this.placarC = null;
       this.pausado = false;
       this.listaAberta = [false, false];
       this.since = this.time.now + 300;
@@ -463,7 +507,7 @@
         const conta = txt(this, ox + HALF / 2, H / 2 - 40, '', 34, '#ffffff', { pixel: true, stroke: '#202030', strokeThickness: 8 }).setOrigin(0.5).setDepth(30);
         const lista = this.add.container(0, 0).setDepth(15).setVisible(false);
         const fala = this.add.container(0, 0).setDepth(25).setVisible(false);
-        const dica = txt(this, ox + 300, 38, 'B: lista', 20, '#c8f0b0', { stroke: '#000', strokeThickness: 3 }).setOrigin(1, 0);
+        const dica = txt(this, ox + 300, 38, this.loja.memoria ? 'de memória' : 'B: lista', 20, '#c8f0b0', { stroke: '#000', strokeThickness: 3 }).setOrigin(1, 0);
         return { ox, cont, frente, aviso, conta, lista, fala, dica, pularFala: null };
       });
       this.relogio = txt(this, W / 2, 8, '', 26, '#ffffff', { backgroundColor: '#10180f', padding: { x: 8, y: 2 } }).setOrigin(0.5, 0);
@@ -472,14 +516,23 @@
     }
     async contagem() {
       for (const t of [0, 1]) this.mostrarLista(t, true); // começa mostrando a lista
+      if (this.loja.memoria) {
+        // lista de memória: um tempo para decorar (mais itens, mais tempo) e depois some de vez
+        const seg = Math.round(4 + 1.2 * this.loja.p.lista.length);
+        for (let k = seg; k > 0; k--) {
+          for (const p of this.partes) p.conta.setText(`DECOREM A LISTA!  ${k}`).setFontSize(18).setAlpha(1).setY(H - 50);
+          if (k <= 3) sfx(this, 'sfx_passo', 0.6);
+          await G.wait(this, 1000);
+        }
+        for (const t of [0, 1]) this.mostrarLista(t, false);
+        for (const p of this.partes) p.conta.setFontSize(34).setY(H / 2 - 40);
+      }
       for (const s of ['3', '2', '1', 'JÁ!']) {
         for (const p of this.partes) { p.conta.setText(s).setScale(1.6).setAlpha(1); this.tweens.add({ targets: p.conta, scale: 1, duration: 300 }); }
-        if (s === 'JÁ!') { sfx(this, 'sfx_magia', 0.6); this.loja.largou(); } else sfx(this, 'sfx_passo', 0.8);
+        if (s === 'JÁ!') { sfx(this, 'sfx_magia', 0.6); for (const t of [0, 1]) this.mostrarLista(t, false); this.loja.largou(); } else sfx(this, 'sfx_passo', 0.8);
         await G.wait(this, 800);
       }
       for (const p of this.partes) this.tweens.add({ targets: p.conta, alpha: 0, duration: 300 });
-      await G.wait(this, 1500);
-      for (const t of [0, 1]) this.mostrarLista(t, false);
     }
     aviso(t, s, cor) {
       const p = this.partes[t];
@@ -532,20 +585,29 @@
 
     update(time) {
       if (this.menu) { this.lerMenu(time); return; }
+      if (this.placarC) {
+        if (time > this.placarDesde && Input.anyJustDown('a')) {
+          this.placarC.destroy(); this.placarC = null;
+          const v = this.loja.vencedor;
+          this.abrirMenu(`${NOMET(v).toUpperCase()} VENCEU!`, ['Revanche', 'Escolher de novo', 'Voltar aos modos'], COR(v), v, (k) => this.sair(k));
+        }
+        return;
+      }
       if (time < this.since) return;
       const loja = this.loja;
       if (!this.pausado && !loja.fim && loja.rodando && (Input.keyTapped('Escape') || Input.anyJustDown('start'))) { this.pausar(); return; }
-      this.relogio.setText(G.fmtTime(loja.t * 1000));
+      // na lista de memória o relógio conta para trás (em amarelo) até o limite
+      this.relogio.setText(G.fmtTime((loja.memoria ? Math.max(0, R.PONTOS.limite(loja.p.lista.length) - loja.t) : loja.t) * 1000)).setColor(loja.memoria ? '#fff27a' : '#ffffff');
       for (const t of [0, 1]) {
         const p = this.partes[t], j = loja.jog[t];
         if (p.pularFala && time > p.pularFala.desde && Input.teams[t].justDown('a')) p.pularFala.ir();
-        p.cont.setText(j.chegou != null ? `PAGOU em ${G.fmtTime(j.chegou * 1000)}` : (j.semLista ? `Carrinho: ${j.pegos.size}/?  (sem lista!)` : `Carrinho: ${j.pegos.size}/${loja.p.lista.length}`));
+        p.cont.setText(j.chegou != null ? `PAGOU em ${G.fmtTime(j.chegou * 1000)}` : loja.memoria ? `Carrinho: ${j.pegos.size + j.errados.size} ${j.pegos.size + j.errados.size === 1 ? 'item' : 'itens'}` : (j.semLista ? `Carrinho: ${j.pegos.size}/?  (sem lista!)` : `Carrinho: ${j.pegos.size}/${loja.p.lista.length}`));
         // o que está na frente
         const [fx, fy] = loja.frente(j);
         let s = '';
         if (R.dentro(fx, fy)) {
           const id = loja.p.prod[fy][fx];
-          if (id) s = `${R.NOME[id]}${!j.semLista && loja.p.lista.includes(id) && !j.pegos.has(id) ? '  •  A: pegar' : ''}`;
+          if (id) s = `${R.NOME[id]}${!j.pegos.has(id) && (loja.memoria || (!j.semLista && loja.p.lista.includes(id))) ? '  •  A: pegar' : ''}`;
           else if (R.PLANTA[fy][fx] === 'C') s = j.pegos.size === loja.p.lista.length ? 'Caixa  •  A: pagar' : 'Caixa';
         }
         p.frente.setText(s).setVisible(!!s && j.chegou == null);
@@ -594,6 +656,40 @@
         if (k === 0) { Input.teams.forEach((x) => x.engolir()); this.scene.resume('mercado-loja'); this.sound.resumeAll(); }
         else this.sair(k);
       }, true);
+    }
+    // placar da lista de memória: o que cada time acertou, errou, o bônus de tempo e o total
+    placar(res, v) {
+      const loja = this.loja, n = loja.p.lista.length;
+      const c = this.add.container(0, 0).setDepth(95);
+      c.add(this.add.rectangle(W / 2, H / 2, W, H, 0x081008, 0.88));
+      c.add(txt(this, W / 2, 22, 'PLACAR', 24, '#c8f0b0', { pixel: true, stroke: '#202030', strokeThickness: 6 }).setOrigin(0.5, 0));
+      [0, 1].forEach((t) => {
+        const r = res[t], j = loja.jog[t], x = t === 0 ? W * 0.26 : W * 0.74;
+        const lin = (y, a, b, cor) => { c.add(txt(this, x - 170, y, a, 26, cor || '#ffffff')); c.add(txt(this, x + 170, y, b, 26, cor || '#ffffff').setOrigin(1, 0)); };
+        c.add(txt(this, x, 78, `${NOMET(t).toUpperCase()} • ${j.nome}`, 12, COR(t), { pixel: true }).setOrigin(0.5, 0));
+        lin(112, `✔ Da lista: ${r.certos}`, `+${r.certos}`, '#9ee6a0');
+        lin(144, `✖ Fora da lista: ${r.errados}`, r.errados ? `-${r.errados}` : '0', '#ffb04a');
+        lin(176, `… Faltaram: ${r.faltaram}`, '0', '#a8b0a8');
+        lin(208, `⏱ Caixa em ${G.fmtTime(j.chegou * 1000)}`, `+${r.tempo.toFixed(1)}`, '#bfe8ff');
+        c.add(this.add.rectangle(x, 246, 340, 2, 0xffffff, 0.5));
+        lin(256, 'TOTAL', r.total.toFixed(1), t === v ? '#fff27a' : '#ffffff');
+        if (t === v) c.add(txt(this, x, 300, '★ VENCEU! ★', 16, COR(t), { pixel: true, stroke: '#202030', strokeThickness: 6 }).setOrigin(0.5, 0));
+      });
+      // a lista de verdade, para conferir
+      c.add(txt(this, W / 2, 350, 'A LISTA ERA:', 11, '#c8f0b0', { pixel: true }).setOrigin(0.5, 0));
+      loja.p.lista.forEach((id, i) => {
+        const cols = Math.min(n, 4), x = W / 2 + (i % cols - (cols - 1) / 2) * 225, y = 380 + Math.floor(i / cols) * 34;
+        c.add(this.add.image(x - 56, y + 12, 'merc_' + id).setScale(1.4));
+        c.add(txt(this, x - 40, y, R.NOME[id], 22, '#ffffff'));
+      });
+      c.add(txt(this, W / 2, H - 24, `+1 por produto da lista, -1 por produto de fora, +1 a cada ${R.PONTOS.segPorPonto(n)} s que sobraram  •  A: continuar`, 19, '#a8c0a0').setOrigin(0.5));
+      this.placarC = c;
+      this.placarDesde = this.time.now + 1500;
+      sfx(this, 'jingle_encontro', 0.7);
+      for (let i = 0; i < 30; i++) {
+        const r = this.add.rectangle(Phaser.Math.Between(0, W), -20, 8, 14, Phaser.Math.RND.pick([corInt(v), 0xfff27a, 0xffffff])).setDepth(96);
+        this.tweens.add({ targets: r, y: H + 20, angle: Phaser.Math.Between(-360, 360), duration: Phaser.Math.Between(1800, 3200), delay: Phaser.Math.Between(0, 1200), onComplete: () => r.destroy() });
+      }
     }
     vitoria(t) {
       const loja = this.loja;

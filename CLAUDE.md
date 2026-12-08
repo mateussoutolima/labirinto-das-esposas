@@ -81,7 +81,8 @@ acrescente uma entrada nele.
 - **Cenas reaproveitadas:** voltar ao título não recria os objetos das cenas. Todo estado guardado em
   `this` precisa ser zerado no `create`, senão sobra para a partida seguinte.
 - **Modos:** depois do carregamento, a cena `modos` (`Scenes.Modes`) mostra os modos de
-  `window.Modos` (`src/scenes-menu.js`); o Labirinto é o modo cuja tela inicial é `title`. Um modo
+  `window.Modos` (`src/scenes-menu.js`). Ao escolher um, a cena `instrucoes` (`src/instrucoes.js`) mostra
+  os comandos e o objetivo daquele modo (`window.Instrucoes[id]`; um modo novo precisa do seu texto ali); o Labirinto é o modo cuja tela inicial é `title`. Um modo
   novo fica no seu arquivo e acrescenta um item a `Modos`; o plano e o workflow das entregas estão em
   `docs/MODOS.md`. O celular e o `?testar=` vão direto ao `title`.
 - **Duelo dos Maridos:** as regras (golpes, efeitos, vez de cada time) ficam em `src/duelo-regras.js`,

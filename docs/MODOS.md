@@ -134,7 +134,21 @@ prateleira dentro da própria seção a cada partida, e a lista é sorteada espa
 
 **Controles.** Direcional anda, A pega o produto da prateleira em frente (só se estiver na lista) e
 paga no caixa (só com tudo no carrinho), B abre e fecha a lista (riscado o que já foi pego).
-Start ou Esc pausam.
+Com a lista aberta, o boneco fica parado. Start ou Esc pausam.
+
+**Lista de memória.** Na escolha, E ou O troca o modo da lista. De memória, a lista aparece só antes
+da largada (4 s + 1,2 s por item) e depois não abre mais. Pega-se o que quiser (sem aviso de certo ou
+errado) e paga-se quando quiser; o relógio conta até o limite (60 s + 20 s por item), e quem não pagou
+até lá passa no caixa sem bônus. Quando os dois pagam, o placar mostra a lista de verdade e os pontos
+(`PONTOS` e `pontuar` em `src/mercado-regras.js`):
+- +1 por produto da lista, -1 por produto de fora, 0 pelo que faltou;
+- bônus de tempo: 1 ponto a cada 20 s que sobraram até o limite (25 s com 3 ou 4 itens);
+- mais pontos vence; empate, quem pagou antes.
+
+O bônus foi calibrado num simulador (pessoa que lembra 80% da lista e às vezes pega um produto errado).
+Com 20 s por ponto, pular um item da lista para chegar antes ao caixa faz perder (vence 39% a 46%), e
+quem anda 25% mais rápido (55% a 59%) ou lembra melhor (74% a 80%) ganha. Com 8 ou 12 s por ponto,
+correr para o caixa compensaria; com 30 s ou mais, a velocidade quase não pesaria.
 
 **Manias.** Alguns maridos têm manias que atrasam um pouco (`MANIAS` em `src/mercado-regras.js`). Para
 não decidir a partida, toda mania devolve parte do atraso: depois dela, o marido anda mais rápido

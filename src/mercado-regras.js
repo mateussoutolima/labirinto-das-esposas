@@ -81,6 +81,16 @@
   // Atrasos de propósito, pequenos: o simulador (tools/mercado.js) mede quanto custam.
   // depois de cada mania, um ânimo: anda mais rápido por um tempo (devolve parte do atraso)
   const ANIMO = { mult: 1.4, dura: 9 };
+  // Lista de memória: pega-se o que quiser e paga-se quando quiser. Pontos: +1 por produto da lista,
+  // -1 por produto de fora e um bônus de tempo (1 ponto a cada segPorPonto segundos que sobraram até o
+  // limite). Calibrado no simulador: pular um item da lista para chegar antes ao caixa faz perder
+  // (vence ~43%), andar mais rápido ou lembrar melhor faz ganhar. Com listas curtas o tempo vale menos.
+  const PONTOS = { certo: 1, errado: -1, limite: (n) => 60 + 20 * n, segPorPonto: (n) => (n <= 4 ? 25 : 20) };
+  function pontuar(r, n) { // r: { certos, errados, t } -> pontos de cada parte e o total
+    const tempo = Math.round((Math.max(0, PONTOS.limite(n) - r.t) / PONTOS.segPorPonto(n)) * 10) / 10;
+    const total = Math.round((r.certos * PONTOS.certo + r.errados * PONTOS.errado + tempo) * 10) / 10;
+    return { certos: r.certos, errados: r.errados, faltaram: n - r.certos, tempo, total };
+  }
   const MANIAS = {
     Bruno: {
       tipo: 'esquece',
@@ -239,7 +249,7 @@
   }
 
   const api = {
-    W, H, PLANTA, SECOES, ANIMO, COR_SECAO, PRODUTOS, NOME, SECAO_DE, MANIAS, maniaDe, duracaoGato,
+    W, H, PLANTA, SECOES, ANIMO, PONTOS, pontuar, COR_SECAO, PRODUTOS, NOME, SECAO_DE, MANIAS, maniaDe, duracaoGato,
     SOLIDO, ehPrateleira, livre, dentro, novaPartida, caminho, distancias, acessos, ondePegar, ondePagar, entradas, avista, rngDe,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
