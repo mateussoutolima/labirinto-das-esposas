@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Simulador da Corrida de Kite: dois robôs velejam com as regras reais (src/kite-regras.js).
-// Confere o mapa (boias, largada e partidas na água; caminho livre entre as boias) e mede quanto
-// dura uma volta, quanto o lado de cima ganha do de baixo e quantas vezes acontecem cortes,
-// águas-vivas e rajadas.
+// Confere o mapa (boias, largada e partidas na água e dentro dos paredões; caminho livre entre as
+// boias), mede quanto dura uma volta, quanto o lado de cima ganha do de baixo e quantas vezes
+// acontecem cortes, águas-vivas e rajadas, e no fim faz corridas com comandos ao acaso para
+// conferir que ninguém atravessa o paredão, fica preso nele ou perde a pipa fora da pista.
 //
 //   node tools/kite.js [corridas] [voltas]
 const K = require('../src/kite-regras.js');
@@ -15,8 +16,13 @@ const M = K.MAPA;
 let ok = true;
 const pts = [M.largada].concat(K.pontosDaVolta());
 for (const [i, p] of [M.largada, ...M.boias, ...M.partida].entries()) {
-  if (!K.naAgua(p, 40)) { console.log(`✗ ponto ${i} (${p.x}, ${p.y}) fora da água`); ok = false; }
+  if (!K.naAgua(p, 40)) { console.log(`✗ ponto ${i} (${p.x}, ${p.y}) fora da água ou da pista`); ok = false; }
 }
+for (const r of M.pedras) {
+  if (!r.ilha && K.pertoDaPista(r).d + r.r > M.pista - 120) { console.log(`✗ a pedra em (${r.x}, ${r.y}) encosta no paredão`); ok = false; }
+}
+const [d0, d1] = M.partida.map((p) => K.dist(p, M.boias[0]));
+if (Math.abs(d0 - d1) > 5) { console.log(`✗ partidas a distâncias diferentes da boia 1 (${d0.toFixed(0)} x ${d1.toFixed(0)})`); ok = false; }
 for (let i = 0; i < pts.length - 1; i++) {
   for (const r of M.pedras) {
     const d = K.distSeg(r, pts[i], pts[i + 1]) - r.r;
@@ -26,7 +32,8 @@ for (let i = 0; i < pts.length - 1; i++) {
 let compr = 0;
 for (let i = 0; i < pts.length - 1; i++) compr += K.dist(pts[i], pts[i + 1]);
 console.log(`${ok ? '✓' : '✗'} mapa: ${M.boias.length} boias, volta em linha reta de ${Math.round(compr)} px ` +
-  `(~${(compr / K.FIS.velocidade).toFixed(0)} s sem curvas nem rajadas)\n`);
+  `(~${(compr / K.FIS.velocidade).toFixed(0)} s sem curvas nem rajadas), pista de ${2 * M.pista} px ` +
+  `entre paredões (${M.paredes.length} pedras)\n`);
 
 // ---- robô: mira a próxima boia (ou a pipa), desvia das pedras, usa a arrancada e corta quando dá
 function robo(c, i, rng) {
@@ -58,7 +65,8 @@ function robo(c, i, rng) {
 
 const rng = Math.random;
 const dt = 1 / 30;
-let vit = [0, 0], tempos = [], voltas1 = [], dif = [], cont = { cortou: 0, aguaViva: 0, rajada: 0, bateu: 0 }, travou = 0;
+let vit = [0, 0], tempos = [], voltas1 = [], dif = [], travou = 0;
+const cont = { cortou: 0, aguaViva: 0, aguaVivaVem: 0, rajada: 0, bateu: 0, parede: 0 };
 for (let n = 0; n < N; n++) {
   const c = K.novaCorrida({ voltas: VOLTAS });
   const volta1 = [null, null];
@@ -66,6 +74,7 @@ for (let n = 0; n < N; n++) {
     const ev = K.passo(c, dt, [robo(c, 0, rng), robo(c, 1, rng)]);
     for (const e of ev) {
       if (cont[e.t] != null) cont[e.t]++;
+      if (e.t === 'bateu' && e.parede) cont.parede++;
       if (e.t === 'volta' && e.volta === 1) volta1[e.k] = c.t;
     }
   }
@@ -82,6 +91,35 @@ console.log(`  primeira volta: ${fmt(med(voltas1))} (mediana)`);
 console.log(`  corrida inteira: ${fmt(med(tempos))} (mediana, até a segunda chegar)`);
 console.log(`  diferença entre as duas na chegada: ${med(dif).toFixed(1)} s (mediana)`);
 console.log(`  vitórias: lado de cima ${(vit[0] / (N - travou) * 100).toFixed(0)}% x lado de baixo ${(vit[1] / (N - travou) * 100).toFixed(0)}%`);
-console.log(`  por corrida: ${(cont.cortou / N).toFixed(1)} cortes, ${(cont.aguaViva / N).toFixed(1)} águas-vivas, ` +
-  `${(cont.rajada / N).toFixed(1)} rajadas, ${(cont.bateu / N).toFixed(1)} batidas`);
+console.log(`  por corrida: ${(cont.cortou / N).toFixed(1)} cortes, ${(cont.aguaViva / N).toFixed(1)} águas-vivas ` +
+  `(${(cont.aguaVivaVem / N).toFixed(1)} vezes uma veio atrás), ${(cont.rajada / N).toFixed(1)} rajadas, ` +
+  `${(cont.bateu / N).toFixed(1)} batidas (${(cont.parede / N).toFixed(1)} no paredão)`);
 if (travou) console.log(`✗ ${travou} corrida(s) não terminaram em 15 min`);
+
+// ---- comandos ao acaso: ninguém sai da pista, ninguém fica preso, a pipa sempre cai na pista
+let fora = 0, pipaFora = 0, preso = 0;
+const NF = Math.max(20, Math.round(N / 5));
+for (let n = 0; n < NF; n++) {
+  const c = K.novaCorrida({ voltas: 1 });
+  let cmd = [{}, {}];
+  const parada = [0, 0];
+  for (let q = 0; q < 30 * 120; q++) {
+    if (q % 20 === 0) {
+      cmd = [0, 1].map((i) => (rng() < 0.5 ? robo(c, i, rng) : {
+        esq: rng() < 0.4, dir: rng() < 0.4, freio: rng() < 0.15, a: rng() < 0.3, b: rng() < 0.5,
+      }));
+    }
+    // amarra logo, para testar muitas pipas voando; quadros de duração variada
+    K.passo(c, rng() < 0.5 ? 1 / 30 : 1 / 20, cmd.map((x, i) => (c.kites[i].estado === 'amarrando' ? { a: true } : x)));
+    for (const [i, k] of c.kites.entries()) {
+      if (K.pertoDaPista(k).d > M.pista + 1) fora++;
+      if (k.pipa && k.pipa.t >= K.FIS.corte.dura && !K.naAgua(K.pipaNaAgua(k), 40)) pipaFora++;
+      parada[i] = k.estado === 'velejando' && k.chegou == null && k.vel < 30 && !cmd[i].freio ? parada[i] + 1 : 0;
+      if (parada[i] === 30 * 8) preso++;
+    }
+    for (const j of c.aguasVivas) if (!K.naPista(j, 40)) fora++;
+  }
+}
+console.log(`\n${NF} corridas com comandos ao acaso: ` + (fora || pipaFora || preso
+  ? `✗ ${fora} quadros fora da pista, ${pipaFora} quadros de pipa fora, ${preso} vezes presa`
+  : '✓ ninguém saiu da pista nem ficou preso, toda pipa caiu na pista'));

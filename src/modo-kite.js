@@ -24,6 +24,7 @@
     const look = G.groomLook(scene, op.idx);
     return { tex: look.walkTex, frame: look.base };
   }
+  const MAPA_W = 150, MAPA_H = 94; // tamanho do mapinha no painel
   const mesmo = (a, b) => a.tipo === 'marido' && b.tipo === 'marido' && a.idx === b.idx;
 
   function estrelas(scene) {
@@ -151,6 +152,29 @@
       g.fillStyle(0xf0d898, 1).fillRect(0, 0, M.praia, M.h);
       g.fillStyle(0xd8bc78, 1).fillRect(M.praia - 30, 0, 30, M.h);
       g.fillStyle(0xffffff, 0.5).fillRect(M.praia, 0, 8, M.h);
+      // fora da pista: mar fundo e escuro, atrás dos paredões
+      if (!this.textures.exists('kite_fora')) {
+        const CEL = 40, cw = Math.ceil(M.w / CEL), ch = Math.ceil(M.h / CEL);
+        const cv = this.textures.createCanvas('kite_fora', cw, ch);
+        const x = cv.getContext();
+        for (let cy = 0; cy < ch; cy++) {
+          for (let cx = 0; cx < cw; cx++) {
+            const p = { x: cx * CEL + CEL / 2, y: cy * CEL + CEL / 2 };
+            if (p.x < M.praia) continue;
+            const d = K.pertoDaPista(p).d - M.pista;
+            if (d < 20) continue;
+            x.fillStyle = d < 160 ? 'rgba(20,60,100,0.45)' : 'rgba(12,40,72,0.62)';
+            x.fillRect(cx, cy, 1, 1);
+          }
+        }
+        cv.refresh();
+      }
+      this.add.image(0, 0, 'kite_fora').setOrigin(0).setScale(40);
+      // paredões de pedra em volta da pista
+      const TINTAS = [0xffffff, 0xe8e4f0, 0xd8dce8, 0xf0ece0];
+      for (const p of M.paredes) {
+        this.add.image(p.x, p.y, 'kite_pedra').setScale(p.r * 2 / 16 * 1.15).setFlipX(p.v % 2 === 1).setTint(TINTAS[p.v]);
+      }
       // pedras e ilha
       for (const r of M.pedras) {
         if (r.ilha) {
@@ -179,11 +203,10 @@
         txt(this, b.x, b.y + 56, String(i + 1), 30, '#ffffff', { pixel: true, stroke: '#202030', strokeThickness: 6 }).setOrigin(0.5);
       });
       // águas-vivas e rajadas
-      this.jelly = this.c.aguasVivas.map((j) => {
-        const s = this.add.image(j.x, j.y, 'kite_agua_viva').setScale(3.4);
-        this.tweens.add({ targets: s, scaleY: 3.0, duration: 600 + Math.random() * 300, yoyo: true, repeat: -1 });
-        return s;
-      });
+      // águas-vivas: pulsam devagar; quando vão atrás de alguém, pulsam rápido e ficam vermelhas
+      this.jelly = this.c.aguasVivas.map((j) => this.add.image(j.x, j.y, 'kite_agua_viva').setScale(3.4).setDepth(2));
+      this.jellyFase = this.c.aguasVivas.map(() => Math.random() * 6);
+      this.avisoVem = [0, 0]; // quando avisou "vem atrás" pela última vez (para não repetir toda hora)
       this.gVento = this.add.graphics();
       this.gLinhas = this.add.graphics().setDepth(8);
 
@@ -253,7 +276,16 @@
         case 'arrancada': Input.rumble(e.k, 120, 0.5); break;
         case 'corteLonge': h.aviso(e.k, 'Chegue mais perto da rival\npara cortar a linha', '#ffffff'); break;
         case 'corteRecarga': h.aviso(e.k, `Tesoura recarregando: ${Math.ceil(e.falta)} s`, '#ffffff'); break;
-        case 'bateu': Input.buzz(e.k, 'parede'); this.cams[e.k].shake(150, 0.006); h.aviso(e.k, e.ilha ? 'Encalhou na ilha!' : 'Bateu na pedra!', '#ffb04a'); break;
+        case 'aguaVivaVem':
+          if (this.c.t - this.avisoVem[e.k] < 8) break;
+          this.avisoVem[e.k] = this.c.t;
+          Input.rumble(e.k, 60, 0.2);
+          h.aviso(e.k, 'Uma água-viva vem atrás!', '#ff8ce0');
+          break;
+        case 'bateu':
+          Input.buzz(e.k, 'parede'); this.cams[e.k].shake(150, 0.006);
+          h.aviso(e.k, e.parede ? 'Bateu no paredão!' : e.ilha ? 'Encalhou na ilha!' : 'Bateu na pedra!', '#ffb04a');
+          break;
         case 'boia': sfx(this, 'sfx_magia', 0.35); Input.buzz(e.k, 'tique'); h.aviso(e.k, `Boia ${e.boia} contornada!`, '#bfe8ff'); break;
         case 'volta': sfx(this, 'sfx_magia', 0.5); Input.buzz(e.k, 'resolvido'); h.aviso(e.k, `VOLTA ${e.volta + 1} DE ${this.c.voltas}!`, '#fff27a'); break;
         case 'chegou':
@@ -267,22 +299,36 @@
 
     desenhar(time) {
       const c = this.c;
-      c.aguasVivas.forEach((j, i) => this.jelly[i].setPosition(j.x, j.y));
-      // rajadas: círculo claro com setas andando na direção do vento
+      const tt = (time || 0) / 1000;
+      c.aguasVivas.forEach((j, i) => {
+        const vem = j.caca >= 0;
+        const pulso = Math.sin(tt * (vem ? 11 : 4.5) + this.jellyFase[i]);
+        this.jelly[i].setPosition(j.x, j.y).setScale(3.4 + (vem ? 0.5 : 0), 3.2 + pulso * (vem ? 0.6 : 0.3))
+          .setTint(vem ? 0xff9aa8 : 0xffffff);
+      });
+      // rajadas: círculo claro com aro, riscos de vento e setas andando na direção do vento
       const gv = this.gVento.clear();
       const R = K.FIS.rajada.raio;
-      const tt = (time || 0) / 1000;
       for (const r of c.rajadas) {
-        gv.fillStyle(0xffffff, 0.08).fillCircle(r.x, r.y, R);
-        gv.lineStyle(4, 0xffffff, 0.45);
-        for (let k = -1; k <= 1; k++) {
+        const al = Math.min(1, Math.max(0, c.t - r.nasce)); // a rajada nova aparece aos poucos
+        if (al <= 0) continue;
+        gv.fillStyle(0xffffff, 0.1 * al).fillCircle(r.x, r.y, R);
+        gv.lineStyle(3, 0xffffff, 0.35 * al).strokeCircle(r.x, r.y, R);
+        const a = r.ang;
+        for (let k = -2; k <= 2; k++) {
           for (let m = 0; m < 3; m++) {
-            const off = ((tt * 120 + m * (2 * R / 3)) % (2 * R)) - R;
-            const px = r.x + r.dx * off - r.dy * k * 90, py = r.y + r.dy * off + r.dx * k * 90;
-            if (Math.hypot(px - r.x, py - r.y) > R - 20) continue;
-            const a = r.ang;
-            gv.lineBetween(px, py, px - Math.cos(a - 0.6) * 22, py - Math.sin(a - 0.6) * 22);
-            gv.lineBetween(px, py, px - Math.cos(a + 0.6) * 22, py - Math.sin(a + 0.6) * 22);
+            const off = ((tt * 150 + m * (2 * R / 3) + k * 37) % (2 * R)) - R;
+            const px = r.x + r.dx * off - r.dy * k * 60, py = r.y + r.dy * off + r.dx * k * 60;
+            if (Math.hypot(px - r.x, py - r.y) > R - 30) continue;
+            if (k % 2 === 0) {
+              // seta
+              gv.lineStyle(6, 0xffffff, 0.75 * al);
+              gv.lineBetween(px, py, px - Math.cos(a - 0.6) * 28, py - Math.sin(a - 0.6) * 28);
+              gv.lineBetween(px, py, px - Math.cos(a + 0.6) * 28, py - Math.sin(a + 0.6) * 28);
+            } else {
+              // risco de vento
+              gv.lineStyle(3, 0xd8f0ff, 0.55 * al).lineBetween(px, py, px - r.dx * 50, py - r.dy * 50);
+            }
           }
         }
       }
@@ -336,11 +382,36 @@
         const aviso = txt(this, ox + HALF / 2, H * 0.3, '', 30, '#ffffff', { align: 'center', stroke: '#000', strokeThickness: 6 }).setOrigin(0.5).setAlpha(0);
         const amarra = this.add.graphics();
         const conta = txt(this, ox + HALF / 2, H / 2 - 40, '', 34, '#ffffff', { pixel: true, stroke: '#202030', strokeThickness: 8 }).setOrigin(0.5);
+        // mapinha: o fundo (mar, praia, pista, paredões, ilha e pedras) é desenhado uma vez só
+        this.add.image(ox + HALF - MAPA_W - 10, H - MAPA_H - 10, this.texturaMapinha()).setOrigin(0).setAlpha(0.92);
         const mapa = this.add.graphics();
         return { ox, volta, boia, pos, rec, lA, lB, aviso, amarra, conta, mapa, tAviso: null };
       });
       this.relogio = txt(this, W / 2, 8, '', 26, '#ffffff', { backgroundColor: '#0a1a2a', padding: { x: 8, y: 2 } }).setOrigin(0.5, 0);
       this.contagem();
+    }
+    texturaMapinha() {
+      const M = K.MAPA;
+      if (this.textures.exists('kite_mapinha')) return 'kite_mapinha';
+      const cv = this.textures.createCanvas('kite_mapinha', MAPA_W, MAPA_H);
+      const x = cv.getContext();
+      const sx = M.w / MAPA_W, sy = M.h / MAPA_H;
+      for (let py = 0; py < MAPA_H; py++) {
+        for (let px = 0; px < MAPA_W; px++) {
+          const p = { x: (px + 0.5) * sx, y: (py + 0.5) * sy };
+          const d = K.pertoDaPista(p).d - M.pista;
+          let cor;
+          if (p.x < M.praia) cor = '#f0d898';
+          else if (M.pedras.some((r) => K.dist(p, r) < r.r + 20)) cor = M.pedras.find((r) => K.dist(p, r) < r.r + 20).ilha ? '#f0d898' : '#8a8a98';
+          else if (d < 0) cor = '#3a90cf';
+          else if (d < 110) cor = '#9a96a8';
+          else cor = '#16466e';
+          x.fillStyle = cor; x.fillRect(px, py, 1, 1);
+        }
+      }
+      x.strokeStyle = 'rgba(255,255,255,0.6)'; x.lineWidth = 2; x.strokeRect(1, 1, MAPA_W - 2, MAPA_H - 2);
+      cv.refresh();
+      return 'kite_mapinha';
     }
     async contagem() {
       for (const s of ['3', '2', '1', 'JÁ!']) {
@@ -389,10 +460,7 @@
         bar(H - 30, 1 - k.recCorte / K.FIS.corte.recarga, k.recCorte <= 0);
         // mapinha
         const m = p.mapa.clear();
-        const mw = 150, mh = 94, mx = p.ox + HALF - mw - 10, my = H - mh - 10, sx = mw / K.MAPA.w, sy = mh / K.MAPA.h;
-        m.fillStyle(0x1e5f90, 0.85).fillRect(mx, my, mw, mh).lineStyle(2, 0xffffff, 0.6).strokeRect(mx, my, mw, mh);
-        m.fillStyle(0xf0d898, 1).fillRect(mx, my, K.MAPA.praia * sx, mh);
-        for (const r of K.MAPA.pedras) m.fillStyle(r.ilha ? 0xf0d898 : 0x8a8a98, 1).fillCircle(mx + r.x * sx, my + r.y * sy, Math.max(1.5, r.r * sx));
+        const mw = MAPA_W, mh = MAPA_H, mx = p.ox + HALF - mw - 10, my = H - mh - 10, sx = mw / K.MAPA.w, sy = mh / K.MAPA.h;
         K.MAPA.boias.forEach((b, i) => m.fillStyle(i === k.ponto ? corInt(t) : 0xff8a30, 1).fillCircle(mx + b.x * sx, my + b.y * sy, i === k.ponto ? 4 : 2.5));
         m.fillStyle(0xffffff, 1).fillRect(mx + K.MAPA.largada.x * sx - 1, my + (K.MAPA.largada.y - K.MAPA.largada.r) * sy, 2, 2 * K.MAPA.largada.r * sy);
         for (const u of [1 - t, t]) m.fillStyle(corInt(u), 1).fillCircle(mx + c.kites[u].x * sx, my + c.kites[u].y * sy, 4).lineStyle(1, 0x000000, 1).strokeCircle(mx + c.kites[u].x * sx, my + c.kites[u].y * sy, 4);

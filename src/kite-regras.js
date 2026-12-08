@@ -1,4 +1,4 @@
-// Regras da Corrida de Kite: mapa, física, águas-vivas, rajadas e linha cortada. Sem nada de tela:
+// Regras da Corrida de Kite: mapa, paredões, física, águas-vivas, rajadas e linha cortada. Sem nada de tela:
 // o mesmo arquivo roda no jogo (src/modo-kite.js desenha o que acontece aqui) e no simulador
 // (node tools/kite.js).
 //
@@ -18,12 +18,16 @@
       { x: 3000, y: 3300 },
     ],
     raioBoia: 170, // passar a até essa distância conta como contornar a boia
+    // a pista é um corredor em volta do caminho das boias (largada → 1 → 2 → 3 → 4 → chegada),
+    // fechado por paredões de pedra, como as rotas do Pokémon: ninguém se perde no mar aberto.
+    // Ela vai até essa distância do caminho (o corredor tem o dobro de largura).
+    pista: 480,
     pedras: [
       { x: 4100, y: 2040, r: 420, ilha: true },
       { x: 3800, y: 760, r: 80 },
       { x: 1900, y: 2840, r: 90 },
       { x: 4500, y: 3280, r: 90 },
-      { x: 5050, y: 2350, r: 70 },
+      { x: 5410, y: 2300, r: 70 },
     ],
     // as duas partidas ficam à mesma distância da primeira boia
     partida: [{ x: 637, y: 1898 }, { x: 763, y: 2102 }],
@@ -38,9 +42,12 @@
     nado: 85,
     amarrar: 6, // toques de A para amarrar a pipa
     corte: { alcance: 170, recarga: 15, voo: 700, dura: 1.2 },
-    aguaViva: { raio: 34, mult: 0.5, dura: 2.5, imune: 3 },
+    // as águas-vivas vão devagar atrás de quem passa perto (bem mais devagar que a prancha: dá para
+    // fugir) e, sem ninguém por perto, voltam para casa. Depois de queimar alguém, descansam.
+    aguaViva: { raio: 34, mult: 0.5, dura: 2.5, imune: 3, caca: { raio: 380, vel: 55, volta: 25, coleira: 700 } },
     rajada: { raio: 280, forca: 0.55, deriva: 45 },
-    batida: 0.3, // velocidade que sobra ao bater numa pedra
+    batida: 0.3, // velocidade que sobra ao bater de frente numa pedra ou no paredão
+    raspar: 2.5, // de lado, o paredão só freia um pouco (por segundo), para ninguém ficar preso nele
   };
 
   // sorteio com semente (as duas metades da tela veem o mesmo mar)
@@ -50,6 +57,7 @@
   }
 
   const pontosDaVolta = () => MAPA.boias.concat([MAPA.largada]);
+  const trilho = () => [MAPA.largada].concat(pontosDaVolta()); // o caminho fechado no meio da pista
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
   // distância de p até o segmento a-b
@@ -59,38 +67,101 @@
     return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
   }
 
+  let TRILHO = null; // o mapa é fixo: guarda o caminho na primeira consulta
+  // ponto do caminho das boias mais perto de p, e a distância até ele
+  function pertoDaPista(p) {
+    const L = TRILHO || (TRILHO = trilho());
+    let best = { d: Infinity, x: 0, y: 0 };
+    for (let i = 0; i < L.length - 1; i++) {
+      const a = L[i], b = L[i + 1], dx = b.x - a.x, dy = b.y - a.y;
+      const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+      const x = a.x + t * dx, y = a.y + t * dy, d = Math.hypot(p.x - x, p.y - y);
+      if (d < best.d) best = { d, x, y };
+    }
+    return best;
+  }
+  const naPista = (p, folga) => pertoDaPista(p).d < MAPA.pista - (folga || 0);
+  // traz p para dentro da pista (até a folga do paredão), na direção do caminho
+  function paraDentro(p, folga) {
+    const q = pertoDaPista(p), lim = MAPA.pista - folga;
+    if (q.d <= lim) return { x: p.x, y: p.y };
+    return { x: q.x + (p.x - q.x) / q.d * lim, y: q.y + (p.y - q.y) / q.d * lim };
+  }
+
   function dentroDePedra(p, folga) {
     return MAPA.pedras.some((r) => dist(p, r) < r.r + (folga || 0));
   }
   function naAgua(p, folga) {
     folga = folga || 0;
-    return p.x > MAPA.praia + folga && p.x < MAPA.w - folga && p.y > folga && p.y < MAPA.h - folga && !dentroDePedra(p, folga);
+    return p.x > MAPA.praia + folga && p.x < MAPA.w - folga && p.y > folga && p.y < MAPA.h - folga &&
+      naPista(p, folga) && !dentroDePedra(p, folga);
   }
 
-  // águas-vivas perto do caminho (senão ninguém encontra) e longe das boias
-  function sortearAguasVivas(rng, n) {
-    const pts = [MAPA.largada].concat(pontosDaVolta());
+  // pedras dos paredões, só para desenhar (a batida é calculada pela distância ao caminho, o que não
+  // deixa ninguém atravessar). Duas fileiras em volta do corredor; sempre as mesmas.
+  function gerarParedes() {
+    const rng = rngDe(20261208);
+    const L = trilho(), cand = [];
+    const pedra = (x, y, off, r) => cand.push({ x, y, r, off });
+    for (let fila = 0; fila < 2; fila++) {
+      for (let i = 0; i < L.length - 1; i++) {
+        const a = L[i], b = L[i + 1], len = dist(a, b), ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
+        for (let s = 0; s <= len; s += 58) {
+          for (const lado of [-1, 1]) {
+            const r = 44 + rng() * 26, off = MAPA.pista + r * 0.6 + fila * 80;
+            pedra(a.x + ux * s - uy * lado * off, a.y + uy * s + ux * lado * off, off, r);
+          }
+        }
+      }
+      // a curva por fora de cada boia
+      for (const v of L.slice(1)) {
+        for (let a = 0; a < Math.PI * 2; a += 0.1) {
+          const r = 44 + rng() * 26, off = MAPA.pista + r * 0.6 + fila * 80;
+          pedra(v.x + Math.cos(a) * off, v.y + Math.sin(a) * off, off, r);
+        }
+      }
+    }
     const out = [];
-    let tent = 0;
-    while (out.length < n && tent++ < 5000) {
-      const p = { x: MAPA.praia + 200 + rng() * (MAPA.w - MAPA.praia - 400), y: 200 + rng() * (MAPA.h - 400) };
-      if (!naAgua(p, 80)) continue;
-      if (pts.some((q) => dist(p, q) < 380)) continue;
-      let perto = Infinity;
-      for (let i = 0; i < pts.length - 1; i++) perto = Math.min(perto, distSeg(p, pts[i], pts[i + 1]));
-      if (perto > 450) continue;
-      if (out.some((q) => dist(p, q) < 220)) continue;
-      out.push({ x: p.x, y: p.y, cx: p.x, cy: p.y, fase: rng() * Math.PI * 2 });
+    for (const p of cand) {
+      if (pertoDaPista(p).d < p.off - 3) continue; // invadiria o corredor
+      if (p.x < MAPA.praia - 20 || p.x > MAPA.w + 40 || p.y < -40 || p.y > MAPA.h + 40) continue;
+      if (out.some((q) => dist(p, q) < (p.r + q.r) * 0.62)) continue;
+      out.push({ x: Math.round(p.x), y: Math.round(p.y), r: Math.round(p.r), v: Math.floor(rng() * 4) });
     }
     return out;
   }
 
+  // um ponto qualquer da pista, a até `perto` do caminho
+  function pontoNaPista(rng, perto, folga) {
+    for (let tent = 0; tent < 500; tent++) {
+      const p = { x: MAPA.praia + rng() * (MAPA.w - MAPA.praia), y: rng() * MAPA.h };
+      if (naAgua(p, folga) && pertoDaPista(p).d < perto) return p;
+    }
+    return { x: MAPA.largada.x, y: MAPA.largada.y };
+  }
+
+  // águas-vivas perto do caminho (senão ninguém encontra) e longe das boias e da largada
+  function sortearAguasVivas(rng, n) {
+    const pts = trilho();
+    const out = [];
+    let tent = 0;
+    while (out.length < n && tent++ < 5000) {
+      const p = pontoNaPista(rng, 300, 90);
+      if (pts.some((q) => dist(p, q) < 380)) continue;
+      if (out.some((q) => dist(p, q) < 260)) continue;
+      out.push({ x: p.x, y: p.y, cx: p.x, cy: p.y, bx: p.x, by: p.y, fase: rng() * Math.PI * 2, caca: -1, descanso: 0 });
+    }
+    return out;
+  }
+
+  // rajadas nascem em qualquer ponto da pista, cada uma soprando para um lado
+  function novaRajada(rng, t) {
+    const p = pontoNaPista(rng, MAPA.pista, 0), ang = rng() * Math.PI * 2;
+    return { x: p.x, y: p.y, dx: Math.cos(ang), dy: Math.sin(ang), ang, nasce: t };
+  }
   function sortearRajadas(rng, n) {
     const out = [];
-    for (let i = 0; i < n; i++) {
-      const ang = rng() * Math.PI * 2;
-      out.push({ x: MAPA.praia + rng() * (MAPA.w - MAPA.praia), y: rng() * MAPA.h, dx: Math.cos(ang), dy: Math.sin(ang), ang });
-    }
+    for (let i = 0; i < n; i++) out.push(novaRajada(rng, -10));
     return out;
   }
 
@@ -99,9 +170,9 @@
     const rng = rngDe(seed);
     const alvo0 = MAPA.boias[0];
     return {
-      seed, voltas: opts.voltas || 3, t: 0, vencedor: null,
-      aguasVivas: sortearAguasVivas(rng, opts.aguasVivas == null ? 18 : opts.aguasVivas),
-      rajadas: sortearRajadas(rng, opts.rajadas == null ? 9 : opts.rajadas),
+      seed, rng, voltas: opts.voltas || 3, t: 0, vencedor: null,
+      aguasVivas: sortearAguasVivas(rng, opts.aguasVivas == null ? 20 : opts.aguasVivas),
+      rajadas: sortearRajadas(rng, opts.rajadas == null ? 8 : opts.rajadas),
       kites: [0, 1].map((k) => {
         const p = MAPA.partida[k];
         return {
@@ -112,6 +183,7 @@
           volta: 0, ponto: 0, // próxima boia (índice em pontosDaVolta)
           arrancada: 0, recArrancada: 0, recCorte: 0,
           lento: 0, imune: 0, rajada: 0, // rajada: -1..1 (contra..a favor) no quadro atual
+          raspando: false, // encostada no paredão
           chegou: null,
         };
       }),
@@ -136,15 +208,11 @@
   function passo(c, dt, cmds) {
     const ev = [];
     c.t += dt;
-    // águas-vivas balançam devagar; rajadas andam e dão a volta no mapa
-    for (const j of c.aguasVivas) {
-      j.x = j.cx + Math.cos(c.t * 0.5 + j.fase) * 40;
-      j.y = j.cy + Math.sin(c.t * 0.7 + j.fase) * 30;
-    }
-    for (const r of c.rajadas) {
+    moverAguasVivas(c, dt, ev);
+    // rajadas andam; a que sai da pista some e nasce em outro ponto dela
+    for (const [n, r] of c.rajadas.entries()) {
       r.x += r.dx * FIS.rajada.deriva * dt; r.y += r.dy * FIS.rajada.deriva * dt;
-      if (r.x < MAPA.praia - FIS.rajada.raio) r.x = MAPA.w + FIS.rajada.raio; else if (r.x > MAPA.w + FIS.rajada.raio) r.x = MAPA.praia - FIS.rajada.raio;
-      if (r.y < -FIS.rajada.raio) r.y = MAPA.h + FIS.rajada.raio; else if (r.y > MAPA.h + FIS.rajada.raio) r.y = -FIS.rajada.raio;
+      if (pertoDaPista(r).d > MAPA.pista + 80) c.rajadas[n] = novaRajada(c.rng, c.t);
     }
     c.kites.forEach((k, i) => moverUm(c, k, i, dt, cmds[i] || {}, ev));
     // a pipa cortada voa com o vento e cai na água
@@ -155,6 +223,39 @@
       }
     }
     return ev;
+  }
+
+  // águas-vivas balançam em volta de uma base; a base vai devagar atrás da velejadora mais perto
+  // (sem sair de uma coleira em volta de casa) e, sem ninguém por perto, volta para casa
+  function moverAguasVivas(c, dt, ev) {
+    const C = FIS.aguaViva.caca;
+    for (const j of c.aguasVivas) {
+      j.descanso = Math.max(0, j.descanso - dt);
+      let alvo = -1, perto = C.raio;
+      if (j.descanso <= 0) {
+        c.kites.forEach((k, i) => {
+          if (k.chegou != null || k.estado === 'amarrando' || k.imune > 0) return;
+          // quem já está sendo seguida precisa se afastar mais para a água-viva desistir
+          const d = Math.hypot(k.x - j.bx, k.y - j.by) - (i === j.caca ? C.raio * 0.4 : 0);
+          if (d < perto && Math.hypot(k.x - j.cx, k.y - j.cy) < C.coleira) { perto = d; alvo = i; }
+        });
+      }
+      const para = alvo >= 0 ? c.kites[alvo] : { x: j.cx, y: j.cy };
+      const v = alvo >= 0 ? C.vel : C.volta;
+      const dx = para.x - j.bx, dy = para.y - j.by, d = Math.hypot(dx, dy);
+      if (d > 1) { const m = Math.min(d, v * dt); j.bx += dx / d * m; j.by += dy / d * m; }
+      // não sai da pista nem entra nas pedras
+      const q = paraDentro({ x: j.bx, y: j.by }, 90);
+      j.bx = q.x; j.by = q.y;
+      for (const r of MAPA.pedras) {
+        const e = Math.hypot(j.bx - r.x, j.by - r.y), min = r.r + 60;
+        if (e < min) { j.bx = r.x + (j.bx - r.x) / (e || 1) * min; j.by = r.y + (j.by - r.y) / (e || 1) * min; }
+      }
+      if (alvo >= 0 && j.caca !== alvo) ev.push({ t: 'aguaVivaVem', k: alvo });
+      j.caca = alvo;
+      j.x = j.bx + Math.cos(c.t * 0.5 + j.fase) * 40;
+      j.y = j.by + Math.sin(c.t * 0.7 + j.fase) * 30;
+    }
   }
 
   function moverUm(c, k, i, dt, cmd, ev) {
@@ -223,6 +324,7 @@
       for (const j of c.aguasVivas) {
         if (Math.hypot(k.x - j.x, k.y - j.y) < FIS.aguaViva.raio + 14) {
           k.lento = FIS.aguaViva.dura; k.imune = FIS.aguaViva.imune;
+          j.descanso = FIS.aguaViva.dura; j.caca = -1;
           ev.push({ t: 'aguaViva', k: i });
           break;
         }
@@ -254,6 +356,18 @@
     const nx = k.x + Math.cos(k.ang) * k.vel * dt, ny = k.y + Math.sin(k.ang) * k.vel * dt;
     k.x = Math.max(MAPA.praia + 20, Math.min(MAPA.w - 20, nx));
     k.y = Math.max(20, Math.min(MAPA.h - 20, ny));
+    // paredão: volta para dentro da pista. De frente, freia quase tudo; de lado, desliza
+    const q = pertoDaPista(k), lim = MAPA.pista - 18;
+    if (q.d > lim) {
+      const ux = (k.x - q.x) / q.d, uy = (k.y - q.y) / q.d;
+      k.x = q.x + ux * lim; k.y = q.y + uy * lim;
+      const frente = Math.max(0, Math.cos(k.ang) * ux + Math.sin(k.ang) * uy);
+      if (!k.raspando) {
+        if (frente > 0.5 && k.vel > 60 && ev) ev.push({ t: 'bateu', k: i, parede: true });
+        k.vel *= 1 - (1 - FIS.batida) * frente;
+      } else k.vel *= Math.max(0, 1 - FIS.raspar * frente * dt);
+      k.raspando = true;
+    } else k.raspando = false;
     for (const r of MAPA.pedras) {
       const d = Math.hypot(k.x - r.x, k.y - r.y), min = r.r + 18;
       if (d < min) {
@@ -268,12 +382,12 @@
   function cortar(c, k, i, outro, ev) {
     k.recCorte = FIS.corte.recarga;
     const de = posPipa(outro, c.t);
-    // a pipa voa com o vento; se cair fora da água, chega mais perto até achar água
+    // a pipa voa com o vento; se cair fora da pista (ou numa pedra), chega mais perto até achar
+    // água; se nem assim, cai na beira de dentro do paredão; se nem assim, junto de quem a perdeu
+    const voo = (d) => ({ x: de.x + Math.cos(MAPA.vento) * d, y: de.y + Math.sin(MAPA.vento) * d });
     let d = FIS.corte.voo, p;
-    do {
-      p = { x: de.x + Math.cos(MAPA.vento) * d, y: de.y + Math.sin(MAPA.vento) * d };
-      d -= 40;
-    } while (!naAgua(p, 60) && d > 0);
+    do { p = voo(d); d -= 40; } while (!naAgua(p, 80) && d > 0);
+    if (!naAgua(p, 80)) p = paraDentro(voo(FIS.corte.voo), 100);
     if (!naAgua(p, 60)) p = { x: outro.x, y: outro.y };
     outro.pipa = { de, x: p.x, y: p.y, t: 0 };
     outro.estado = 'nadando';
@@ -300,7 +414,9 @@
     return (i === 0 ? pa >= pb : pb > pa) ? 0 : 1;
   }
 
-  const api = { MAPA, FIS, novaCorrida, passo, posPipa, pipaNaAgua, posicao, progresso, pontosDaVolta, naAgua, distSeg, dist };
+  MAPA.paredes = gerarParedes();
+
+  const api = { MAPA, FIS, novaCorrida, passo, posPipa, pipaNaAgua, posicao, progresso, pontosDaVolta, trilho, naAgua, naPista, pertoDaPista, distSeg, dist };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KiteRegras = api;
 })(typeof window !== 'undefined' ? window : globalThis);

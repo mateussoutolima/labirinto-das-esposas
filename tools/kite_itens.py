@@ -34,7 +34,17 @@ def palmeira(d):
     d.point([(7, 7), (9, 7)], fill=(110, 70, 40, 255))
 
 
+def pedra(d):  # pedra dos paredões da pista, como as do Pokémon (o contorno escuro vem do make_assets)
+    d.ellipse([1, 3, 14, 14], fill=(96, 92, 106, 255))
+    d.ellipse([1, 2, 14, 11], fill=(146, 142, 156, 255))
+    d.ellipse([3, 3, 9, 7], fill=(186, 182, 196, 255))
+    d.point([(4, 4), (5, 4), (4, 5)], fill=(236, 234, 242, 255))
+    d.line([(9, 8), (11, 10), (11, 12)], fill=(78, 74, 88, 255))
+    d.line([(4, 10), (6, 11)], fill=(78, 74, 88, 255))
+    d.line([(3, 14), (12, 14)], fill=(220, 240, 255, 200))  # espuma na base
+
+
 if __name__ == "__main__":
-    for nome, f in [("agua_viva", agua_viva), ("boia", boia), ("pipa", pipa), ("palmeira", palmeira)]:
+    for nome, f in [("agua_viva", agua_viva), ("boia", boia), ("pipa", pipa), ("palmeira", palmeira), ("pedra", pedra)]:
         M.icon("kite_" + nome, f)
     print("ok")

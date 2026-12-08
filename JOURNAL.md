@@ -38,6 +38,10 @@ Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é p
   atacante cai; clique com a luta pausada não escolhe golpe; até 8 maridos cabem na escolha do Duelo;
   "testar controles" pelo título volta ao título; no Mercado, as marcas de um time não aparecem na
   câmera do outro.
+- Corrida de Kite: pista fechada por paredões de pedra (corredor de 960 px em volta das boias, mar
+  escuro fora dele, também no mapinha); mais águas-vivas e rajadas, todas dentro da pista; as
+  águas-vivas vão devagar atrás de quem passa perto. Simulador: ~2 min 37 s com 3 voltas, 53% x 47%,
+  ~28 águas-vivas e ~24 rajadas por corrida (antes ~10 e ~10).
 
 ### Decisões
 - "Caça ao Marido" continua sendo o nome do jogo; o labirinto vira o modo "Labirinto".

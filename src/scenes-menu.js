@@ -133,7 +133,7 @@
       this.load.spritesheet('tiles', A('tiles.png'), { frameWidth: 16, frameHeight: 16 });
       this.load.image('tileset', A('tiles.png'));
       for (const n of ['bussola', 'seta', 'exclamacao', 'alianca', 'tocha', 'picareta', 'coracao', 'noiva_costas_0', 'noiva_costas_1', 'noivo_0', 'noivo_1', 'noivo_2', 'noivo_3',
-        'kite_agua_viva', 'kite_boia', 'kite_pipa', 'kite_palmeira']) this.load.image(n, A(n + '.png'));
+        'kite_agua_viva', 'kite_boia', 'kite_pipa', 'kite_palmeira', 'kite_pedra']) this.load.image(n, A(n + '.png'));
       for (const n of ['musica_titulo', 'musica_labirinto', 'musica_batalha', 'jingle_encontro', 'musica_festa', 'sfx_golpe', 'sfx_passo', 'sfx_magia', 'sfx_fuga']) this.load.audio(n, A(n + '.mp3'));
       CONFIG.noivos.forEach((n, i) => { if (n.foto) this.load.image('foto_' + i, window.PHOTO ? window.PHOTO(n.foto) : n.foto); });
       this.load.on('loaderror', (f) => console.warn('Não carregou:', f.key, f.url && String(f.url).slice(0, 80)));
