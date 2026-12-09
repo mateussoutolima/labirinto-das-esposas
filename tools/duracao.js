@@ -1,8 +1,9 @@
 // Estima quanto dura uma partida (do "JÁ!" até o primeiro time chegar ao altar), usando o
 // config.js e o gerador de labirinto de verdade. Simula muitas partidas com dois times.
 //
-// Rodar:  node tools/duracao.js            (tamanho do config.js)
+// Rodar:  node tools/duracao.js            (tamanho do config.js, ou o automático pela escalação)
 //         node tools/duracao.js 9 11 13    (compara tamanhos de labirinto)
+//         node tools/duracao.js --times=1,1,2,1,2,2,1   (outra escalação: o time de cada marido)
 //
 // Os tempos de pessoas (ler em voz alta, discutir uma pergunta, andar no escuro) são palpites,
 // definidos em HUMANO logo abaixo. Depois de uma partida de teste, ajuste esses números para a
@@ -88,8 +89,9 @@ function time(mz) {
   const obsAt = (x, y) => obstacles.find((o) => o.x === x && o.y === y);
   const A = R.ajudas || {};
   const applied = new Set();
+  const fator = Maze.fatorAjudas(mz.grooms.length); // como em UI.checkHelp
   const ajudas = () => {
-    const m = st.t / 60;
+    const m = st.t / 60 / fator;
     if (A.bussola != null && m >= A.bussola && !applied.has('b')) { applied.add('b'); st.compass = true; }
     if (A.visao != null && m >= A.visao && !applied.has('v')) { applied.add('v'); st.torches = R.visao.length - 1; }
     if (A.maridos != null && m >= A.maridos && !applied.has('m')) { // os maridos que faltam vêm até a esposa
@@ -195,9 +197,15 @@ function time(mz) {
   return st.t;
 }
 
-const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
-const sizes = process.argv.slice(2).map(Number).filter(Boolean);
-for (const cells of sizes.length ? sizes : [R.tamanhoLabirinto]) {
+const fmt = (s) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const args = process.argv.slice(2);
+const sizes = args.map(Number).filter(Boolean);
+// --times=1,1,2,1,2,2,0: o time de cada marido, na ordem do index.html (1, 2, 12 = os dois, 0 = fora),
+// como na tela de escalação. Sem isso, vale o "time:" de cada arquivo.
+const tArg = args.find((a) => a.startsWith('--times='));
+if (tArg) tArg.slice(8).split(',').forEach((v, k) => { if (CONFIG.noivos[k]) CONFIG.noivos[k].time = v === '12' ? null : Number(v); });
+const auto = R.tamanhoLabirinto || Maze.tamanhoPara(CONFIG.noivos, [0, 1]);
+for (const cells of sizes.length ? sizes : [auto]) {
   const res = [], teams = [[], []];
   for (let i = 0; i < PARTIDAS; i++) {
     const s = 1 + Math.floor(rand() * 1e9);
@@ -214,4 +222,4 @@ for (const cells of sizes.length ? sizes : [R.tamanhoLabirinto]) {
   const c = ks.reduce((a, i) => a + aventura(i), 0);
   console.log(`time ${t + 1}: ${ks.map((i) => CONFIG.noivos[i].nome).join(', ')} (aventuras ~${fmt(c)})`);
 });
-console.log('ajudas:', JSON.stringify(R.ajudas || {}), '(minutos)');
+console.log('ajudas:', JSON.stringify(R.ajudas || {}), '(minutos, para 3 maridos; proporcional com mais) | tamanho automático:', auto);

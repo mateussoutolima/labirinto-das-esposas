@@ -169,8 +169,8 @@ não decidir a partida, toda mania devolve parte do atraso: depois dela, o marid
 por um tempo (`ANIMO`) ou ganha uma pista do próximo produto.
 
 **Simulador** (`node tools/mercado.js [partidas]`): uma pessoa que procura cada produto (3 a 15 s)
-e anda pelo caminho mais curto. Com 6 itens, ~1 min 20 s; as manias atrasam de 1 a 6 s e vencem
-entre 35% e 46% contra quem não tem mania.
+e anda pelo caminho mais curto. Com 6 itens, ~1 min 20 s; as manias atrasam de 2 a 5 s e, com o
+ânimo de 1,6x por 14 s, vencem entre 39% e 43% contra quem não tem mania.
 
 ## Torneio
 
@@ -178,5 +178,7 @@ Na tela de modos, o cartão **Torneio** deixa escolher quantas partidas de cada 
 intercala os jogos (um de cada, depois a segunda rodada). Antes de cada partida aparece a tela de
 comandos do jogo; depois dela, o placar do torneio (cada vitória vale 1 ponto). No fim, quem venceu mais
 é a campeã; empatado, dá para jogar um desempate sorteado entre os jogos escolhidos ou terminar assim.
-Sair para os modos (B no placar ou em qualquer tela inicial) encerra o torneio. Código em
+Durante o torneio, B/Esc nas telas de instruções e de escolha e o "Voltar" das pausas levam ao placar do
+torneio (um aperto sem querer não acaba com ele); sair de verdade é pelo B do placar. Um empate no Mercado
+não conta ponto: o placar repete o jogo. O Labirinto, no torneio, não mostra créditos. Código em
 `src/torneio.js`; cada modo chama `Torneio.vitoria(id, time)` e, no torneio, só oferece "Ver o placar".

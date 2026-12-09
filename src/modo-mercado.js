@@ -91,8 +91,12 @@
     }
     update(time) {
       if (this.leaving || time < this.since) return;
-      if (Input.keyTapped('Escape')) { this.leaving = true; this.scene.start('modos'); return; }
-      if (Input.anyJustDown('start') || Input.keyTapped('Digit1') || Input.keyTapped('Digit2')) { this.comecar(); return; }
+      if (Input.keyTapped('Escape')) { this.leaving = true; this.scene.start(Torneio.volta()); return; }
+      // Start não larga sem os dois times prontos (quem aperta achando que é a pausa não atropela a escolha do outro)
+      if (Input.anyJustDown('start') || Input.keyTapped('Digit1') || Input.keyTapped('Digit2')) {
+        if (this.pronto[0] && this.pronto[1]) { this.comecar(); return; }
+        this.msg.setText('Cada time aperta A quando estiver pronto');
+      }
       let mudou = false;
       for (const t of [0, 1]) {
         const inp = Input.teams[t];
@@ -110,7 +114,7 @@
           Input.rumble(t, 150, 0.5);
         } else if (inp.justDown('b')) {
           if (this.pronto[t]) { this.pronto[t] = false; mudou = true; }
-          else if (!this.pronto[1 - t]) { this.leaving = true; this.scene.start('modos'); return; }
+          else if (!this.pronto[1 - t]) { this.leaving = true; this.scene.start(Torneio.volta()); return; }
         }
       }
       if (mudou) { this.msg.setText(''); this.atualizar(); }
@@ -230,7 +234,7 @@
       if (this.rodando) this.t += dt;
       if (this.rodando && this.memoria && this.t >= R.PONTOS.limite(this.p.lista.length)) {
         // acabou o tempo: quem não pagou passa no caixa assim mesmo, sem bônus de tempo
-        for (const j of this.jog) if (j.chegou == null) j.chegou = R.PONTOS.limite(this.p.lista.length);
+        for (const j of this.jog) if (j.chegou == null) { j.chegou = R.PONTOS.limite(this.p.lista.length); j.naoPagou = true; }
         this.encerrar();
       }
       for (const j of this.jog) this.atualizarJogador(j, dt, time);
@@ -346,9 +350,12 @@
       this.rodando = false;
       const n = this.p.lista.length;
       const res = this.jog.map((j) => R.pontuar({ certos: j.pegos.size, errados: j.errados.size, t: j.chegou }, n));
-      let v = res[0].total > res[1].total ? 0 : res[1].total > res[0].total ? 1 : (this.jog[0].chegou <= this.jog[1].chegou ? 0 : 1); // empate: quem pagou antes
+      // desempate: mais pontos; depois quem pagou antes; depois mais itens certos; senão, EMPATE (null)
+      const cmp = (a, b) => [res[a].total - res[b].total, this.jog[b].chegou - this.jog[a].chegou, res[a].certos - res[b].certos].find((d) => Math.abs(d) > 1e-9) || 0;
+      const d = cmp(0, 1);
+      const v = d > 0 ? 0 : d < 0 ? 1 : null;
       this.vencedor = v;
-      if (window.Torneio) Torneio.vitoria('mercado', v);
+      if (window.Torneio && v != null) Torneio.vitoria('mercado', v); // empate no torneio: o placar repete o jogo
       this.hud.placar(res, v);
     }
     abrirLista(j) {
@@ -590,7 +597,8 @@
         if (time > this.placarDesde && Input.anyJustDown('a')) {
           this.placarC.destroy(); this.placarC = null;
           const v = this.loja.vencedor;
-          this.abrirMenu(`${NOMET(v).toUpperCase()} VENCEU!`, (window.Torneio && Torneio.ativo ? ['Ver o placar do torneio'] : ['Revanche', 'Escolher de novo', 'Voltar aos modos']), COR(v), v, (k) => this.sair(window.Torneio && Torneio.ativo ? 'torneio' : k));
+          const titulo = v == null ? 'EMPATE!' : `${NOMET(v).toUpperCase()} VENCEU!`;
+          this.abrirMenu(titulo, (window.Torneio && Torneio.ativo ? ['Ver o placar do torneio'] : ['Revanche', 'Escolher de novo', 'Voltar aos modos']), v == null ? '#ffffff' : COR(v), v, (k) => this.sair(window.Torneio && Torneio.ativo ? 'torneio' : k));
         }
         return;
       }
@@ -650,7 +658,7 @@
       this.tweens.pauseAll();
       this.time.paused = true; // a conversa do Jureg também para
       this.sound.pauseAll();
-      this.abrirMenu('PAUSA', ['Continuar', 'Escolher de novo', 'Voltar aos modos'], '#c8f0b0', null, (k) => {
+      this.abrirMenu('PAUSA', ['Continuar', 'Escolher de novo', Torneio.rotulo()], '#c8f0b0', null, (k) => {
         this.pausado = false;
         this.tweens.resumeAll();
         this.time.paused = false;
@@ -671,7 +679,7 @@
         lin(112, `✔ Da lista: ${r.certos}`, `+${r.certos}`, '#9ee6a0');
         lin(144, `✖ Fora da lista: ${r.errados}`, r.errados ? `-${r.errados}` : '0', '#ffb04a');
         lin(176, `… Faltaram: ${r.faltaram}`, '0', '#a8b0a8');
-        lin(208, `⏱ Caixa em ${G.fmtTime(j.chegou * 1000)}`, `+${r.tempo.toFixed(1)}`, '#bfe8ff');
+        lin(208, j.naoPagou ? '⏱ Não pagou a tempo' : `⏱ Caixa em ${G.fmtTime(j.chegou * 1000)}`, `+${r.tempo.toFixed(1)}`, '#bfe8ff');
         c.add(this.add.rectangle(x, 246, 340, 2, 0xffffff, 0.5));
         lin(256, 'TOTAL', r.total.toFixed(1), t === v ? '#fff27a' : '#ffffff');
         if (t === v) c.add(txt(this, x, 300, '★ VENCEU! ★', 16, COR(t), { pixel: true, stroke: '#202030', strokeThickness: 6 }).setOrigin(0.5, 0));
@@ -711,7 +719,7 @@
       Music.key = null; Music.current = null; Music.jingle = null;
       const dados = this.loja.dados;
       this.scene.stop('mercado-loja');
-      this.scene.start(k === 'torneio' ? 'torneio-placar' : k === 0 ? 'mercado-loja' : k === 1 ? 'mercado' : 'modos', k === 0 ? dados : undefined); // start também fecha este painel
+      this.scene.start(k === 'torneio' ? 'torneio-placar' : k === 0 ? 'mercado-loja' : k === 1 ? 'mercado' : Torneio.volta(), k === 0 ? dados : undefined); // start também fecha este painel
     }
   }
 

@@ -14,6 +14,8 @@
   }
 
   const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  // passos a pé que um marido tenta manter dos outros (acima disso, a distância não pesa mais)
+  const ESPACO = 24;
 
   function bfs(tiles, w, h, sx, sy, passable) {
     const dist = new Array(w * h).fill(-1);
@@ -161,17 +163,28 @@
         }
         if (oi < 0) return; // labirinto pequeno demais: este obstáculo fica de fora
         const ob = { ...path[oi], i: oi, idx: o.idx, groomIdx: o.groomIdx };
-        // sala do marido: fora do caminho, alcançável sem passar por este obstáculo (nem pelos seguintes)
-        const blocked = new Set(obstacles.map(key).concat(key(ob)));
+        // sala do marido: fora do caminho, alcançável sem passar por este obstáculo (os seguintes ficam
+        // depois dele no caminho). Os anteriores já estarão resolvidos: bloqueá-los espremia todos os
+        // maridos no trecho antes do primeiro obstáculo.
+        const blocked = new Set([key(ob)]);
         const dist = reach(blocked);
         const prevI = obstacles.length ? obstacles[obstacles.length - 1].i : 0;
+        // distância a pé até o marido mais perto já colocado: sem isso, todos caíam no mesmo galho
+        // fundo, em salas vizinhas, e achar um era achar todos
+        const perto = new Array(w * h).fill(Infinity);
+        for (const g of grooms) {
+          const dg = bfs(tiles, w, h, g.x, g.y, isFloor).dist;
+          for (let k = 0; k < perto.length; k++) if (dg[k] >= 0 && dg[k] < perto[k]) perto[k] = dg[k];
+        }
         let best = null, bestScore = -1;
         for (let cy = 0; cy < cells; cy++) for (let cx = 0; cx < cells; cx++) {
           const x = cx * 2 + 1, y = cy * 2 + 1, c = y * w + x;
           if (onPath.has(x + ',' + y) || dist[c] < 0 || usedRooms.has(x + ',' + y) || dPath[c] < 2) continue;
           const open = DIRS.filter(([dx, dy]) => isFloor(tiles[y + dy][x + dx]));
-          // prefere: corredor que sai do caminho entre o obstáculo anterior e este; fundo; beco sem saída
-          const score = dPath[c] + (open.length === 1 ? 4 : 0) + (attach[c] >= prevI && attach[c] < oi ? 100 : 0);
+          // prefere, nesta ordem: longe dos outros maridos (ESPACO passos a pé); corredor que sai do
+          // caminho entre o obstáculo anterior e este; fundo; beco sem saída
+          const espaco = Math.min(perto[c], ESPACO);
+          const score = espaco * 1000 + dPath[c] + (open.length === 1 ? 4 : 0) + (attach[c] >= prevI && attach[c] < oi ? 100 : 0);
           if (score > bestScore) { bestScore = score; best = { x, y, i: attach[c], open: open[0] }; }
         }
         if (!best) return;
@@ -361,6 +374,27 @@
     return (noivos || []).filter((n) => n.obstaculo).map((n) => Object.assign({}, n.obstaculo, { marido: n.nome }));
   }
 
+  // TAMANHO AUTOMÁTICO, pela escalação: a planta é a mesma para os dois times, então decide o time
+  // com mais trabalho. Com 3 maridos e até 3 itens de busca, fica em TAMANHO.base salas; cada marido a
+  // mais soma TAMANHO.porMarido e cada 3 itens de busca (bichos, cartas...) somam 1, para os maridos
+  // terem onde ficar espalhados. teams: [0, 1] na TV; [null, null] no celular.
+  const TAMANHO = { base: 13, porMarido: 2, min: 9, max: 25 };
+  function tamanhoPara(groomsCfg, teams) {
+    const carga = (team) => {
+      const meus = (groomsCfg || []).filter((g) => groomInTeam(g, team));
+      const itens = meus.reduce((a, g) => a + ((g.obstaculo && g.obstaculo.buscar) || []).length, 0);
+      return TAMANHO.porMarido * (meus.length - 3) + Math.ceil(itens / 3);
+    };
+    const c = TAMANHO.base + Math.max(...teams.map(carga));
+    return Math.max(TAMANHO.min, Math.min(TAMANHO.max, c));
+  }
+
+  // as ajudas por tempo (CONFIG.regras.ajudas) valem para 3 maridos; um time com mais espera mais,
+  // meio a meio: 6 maridos = 1,5x o tempo (o dobro deixaria a partida longa demais)
+  function fatorAjudas(maridos) {
+    return Math.max(1, (maridos + 3) / 6);
+  }
+
   // os labirintos de uma partida. Nem toda planta comporta todos os maridos, obstáculos e bichos
   // (um marido que não coubesse ficaria de fora): nesse caso sorteia outra, igual para os dois times.
   // teams: [0, 1] na TV; [null, null] no celular.
@@ -380,5 +414,5 @@
     return mazes;
   }
 
-  window.Maze = { T, generate, generatePair, groomInTeam, timeDe, obstaclesOf };
+  window.Maze = { T, generate, generatePair, groomInTeam, timeDe, obstaclesOf, tamanhoPara, fatorAjudas };
 })();

@@ -71,7 +71,7 @@ function comprar(part, mania, rng) {
 }
 
 const rng = Math.random;
-const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+const fmt = (s) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 console.log(`Mercado: ${N} partidas por linha (mesma loja e mesma lista para os dois)\n`);
 console.log('itens  sem mania   Bruno (+atraso, vence)   Jureg (+atraso, vence)   Bruno x Jureg');
 for (const itens of [4, 6, 8, 10, 12]) {

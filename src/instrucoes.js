@@ -87,7 +87,7 @@
     }
     update(time) {
       if (this.leaving || time < this.since) return;
-      if (Input.anyJustDown('b') || Input.keyTapped('Escape')) { this.leaving = true; this.scene.start('modos'); return; }
+      if (Input.anyJustDown('b') || Input.keyTapped('Escape')) { this.leaving = true; this.scene.start(Torneio.volta()); return; }
       if (Input.anyJustDown('a') || Input.anyJustDown('start') || Input.keyTapped('Enter')) {
         this.leaving = true;
         this.scene.start(this.dados.cena || 'modos');

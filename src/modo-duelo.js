@@ -66,7 +66,7 @@
         txt(this, x, 120, NOME(t).toUpperCase(), 12, COR(t), { pixel: true }).setOrigin(0.5);
         return { x, objs: [] };
       });
-      this.ajuda = txt(this, W / 2, 524, 'A: escolher   •   B: desfazer   •   Y: times da festa   •   Esc: voltar aos modos', 22, '#8a80a8').setOrigin(0.5);
+      this.ajuda = txt(this, W / 2, 524, 'A: escolher   •   B: desfazer   •   Y: times da festa   •   Esc: voltar' + (Torneio.ativo ? ' ao placar' : ' aos modos'), 22, '#8a80a8').setOrigin(0.5);
       this.msg = txt(this, W / 2, 494, '', 24, '#fff27a').setOrigin(0.5);
       this.since = this.time.now + 300;
       this.atualizar();
@@ -106,7 +106,7 @@
       this.msg.setText('Times da festa!');
       this.atualizar();
     }
-    voltar() { this.leaving = true; this.scene.start('modos'); }
+    voltar() { this.leaving = true; this.scene.start(Torneio.volta()); }
     atualizar() {
       const t = this.vez();
       this.cards.forEach((c, i) => {
@@ -131,11 +131,11 @@
       }
       if (t == null) {
         this.banner.setText('Times prontos! Aperte A para lutar').setColor('#9ee6a0');
-        this.ajuda.setText('A: lutar!   •   B: desfazer   •   Esc: voltar aos modos');
+        this.ajuda.setText('A: lutar!   •   B: desfazer   •   Esc: voltar' + (Torneio.ativo ? ' ao placar' : ' aos modos'));
       } else {
         const k = this.picks[t].length + 1;
         this.banner.setText(`${NOME(t)} escolhe o ${k}º marido`).setColor(COR(t));
-        this.ajuda.setText('A: escolher   •   B: desfazer   •   Y: times da festa   •   Esc: voltar aos modos');
+        this.ajuda.setText('A: escolher   •   B: desfazer   •   Y: times da festa   •   Esc: voltar' + (Torneio.ativo ? ' ao placar' : ' aos modos'));
       }
     }
     update(time) {
@@ -688,7 +688,7 @@
       this.sound.stopAll();
       Music.key = null; Music.current = null; Music.jingle = null;
       if (k === 0) this.scene.restart({ times: this.times });
-      else this.scene.start(k === 'torneio' ? 'torneio-placar' : k === 1 ? 'duelo' : 'modos');
+      else this.scene.start(k === 'torneio' ? 'torneio-placar' : k === 1 ? 'duelo' : Torneio.volta());
     }
 
     // ---------------------------------------------------------------- pausa
@@ -696,7 +696,7 @@
       const c = this.add.container(0, 0).setDepth(100);
       c.add(this.add.rectangle(W / 2, H / 2, W, H, 0x0a0612, 0.82));
       c.add(txt(this, W / 2, 150, 'PAUSA', 34, '#ffd6e6', { pixel: true, stroke: '#702040', strokeThickness: 8 }).setOrigin(0.5));
-      const ops = ['Continuar', 'Escolher os maridos de novo', 'Voltar aos modos'];
+      const ops = ['Continuar', 'Escolher os maridos de novo', Torneio.rotulo()];
       const itens = ops.map((s, i) => { const t = txt(this, W / 2 - 170, 230 + i * 56, s, 36, '#ffffff'); c.add(t); return t; });
       const cur = txt(this, 0, 0, '▶', 30, '#ff8fb8'); c.add(cur);
       c.add(txt(this, W / 2, 430, 'A: escolher   •   B ou Start: continuar', 24, '#a8a0c8').setOrigin(0.5));
@@ -737,7 +737,8 @@
       this.seta.y = this.setaY + Math.sin(time / 130) * 5; // a seta da vez balança
       if (time < this.since) return;
       if (this.pausa) { this.lerPausa(time); return; }
-      if (Input.keyTapped('Escape') || Input.anyJustDown('start')) { this.abrirPausa(); return; }
+      // depois da vitória não há pausa: o menu do fim decide (no torneio, a vitória já foi contada)
+      if (this.d.vencedor == null && (Input.keyTapped('Escape') || Input.anyJustDown('start'))) { this.abrirPausa(); return; }
       if (this.menu) { this.lerMenu(time); return; }
       if (this.pularTexto && (Input.anyJustDown('a') || Input.anyJustDown('b'))) this.pularTexto();
     }
