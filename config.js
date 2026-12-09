@@ -59,15 +59,17 @@ window.CONFIG = {
 
   regras: {
     noivosParaSair: 'todos', // quantos maridos precisam seguir a esposa para a saída abrir ('todos' ou um número)
-    tamanhoLabirinto: 15, // tamanho em "salas". hoje são 3 maridos por time
-    // (confira com: node tools/duracao.js 13 15 17 — mais maridos ou aventuras longas pedem labirinto menor)
+    // tamanho em "salas": 0 = automático, cresce com os maridos e itens de busca da escalação
+    // (Maze.tamanhoPara em src/maze.js); um número fixa o tamanho. Confira com: node tools/duracao.js
+    tamanhoLabirinto: 0,
     // raio de visão em quadradinhos: sem tocha, com 1 tocha, 2 tochas... (a última vale para o resto)
     visao: [1.6, 2.1, 2.6, 3.1, 3.6, 4.2, 5],
     tochasNoChao: 12, // tochas espalhadas pelo labirinto para as esposas coletarem
     esperaAoErrar: 3, // segundos de espera depois de uma resposta errada
     semente: 0, // 0 = labirinto novo a cada partida; outro número = sempre o mesmo labirinto
-    // AJUDAS AUTOMÁTICAS: a partida foi pensada para durar uns 15 minutos. Se um time ainda
-    // estiver no labirinto, ganha ajudas nestes minutos (apague uma linha para desligar a ajuda).
+    // AJUDAS AUTOMÁTICAS: se um time ainda estiver no labirinto, ganha ajudas nestes minutos (apague
+    // uma linha para desligar a ajuda). Os minutos valem para 3 maridos; um time com mais maridos
+    // espera mais (Maze.fatorAjudas: 4 = 1,17x, 5 = 1,33x, 6 = 1,5x), porque cada aventura leva uns 4 min.
     // Nenhuma ajuda muda a regra: vence quem encontrar todos os maridos e chegar à saída.
     ajudas: {
       bussola: 12, // bússola: a seta aponta para o próximo marido

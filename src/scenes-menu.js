@@ -13,7 +13,10 @@
     const esc = escalacao || Escalacao.atual();
     const noivos = CONFIG.noivos.map((n, k) => Object.assign({}, n, { time: esc[k] })); // mesmos índices de CONFIG.noivos
     const obstaculos = Maze.obstaclesOf(CONFIG.noivos);
-    const mazes = Maze.generatePair(R.tamanhoLabirinto, seed, CONFIG.magos, noivos, obstaculos, G.SOLO ? [null, null] : [0, 1], { tochas: R.tochasNoChao });
+    const teams = G.SOLO ? [null, null] : [0, 1];
+    // tamanhoLabirinto: 0 = automático pela escalação (Maze.tamanhoPara); outro número fixa o tamanho
+    const tamanho = R.tamanhoLabirinto || Maze.tamanhoPara(noivos, teams);
+    const mazes = Maze.generatePair(tamanho, seed, CONFIG.magos, noivos, obstaculos, teams, { tochas: R.tochasNoChao });
     window.Match = {
       seed, mazes, obstaculos, escalacao: esc,
       startAt: 0,
@@ -314,7 +317,7 @@
     updateTeams(time) {
       if (time < this.since) return;
       if (Input.anyJustDown('select') || Input.keyTapped('KeyT')) { this.scene.start('controles', { volta: 'title' }); return; }
-      if (Input.anyJustDown('b') || Input.keyTapped('Escape')) { this.scene.start('modos'); return; } // volta à escolha do modo
+      if (Input.anyJustDown('b') || Input.keyTapped('Escape')) { this.scene.start(window.Torneio ? Torneio.volta() : 'modos'); return; } // volta à escolha do modo (no torneio, ao placar)
       if (Input.anyJustDown('y') || Input.keyTapped('Tab')) { Input.swap(); this.ready = [false, false]; }
       if (Input.keyTapped('Enter') || Input.anyJustDown('start')) { this.go(); return; }
       const pads = [0, 1].map((i) => Input.padFor(i));
@@ -399,10 +402,13 @@
         const prizes = st.prizes.length ? '\nPrêmios: ' + st.prizes.join(' / ') : '';
         txt(this, x, 300, 'Tempo: ' + time + '\nMaridos resgatados: ' + st.captured.length + '\n' + names + prizes, 28, '#ffffff', { align: 'center', wordWrap: { width: 420 } }).setOrigin(0.5, 0);
       });
-      const t = txt(this, W / 2, 500, 'Aperte A para ver os créditos', 30, '#fff27a').setOrigin(0.5);
+      // no torneio, nada de créditos nem da música deles (são surpresa do fim da festa): A vai ao placar
+      const torneio = window.Torneio && Torneio.ativo;
+      const t = txt(this, W / 2, 500, torneio ? 'Aperte A para ver o placar do torneio' : 'Aperte A para ver os créditos', 30, '#fff27a').setOrigin(0.5);
       this.tweens.add({ targets: t, alpha: 0.2, duration: 600, yoyo: true, repeat: -1 });
       this.ready = this.time.now + 2500;
       this.rolling = false; this.done = false;
+      if (torneio) { Music.silence(); Music.play(this, 'musica_titulo'); return; }
       this.startCreditsMusic();
       this.time.delayedCall(8000, () => this.rollCredits());
     }

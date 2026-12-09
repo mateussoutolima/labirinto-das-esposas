@@ -17,6 +17,10 @@
       this.ativo = true; this.jogos = jogos.slice(); this.atual = 0; this.resultados = [];
     },
     encerrar() { this.ativo = false; },
+    // para onde vão o B/Esc e o "Voltar aos modos" de cada modo: no torneio, ao placar (um aperto
+    // sem querer não acaba com o torneio; sair de verdade é no placar); fora dele, aos modos
+    volta() { return this.ativo ? 'torneio-placar' : 'modos'; },
+    rotulo() { return this.ativo ? 'Voltar ao placar do torneio' : 'Voltar aos modos'; },
     // um modo avisa quem venceu a partida em andamento (vale uma vez só por jogo)
     vitoria(modo, t) {
       if (!this.ativo || this.resultados.length > this.atual || this.jogos[this.atual] !== modo) return;
@@ -123,12 +127,17 @@
       });
       txt(this, W / 2, 214, 'x', 30, '#8a80a8', { pixel: true }).setOrigin(0.5, 0);
       // a lista das partidas
-      const n = Torneio.jogos.length, alt = Math.min(34, 200 / n);
+      // até 5 partidas numa coluna; mais que isso, em 2 ou 3 colunas, para não invadir o "CAMPEÃ!"/"EMPATE!"
+      const n = Torneio.jogos.length, cols = n <= 5 ? 1 : n <= 10 ? 2 : 3, linhas = Math.ceil(n / cols);
+      const alt = Math.min(34, 168 / linhas), fs = alt >= 30 ? 24 : alt >= 24 ? 21 : 18;
+      const larg = cols === 1 ? 500 : cols === 2 ? 420 : 290, gap = cols === 1 ? 0 : 30;
+      const x0 = W / 2 - (cols * larg + (cols - 1) * gap) / 2;
       Torneio.jogos.forEach((id, i) => {
-        const y = 270 + i * alt, r = Torneio.resultados[i];
+        const c = Math.floor(i / linhas), x = x0 + c * (larg + gap);
+        const y = 270 + (i % linhas) * alt, r = Torneio.resultados[i];
         const atual = i === Torneio.resultados.length;
-        txt(this, W / 2 - 250, y, `${i + 1}. ${Torneio.modo(id).nome}`, 24, atual ? '#fff27a' : r != null ? '#ffffff' : '#8a80a8');
-        txt(this, W / 2 + 250, y, r != null ? `✔ ${NOME(r)}` : atual ? '◀ próxima' : '', 24, r != null ? COR(r) : '#fff27a').setOrigin(1, 0);
+        txt(this, x, y, `${i + 1}. ${Torneio.modo(id).nome}`, fs, atual ? '#fff27a' : r != null ? '#ffffff' : '#8a80a8');
+        txt(this, x + larg, y, r != null ? `✔ ${NOME(r)}` : atual ? '◀' + (cols === 1 ? ' próxima' : '') : '', fs, r != null ? COR(r) : '#fff27a').setOrigin(1, 0);
       });
       if (!fim) {
         const prox = Torneio.modo(Torneio.jogos[Torneio.resultados.length]).nome;

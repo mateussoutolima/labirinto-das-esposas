@@ -40,9 +40,11 @@ acrescente uma entrada nele.
 - **Mercado:** `node tools/mercado.js [partidas]` mede o tempo das compras e quanto as manias atrasam.
 - **Corrida de Kite:** `node tools/kite.js [corridas] [voltas]` confere o mapa e mede a corrida com dois
   robôs (duração, vantagem de lado, cortes, águas-vivas).
-- **Duração:** `node tools/duracao.js [tamanhos...]` simula partidas com o `config.js`, os maridos e
-  o `src/maze.js` reais, com o resultado de cada time. A meta é ~15 min; os tempos de pessoa
-  (`HUMANO`) são palpites a recalibrar depois de um teste real.
+- **Duração:** `node tools/duracao.js [tamanhos...] [--times=1,1,2,...]` simula partidas com o
+  `config.js`, os maridos e o `src/maze.js` reais, com o resultado de cada time; `--times` simula outra
+  escalação (o time de cada marido, na ordem do `index.html`; 12 = os dois, 0 = fora). Com 3 maridos por
+  time, a meta é ~17 a 20 min (o teste real passou de 20 e agradou); os tempos de pessoa (`HUMANO`)
+  são palpites e o simulador tende a subestimar.
 - **Regerar imagens e sons:** `tools/make_assets.py` gera os assets a partir de `fonte_assets/` e
   sobrescreve os arquivos em `assets/`. Os outros scripts geram peças isoladas: `esposas.py` faz as noivas,
   `duelo_itens.py` faz os itens dos golpes do Duelo, `kite_itens.py` as peças da Corrida de Kite, `mercado_itens.py` os produtos do Mercado,
@@ -99,10 +101,13 @@ acrescente uma entrada nele.
 - **Torneio:** `src/torneio.js` (cenas `torneio`, que escolhe quantas partidas de cada modo, e
   `torneio-placar`). Cada modo chama `Torneio.vitoria(id, time)` quando alguém vence e, com
   `Torneio.ativo`, oferece só "Ver o placar do torneio" (no Labirinto, o vencedor vai do placar direto
-  para lá, sem créditos). Um modo novo precisa dos dois ganchos. Voltar aos modos encerra o torneio.
-- **Pausa:** Start (+), Esc ou o botão Início do celular abrem a cena `pausa` (`Scenes.Pause`), que
+  para lá, sem créditos nem a música deles). Um modo novo precisa dos dois ganchos. Durante o torneio,
+  o B/Esc e o "Voltar aos modos" de cada modo levam a `Torneio.volta()` (o placar), para um aperto sem
+  querer não acabar com ele; só sair pelo placar (ou chegar à cena `modos`) encerra o torneio.
+- **Pausa:** no Labirinto, Start (+), Esc ou o botão Início do celular abrem a cena `pausa` (`Scenes.Pause`), que
   congela os dois times e oferece continuar ou voltar ao título. Ao continuar, `Match.startAt` anda
-  o tempo da pausa, para o relógio e as ajudas não contarem esse tempo.
+  o tempo da pausa, para o relógio e as ajudas não contarem esse tempo. Duelo, Kite e Mercado têm o
+  próprio menu de pausa, dentro da cena de cada um.
 - **Pular:** depois da vitória as telas dos times congelam e só
   o time vencedor pula placar e créditos.
 - **Luta:** os golpes das esposas e seus efeitos estão em `MOVES` e `applyEffect`/`groomTurn`
@@ -151,8 +156,12 @@ com ajuda de uma IA. Ao adicionar sons ou imagens de terceiros, registre a licen
   sempre tem solução; mantenha essa garantia ao mexer no gerador.
 - `obstaculo.buscar` (lista de `{ imagem, nome }`) espalha itens que também precisam ser achados
   para o obstáculo abrir. Eles ficam em salas alcançáveis antes dele (mesma garantia acima).
-- Hoje são 3 por time. Ao mudar times ou jornadas, rode `checar.js` e `duracao.js` e olhe o tempo
-  de **cada** time, não só o do vencedor.
+- **Tamanho automático:** com `tamanhoLabirinto: 0`, `Maze.tamanhoPara` calcula o tamanho pela
+  escalação (o time com mais maridos e itens de busca decide, porque a planta é a mesma para os dois),
+  e `Maze.fatorAjudas` adia as ajudas de um time com mais de 3 maridos. Os maridos laterais ficam longe
+  uns dos outros a pé (`ESPACO` em `src/maze.js`): antes, caíam em salas vizinhas e achar um era achar
+  todos. Ao mudar times ou jornadas, rode `checar.js` e `duracao.js` (com `--times` para a escalação
+  da festa) e olhe o tempo de **cada** time, não só o do vencedor.
 - Ao mexer no gerador, gere milhares de sementes e confira: todos os maridos, obstáculos e itens
   presentes, e sempre há solução.
 - Bonecos: `visual: {...}` (uma linha só no arquivo do marido) é desenhado por peças em `src/bonecos.js`

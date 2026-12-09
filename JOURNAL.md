@@ -6,6 +6,24 @@ Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é p
 ## 08/12/2026
 
 ### Feito
+- Labirinto: os maridos com obstáculo caíam em salas vizinhas (em 76% dos labirintos, dois a 2 passos
+  um do outro): o gerador bloqueava também os obstáculos anteriores e todos iam para o mesmo galho.
+  Agora cada sala lateral prefere ficar longe a pé dos outros maridos (`ESPACO`); a menor distância
+  entre dois maridos passou de 2 para ~70 passos (mediana) e 0 labirintos sem solução em 12 mil.
+- Tamanho automático do labirinto pela escalação (`tamanhoLabirinto: 0`, `Maze.tamanhoPara`): 3
+  maridos = 15 salas, +2 por marido a mais e +1 a cada 3 itens de busca. As ajudas esperam mais num
+  time com mais maridos (`Maze.fatorAjudas`, 6 maridos = 1,5x). `duracao.js --times=...` simula outra
+  escalação.
+- Revisão adversária do torneio: no torneio, o Labirinto não mostra créditos nem toca a música deles;
+  B/Esc e "Voltar" nas telas dos modos voltam ao placar do torneio (`Torneio.volta()`), não o encerram;
+  placar em colunas com mais de 5 partidas; Mercado de memória com desempate de verdade (ou EMPATE) e
+  "Não pagou a tempo"; Duelo sem pausa depois da vitória; no Kite e no Mercado, Start não larga
+  mais sem os dois times prontos.
+- Mercado: ânimo depois de uma mania subiu para 1,6x por 14 s (manias vencem 39% a 43%, antes 34% a 40%).
+
+### Decidido
+- A partida pode passar de 15 min: o teste real passou de 20 e agradou. Com 6 maridos por time, o
+  simulador dá ~36 min (são 6 aventuras por time).
 - Mercado: com a lista aberta o boneco fica parado; novo modo "lista de memória" com pontos (+1 da
   lista, -1 de fora, bônus de tempo calibrado no simulador) e placar no fim.
 - Tela de comandos e objetivos antes de cada modo (`src/instrucoes.js`).

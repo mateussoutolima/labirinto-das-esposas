@@ -91,8 +91,12 @@
     }
     update(time) {
       if (this.leaving || time < this.since) return;
-      if (Input.keyTapped('Escape')) { this.leaving = true; this.scene.start('modos'); return; }
-      if (Input.anyJustDown('start') || Input.keyTapped('Digit1') || Input.keyTapped('Digit2')) { this.largar(); return; }
+      if (Input.keyTapped('Escape')) { this.leaving = true; this.scene.start(Torneio.volta()); return; }
+      // Start não larga sem os dois times prontos (quem aperta achando que é a pausa não atropela a escolha do outro)
+      if (Input.anyJustDown('start') || Input.keyTapped('Digit1') || Input.keyTapped('Digit2')) {
+        if (this.pronto[0] && this.pronto[1]) { this.largar(); return; }
+        this.msg.setText('Cada time aperta A quando estiver pronto');
+      }
       let mudou = false;
       for (const t of [0, 1]) {
         const inp = Input.teams[t];
@@ -110,7 +114,7 @@
           this.tweens.add({ targets: this.cols[t].spr, y: 250, duration: 120, yoyo: true });
         } else if (inp.justDown('b')) {
           if (this.pronto[t]) { this.pronto[t] = false; mudou = true; }
-          else if (!this.pronto[1 - t]) { this.leaving = true; this.scene.start('modos'); return; }
+          else if (!this.pronto[1 - t]) { this.leaving = true; this.scene.start(Torneio.volta()); return; }
         }
       }
       if (mudou) { this.msg.setText(''); this.atualizar(); }
@@ -531,7 +535,7 @@
       this.pausado = true;
       this.scene.pause('kite-corrida');
       this.sound.pauseAll();
-      this.abrirMenu('PAUSA', ['Continuar', 'Escolher de novo', 'Voltar aos modos'], '#bfe8ff', null, (k) => {
+      this.abrirMenu('PAUSA', ['Continuar', 'Escolher de novo', Torneio.rotulo()], '#bfe8ff', null, (k) => {
         this.pausado = false;
         if (k === 0) { Input.teams.forEach((x) => x.engolir()); this.scene.resume('kite-corrida'); this.sound.resumeAll(); }
         else this.sair(k);
@@ -558,7 +562,7 @@
       Music.key = null; Music.current = null; Music.jingle = null;
       const dados = this.corrida.dados;
       this.scene.stop('kite-corrida');
-      this.scene.start(k === 'torneio' ? 'torneio-placar' : k === 0 ? 'kite-corrida' : k === 1 ? 'kite' : 'modos', k === 0 ? dados : undefined); // start também fecha este painel
+      this.scene.start(k === 'torneio' ? 'torneio-placar' : k === 0 ? 'kite-corrida' : k === 1 ? 'kite' : Torneio.volta(), k === 0 ? dados : undefined); // start também fecha este painel
     }
   }
 

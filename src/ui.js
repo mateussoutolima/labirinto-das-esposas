@@ -149,7 +149,9 @@
     checkHelp() {
       const A = CONFIG.regras.ajudas, st = this.state;
       if (!A || this.mode !== 'explore' || Match.winner != null || st.finishedAt || !this.world || (window.Disco && Disco.on)) return;
-      const min = (this.time.now - Match.startAt) / 60000;
+      // os minutos de CONFIG.regras.ajudas valem para 3 maridos; com mais, cada ajuda espera mais
+      const fator = Maze.fatorAjudas(Match.mazes[this.team].grooms.length);
+      const min = (this.time.now - Match.startAt) / 60000 / fator;
       const due = (k) => A[k] != null && min >= A[k] && !st.ajudas.has(k);
       if (due('bussola')) {
         st.ajudas.add('bussola');
