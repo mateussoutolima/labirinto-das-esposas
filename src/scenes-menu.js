@@ -138,6 +138,11 @@
       for (const n of ['bussola', 'seta', 'exclamacao', 'alianca', 'tocha', 'picareta', 'coracao', 'noiva_costas_0', 'noiva_costas_1', 'noivo_0', 'noivo_1', 'noivo_2', 'noivo_3',
         'kite_agua_viva', 'kite_boia', 'kite_pipa', 'kite_palmeira', 'kite_pedra']) this.load.image(n, A(n + '.png'));
       for (const n of ['musica_titulo', 'musica_labirinto', 'musica_batalha', 'jingle_encontro', 'musica_festa', 'sfx_golpe', 'sfx_passo', 'sfx_magia', 'sfx_fuga']) this.load.audio(n, A(n + '.mp3'));
+      // Ringue dos Maridos: cenários (320 x 180, aparecem 3x maiores), efeitos e sons (tools/luta_itens.py).
+      // As folhas de quadros entram como imagem; src/modo-luta.js corta os quadros.
+      for (const n of ['festa', 'praia', 'mercado', 'churrasco', 'cozinha']) if (exists(`luta_cenario_${n}.png`)) this.load.image(`luta_cenario_${n}`, A(`luta_cenario_${n}.png`));
+      for (const n of ['luta_cenarios_mini', 'luta_torcida', 'luta_faisca', 'luta_defesa', 'luta_poeira', 'luta_aura']) if (exists(n + '.png')) this.load.image(n + '_img', A(n + '.png'));
+      for (const n of ['sfx_soco', 'sfx_chute', 'sfx_defesa', 'sfx_whoosh', 'sfx_especial', 'sfx_ko', 'sfx_round']) if (exists(n + '.mp3')) this.load.audio(n, A(n + '.mp3'));
       CONFIG.noivos.forEach((n, i) => { if (n.foto) this.load.image('foto_' + i, window.PHOTO ? window.PHOTO(n.foto) : n.foto); });
       this.load.on('loaderror', (f) => console.warn('Não carregou:', f.key, f.url && String(f.url).slice(0, 80)));
     }
@@ -214,8 +219,8 @@
         const bg = this.add.rectangle(0, 0, cw, 280, 0x2a2140).setStrokeStyle(4, 0x5a4a80);
         c.add(bg);
         if (this.textures.exists(m.icone)) c.add(this.add.image(0, -70, m.icone).setScale(4));
-        c.add(txt(this, 0, 10, m.nome, 14, m.pronto ? '#ffd6e6' : '#8a80a8', { pixel: true, align: 'center', lineSpacing: 8, wordWrap: { width: cw - 24 } }).setOrigin(0.5, 0));
-        c.add(txt(this, 0, 70, m.pronto ? m.desc.replace(/\n/g, ' ') : 'em breve', n > 4 ? 19 : 22, m.pronto ? '#d0c8e8' : '#8a80a8', { align: 'center', wordWrap: { width: cw - 20 } }).setOrigin(0.5, 0));
+        c.add(txt(this, 0, n > 5 ? 0 : 10, m.nome, n > 5 ? 11 : 14, m.pronto ? '#ffd6e6' : '#8a80a8', { pixel: true, align: 'center', lineSpacing: n > 5 ? 6 : 8, wordWrap: { width: cw - 16 } }).setOrigin(0.5, 0));
+        c.add(txt(this, 0, n > 5 ? 62 : 70, m.pronto ? m.desc.replace(/\n/g, ' ') : 'em breve', n > 5 ? 18 : n > 4 ? 19 : 22, m.pronto ? '#d0c8e8' : '#8a80a8', { align: 'center', wordWrap: { width: cw - 20 } }).setOrigin(0.5, 0));
         if (!m.pronto) c.setAlpha(0.6);
         bg.setInteractive({ useHandCursor: true }).on('pointerdown', () => { this.idx = i; this.place(); this.choose(); });
         return { c, bg };

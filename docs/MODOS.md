@@ -9,7 +9,8 @@ separada, numa branch própria, com PR próprio.
 | 2 | Duelo dos Maridos | Os times escolhem maridos e lutam 3 contra 3 | `modos/duelo` |
 | 3 | Corrida de Kite | Corrida de kitesurf em tela dividida | `modos/kite` |
 | 4 | Mercado | Compras em tela dividida: pegar a lista toda e passar no caixa | `modos/mercado` |
-| 5 | (depois) Celular | Duelo e corrida contra o computador no `index-solo.html` | `modos/celular` |
+| 5 | Ringue dos Maridos | Luta de videogame: vida, relógio, pulo, defesa e especiais | `modos/ringue` |
+| 6 | (depois) Celular | Duelo e corrida contra o computador no `index-solo.html` | `modos/celular` |
 
 ## Workflow de toda entrega
 
@@ -175,6 +176,99 @@ por um tempo (`ANIMO`) ou ganha uma pista do próximo produto.
 **Simulador** (`node tools/mercado.js [partidas]`): uma pessoa que procura cada produto (3 a 15 s)
 e anda pelo caminho mais curto. Com 6 itens, ~1 min 20 s; as manias atrasam de 2 a 5 s e, com o
 ânimo de 1,6x por 14 s, vencem entre 39% e 43% contra quem não tem mania.
+
+## Entrega 5: Ringue dos Maridos
+
+Luta de videogame de verdade, em tempo real, um contra um, na tela inteira (sem dividir). Gênero de
+luta 2D com mecânicas comuns ao gênero; personagens, golpes, cenário e nomes são nossos.
+
+**Escolha.** Cada time escolhe o seu lutador entre todos os maridos (cima/baixo) e aperta A quando
+estiver pronto; os dois podem ser o mesmo marido (o segundo ganha outra cor de roupa). Depois, os
+dois escolhem juntos o cenário (esquerda/direita, ou "sorteado"): festa, praia do kite, mercado,
+churrasco e a cozinha de casa. B volta.
+
+**Partida.** Melhor de 3 rounds (vence quem ganhar 2), 60 s por round. Vida 1000 para todos. No fim
+do tempo vence quem tiver mais vida; empate (no tempo ou K.O. duplo) não dá o round a ninguém. Se
+ninguém chegar a 2 rounds em 5, vence quem tiver mais rounds e, se ainda empatar, quem bateu mais
+na partida; só sem nenhum dano a partida termina empatada (no torneio, o jogo se repete). Com 99 s
+e empate valendo ponto, dois jogadores na retranca ficavam 10 minutos sem vencedor. A barra de
+SUPER passa de um round para o outro. Avisos grandes: "ROUND 1", "LUTEM!", "K.O.!", "TEMPO!",
+"PERFEITO!" (sem tomar dano).
+
+**Tela.** Em cima: as barras de vida (a do Time A da esquerda, a do B da direita, com o nome e uma
+estrela por round ganho), o KO e o relógio no meio. A vida perdida fica vermelha um instante
+antes de sumir. Embaixo: a barra de SUPER de cada um. O cenário é fixo, do tamanho da tela; as
+bordas são paredes (o canto). Nos cenários abertos, a torcida de convidados pula e bate palmas.
+
+**Controles** (os mesmos de todos os lutadores; o lutador olha sempre para o rival):
+
+| Comando | O que faz |
+|---|---|
+| Esquerda/direita | anda; segurar **para trás** defende |
+| Cima (com diagonal) | pula parado, para frente ou para trás |
+| Baixo | agacha; baixo + trás defende agachado |
+| Frente, frente / trás, trás | corrida curta / passo para trás |
+| A | soco (rápido, curto) |
+| B | chute (mais lento, mais longe, mais forte) |
+| A + B juntos, colado no rival | agarrão (não se defende) |
+| Botão Especial (X/Y no controle, E ou O no teclado) | especial fácil: parado = projétil, + frente = investida, + cima = golpe para cima, + baixo = SUPER (com a barra cheia) |
+| ↓ ↘ → + A | projétil |
+| → ↓ ↘ + A | golpe para cima (anti-aéreo) |
+| ↓ ↙ ← + B | investida |
+| ↓ ↘ → ↓ ↘ → + A | SUPER (com a barra cheia) |
+| Start | pausa |
+
+Os comandos de meia-lua dão o dano cheio; o botão Especial dá 20% menos (como o "modern" dos
+jogos atuais): quem não sabe fazer o comando joga, quem sabe ganha um pouco. Pelo botão, o projétil
+tem recarga (~2 s entre um e outro) e o golpe para cima não fura golpes: senão, segurar para trás e
+apertar Especial vencia tudo. Os comandos são tolerantes: cada direção vale pelo quadro em que
+terminou (agachar e depois fazer ↘→ conta), ↓← sem a diagonal faz a investida, e a corrida aceita
+dois toques com até 16 quadros entre eles.
+
+**Defesa.** Em pé defende golpes altos e médios; agachado defende baixos e médios. Rasteira (baixo +
+B) é baixa: só agachado defende. Soco e chute no ar são altos: só em pé defende. Especiais tiram um
+pouco mesmo na defesa (1/6, nunca o último ponto de vida). Travado na defesa, o lutador continua
+defendendo sozinho (só a altura depende de estar agachado). O agarrão vence a defesa; dá para escapar
+apertando A + B em até 22 quadros (~1/3 s; a tela mostra "A + B!" e o controle vibra). Se os dois
+agarram no mesmo quadro, os dois escapam. De longe, A + B é só um chute (nada de agarrão no vazio), e
+quem acabou de levantar não pode ser agarrado por mais 8 quadros.
+
+**Regras de tempo** (60 quadros por segundo, em `src/luta-regras.js`): cada golpe tem preparo,
+quadros ativos e recuperação; quem é atingido fica atordoado (mais tempo do que na defesa), o que
+abre combos curtos: soco → soco → chute (encadear, até 3) e soco/chute → especial (cancelar). O
+dano cai a cada golpe do mesmo combo (100%, 100%, 80%, 70%... até 30%) e, depois do 6º golpe, o
+atordoamento também (nada de combo infinito). Acertar o rival no preparo ou no meio do golpe dele é
+CONTRA-ATAQUE: 20% a mais de dano e mais tempo atordoado. Golpes no mesmo quadro trocam: os dois
+apanham. Golpe no ar derruba; derrubado fica no chão e levanta invulnerável. Pausa de impacto
+(hitstop) em todo golpe, tremor de tela nos fortes, câmera lenta no K.O. Empurrão para trás no
+golpe; no canto, quem empurra recua. Comandos: cada passo da meia-lua vale por 12 quadros, o botão
+fica guardado por 9 quadros (o relógio da luta para durante o impacto), a direção do golpe é a de
+quando o botão foi apertado, e o outro botão até 3 quadros depois de um soco ou chute vira agarrão.
+A barra de SUPER enche dando golpes (e um pouco apanhando).
+
+**Lutadores.** Todos com os mesmos números (o equilíbrio é o mesmo para todos); o que muda é o
+visual (o `visual` do marido, desenhado de lado em `src/lutadores.js`) e o tema dos especiais: o
+projétil usa o desenho do golpe certeiro do Duelo (fusca, panela, skate...) e o nome dos golpes vem
+de lá.
+
+**Imagens e sons** (`tools/luta_itens.py`): os 5 cenários e as miniaturas, a torcida, faíscas de golpe e de defesa, poeira e os sons
+de soco, chute, defesa, especial e K.O.
+
+**Simulador** (`node tools/luta.js [lutas]`): robôs lutam com as regras reais. Mostra a duração dos
+rounds (meta: 30 a 60 s), a vantagem de lado (perto de 50%), o maior combo encontrado (sem combo
+infinito, nenhum passa de 40% da vida) e a tabela de quadros de cada golpe (vantagem na defesa).
+Também joga "gente que só faz uma coisa" (só apertar tudo, só retranca, só Especial, só pular)
+contra o robô, e avisa se algum lutador ficou preso num estado. Hoje: rounds de ~33 s, partida de
+~1 min 40 s, lados 50% x 50% (mil lutas), maior combo 32% da vida (o SUPER), o robô que defende e
+reage melhor vence ~88%, quem só aperta tudo vence ~36% e as outras estratégias de uma coisa só,
+quase nunca.
+
+**Referências.** A dinâmica segue o que os jogos de luta fazem (quadros de preparo, ativos e
+recuperação; atordoamento maior no acerto que na defesa; pausa de impacto; dano decrescente; botão
+fácil com 20% menos dano, como os controles "modern"). Os números de buffer, contra-ataque, troca de
+golpes e janela do agarrão foram comparados com o Sakuga-Engine (licença MIT,
+github.com/NoisyChain/Sakuga-Engine). Nenhum código, desenho, som ou personagem de jogo comercial foi
+usado: os clones de jogos famosos que existem no GitHub não têm licença e usam arte da Capcom.
 
 ## Torneio
 

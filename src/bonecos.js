@@ -392,5 +392,5 @@
     });
   }
 
-  root.Bonecos = { OPCOES, PELES, PADRAO, normalizar, mundo, retrato, registrar, pixels: { mundo: mundoTela, retrato: retratoTela } };
+  root.Bonecos = { OPCOES, PELES, PADRAO, normalizar, mundo, retrato, registrar, paleta, CONTORNO, pixels: { mundo: mundoTela, retrato: retratoTela } };
 })(typeof window !== 'undefined' ? window : globalThis);
