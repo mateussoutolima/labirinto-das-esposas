@@ -40,6 +40,8 @@ acrescente uma entrada nele.
 - **Mercado:** `node tools/mercado.js [partidas]` mede o tempo das compras, quanto as manias atrasam e se as listas dos dois times (uma para cada, sem produto em comum) dão o mesmo trabalho.
 - **Corrida de Kite:** `node tools/kite.js [corridas] [voltas]` confere o mapa e mede a corrida com dois
   robôs (duração, vantagem de lado, cortes, águas-vivas).
+- **Ringue dos Maridos:** `node tools/luta.js [lutas]` mostra a tabela de quadros dos golpes e faz
+  robôs lutarem com as regras reais (duração dos rounds, vantagem de lado, maior combo).
 - **Duração:** `node tools/duracao.js [tamanhos...] [--times=1,1,2,...]` simula partidas com o
   `config.js`, os maridos e o `src/maze.js` reais, com o resultado de cada time; `--times` simula outra
   escalação (o time de cada marido, na ordem do `index.html`; 12 = os dois, 0 = fora). Com 3 maridos por
@@ -49,7 +51,7 @@ acrescente uma entrada nele.
   sobrescreve os arquivos em `assets/`. Os outros scripts geram peças isoladas: `esposas.py` faz as noivas,
   `duelo_itens.py` faz os itens dos golpes do Duelo, `kite_itens.py` as peças da Corrida de Kite, `mercado_itens.py` os produtos do Mercado,
   `obstaculos.py`, `obstaculo_matheus.py`, `magic_braulio.py`, `gatos_jureg.py`, `cachorros_kitcao.py` e `desafio_sulei.py` fazem obstáculos e
-  itens de busca, `festa.py` a batida padrão da festa
+  itens de busca, `festa.py` a batida padrão da festa, `luta_itens.py` os cenários, a torcida, os efeitos e os sons do Ringue
   e `vinheta.py` a vinheta de encontro. Eles precisam de Pillow e, para áudio, de `ffmpeg`.
 - Não há testes automatizados, lint nem package manager. Para conferir sintaxe, use
   `node --check src/<arquivo>.js`.
@@ -98,6 +100,13 @@ acrescente uma entrada nele.
 - **Mercado:** mesma divisão. `src/mercado-regras.js` tem a planta, os produtos, as listas (uma por time, `p.listas[t]`) e as manias;
   `src/modo-mercado.js` tem a escolha (cena `mercado`), a loja (`mercado-loja`, uma câmera por time,
   zoom 3) e o painel (`mercado-hud`, lista, avisos, pausa e fim). Ao mexer, rode `node tools/mercado.js`.
+- **Ringue dos Maridos:** luta de videogame em tempo real, um contra um, na tela inteira. Mesma divisão:
+  `src/luta-regras.js` (60 quadros por segundo; `passo(est, entradas)` devolve eventos; golpes, defesa,
+  agarrão, combos, rounds), `src/lutadores.js` (os maridos desenhados de lado, 64 x 80, a partir do
+  `visual`; `Lutadores.POSES` dá o quadro de cada pose) e `src/modo-luta.js` (cenas `luta`, a escolha
+  do lutador e do cenário, e `luta-ringue`). Os cenários, a torcida, as faíscas e os sons saem de
+  `tools/luta_itens.py`; os especiais pegam nome e desenho dos golpes do Duelo. Todos os lutadores têm
+  os mesmos números. Ao mexer nas regras, rode `node tools/luta.js`.
 - **Torneio:** `src/torneio.js` (cenas `torneio`, que escolhe quantas partidas de cada modo, e
   `torneio-placar`). Cada modo chama `Torneio.vitoria(id, time)` quando alguém vence e, com
   `Torneio.ativo`, oferece só "Ver o placar do torneio" (no Labirinto, o vencedor vai do placar direto

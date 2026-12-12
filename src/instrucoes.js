@@ -30,6 +30,14 @@
       ],
       comandos: [['Esq. / dir.', 'virar'], ['Baixo', 'frear'], ['A', 'arrancada (e amarrar a pipa)'], ['B', 'cortar a linha da rival'], ['Start', 'pausar']],
     },
+    ringue: {
+      objetivo: [
+        'Luta de videogame, um marido contra o outro: melhor de 3 rounds, 60 segundos cada.',
+        'Segure para trás para defender (agachado defende a rasteira). Especiais tiram um pouco mesmo na defesa.',
+        'Encha a barra de SUPER batendo e solte o golpe mais forte. Comando de meia-lua (↓↘→ + A) dá mais dano que o botão Especial.',
+      ],
+      comandos: [['Direcional', 'andar, pular, agachar; para trás defende'], ['A / B', 'soco / chute'], ['A + B colado', 'agarrão (e escapar dele)'], ['Especial (X, E, O)', 'parado: projétil'], ['Especial + direção', 'frente, cima ou baixo (SUPER)'], ['Start', 'pausar']],
+    },
     torneio: {
       objetivo: [
         'Escolham quantas partidas de cada jogo. Eles são jogados um depois do outro.',
@@ -46,7 +54,7 @@
       comandos: [['Direcional', 'andar'], ['A', 'pegar o produto e pagar no caixa'], ['B', 'abrir a lista (parado)'], ['Falar', 'na escolha: lista à mão ou de memória'], ['Start', 'pausar']],
     },
   };
-  const TECLAS = { 'Cima / baixo': 'W S / ↑ ↓', Direcional: 'W A S D / setas', 'Esq. / dir.': 'A D / ← →', Baixo: 'S / ↓', A: 'F / K', B: 'G / L', Falar: 'E / O', Start: '1 / 2 ou Esc' };
+  const TECLAS = { 'Cima / baixo': 'W S / ↑ ↓', Direcional: 'W A S D / setas', 'Esq. / dir.': 'A D / ← →', Baixo: 'S / ↓', A: 'F / K', B: 'G / L', Falar: 'E / O', Start: '1 / 2 ou Esc', 'A / B': 'F G / K L', 'A + B colado': 'F+G / K+L', 'Especial (X, E, O)': 'E / O', 'Especial + direção': 'E / O + direção' };
 
   class Tela extends Phaser.Scene {
     constructor() { super('instrucoes'); }

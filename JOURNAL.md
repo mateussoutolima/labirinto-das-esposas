@@ -5,7 +5,23 @@ Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é p
 
 ## 12/12/2026
 
+### Decidido
+- Toda entrega passa por revisores adversariais (código e jogabilidade) antes do PR.
+- Ringue: nada de clone de jogo comercial (personagens, golpes, cenários e sons são nossos); os
+  repositórios de Street Fighter do GitHub não têm licença e usam arte da Capcom.
+
 ### Feito
+- Novo modo **Ringue dos Maridos** (entrega 5 em `docs/MODOS.md`): luta de videogame em tempo real,
+  um contra um, com barras de vida, relógio, rounds, pulo, agachar, defesa segurando para trás,
+  soco, chute, agarrão, especiais por meia-lua ou pelo botão Especial e SUPER. Regras em
+  `src/luta-regras.js` (simulador `node tools/luta.js`: lados 49% x 51%, rounds de ~36 s), lutadores
+  desenhados de lado a partir do `visual` (`src/lutadores.js`), cinco cenários à escolha com torcida
+  (`tools/luta_itens.py`). Os números foram comparados com o Sakuga-Engine (MIT); nada de jogo
+  comercial foi usado.
+- Revisão adversarial do Ringue (código e jogabilidade): corrigidos lutador preso no agarrão, agarrão
+  tirando vida depois do TEMPO!, projétil congelado no fim do round, empates de 10 minutos (agora 60 s
+  por round e empate não vale ponto), agarrão no vazio de longe, e o "só Especial" que vencia tudo
+  (recarga do projétil pelo botão fácil).
 - Mercado: cada time tem a sua lista de compras, sem nenhum produto em comum com a do outro, para um
   time não copiar o outro pela TV. A do Time B é escolhida com percurso parecido com o da do Time A
   (diferença mediana ~1%; no simulador, Time A x B sem mania fica entre 46% e 54%). O placar da lista
