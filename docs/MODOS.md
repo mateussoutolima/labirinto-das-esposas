@@ -144,7 +144,11 @@ estão prontos.
 supermercado: entrada à direita, hortifrúti logo na entrada, padaria, açougue e laticínios nas
 paredes do fundo, congelados na lateral, gôndolas de mercearia, matinais, bebidas, doces, limpeza e
 higiene no meio (com um corredor cruzando), e os caixas perto da saída. Os produtos mudam de
-prateleira dentro da própria seção a cada partida, e a lista é sorteada espalhando as seções.
+prateleira dentro da própria seção a cada partida. Cada time tem a sua lista, sorteada espalhando as
+seções e sem nenhum produto em comum com a do outro (para um time não copiar o outro pela TV). Para
+nenhuma sair mais fácil, a do Time B é, entre até 40 sorteadas, a de percurso mais parecido com o da
+do Time A (`percurso`: do produto mais perto ao mais perto e depois ao caixa, cada time saindo da sua
+entrada, `LARGADA`); a diferença mediana fica em ~1%.
 
 **Controles.** Direcional anda, A pega o produto da prateleira em frente (só se estiver na lista) e
 paga no caixa (só com tudo no carrinho), B abre e fecha a lista (riscado o que já foi pego).
@@ -154,7 +158,7 @@ Com a lista aberta, o boneco fica parado. Start ou Esc pausam.
 da largada (4 s + 1,2 s por item) e depois não abre mais. Pega-se o que quiser (sem aviso de certo ou
 errado) e paga-se quando quiser; o relógio conta até o limite (60 s + 20 s por item), e quem não pagou
 até lá passa no caixa sem bônus. Quando os dois pagam, o placar mostra a lista de verdade e os pontos
-(`PONTOS` e `pontuar` em `src/mercado-regras.js`):
+(`PONTOS` e `pontuar` em `src/mercado-regras.js`), com a lista de cada time:
 - +1 por produto da lista, -1 por produto de fora, 0 pelo que faltou;
 - bônus de tempo: 1 ponto a cada 20 s que sobraram até o limite (25 s com 3 ou 4 itens);
 - mais pontos vence; empate, quem pagou antes.

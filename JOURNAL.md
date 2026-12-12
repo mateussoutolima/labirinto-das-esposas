@@ -3,6 +3,14 @@
 Registro do que mudou, do que foi decidido e do que falta. A entrada mais nova vem primeiro.
 Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é público.
 
+## 12/12/2026
+
+### Feito
+- Mercado: cada time tem a sua lista de compras, sem nenhum produto em comum com a do outro, para um
+  time não copiar o outro pela TV. A do Time B é escolhida com percurso parecido com o da do Time A
+  (diferença mediana ~1%; no simulador, Time A x B sem mania fica entre 46% e 54%). O placar da lista
+  de memória mostra a lista de cada time.
+
 ## 08/12/2026
 
 ### Feito
