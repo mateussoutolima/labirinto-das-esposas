@@ -37,7 +37,7 @@ acrescente uma entrada nele.
   `certa` dentro das opções, imagens e fotos existentes, nomes repetidos).
 - **Equilíbrio do Duelo:** `node tools/duelo.js [lutas]` joga milhares de lutas com as regras reais e
   mostra quanto cada marido vence de cada outro, e cada divisão de trios.
-- **Mercado:** `node tools/mercado.js [partidas]` mede o tempo das compras e quanto as manias atrasam.
+- **Mercado:** `node tools/mercado.js [partidas]` mede o tempo das compras, quanto as manias atrasam e se as listas dos dois times (uma para cada, sem produto em comum) dão o mesmo trabalho.
 - **Corrida de Kite:** `node tools/kite.js [corridas] [voltas]` confere o mapa e mede a corrida com dois
   robôs (duração, vantagem de lado, cortes, águas-vivas).
 - **Duração:** `node tools/duracao.js [tamanhos...] [--times=1,1,2,...]` simula partidas com o
@@ -95,7 +95,7 @@ acrescente uma entrada nele.
   eventos); `src/modo-kite.js` tem a escolha (cena `kite`), a corrida (`kite-corrida`, com uma câmera
   por time; o que é só de um time fica escondido da outra câmera com `camera.ignore`) e o painel
   (`kite-hud`, com pausa e fim). Ao mexer no mapa ou na física, rode `node tools/kite.js`.
-- **Mercado:** mesma divisão. `src/mercado-regras.js` tem a planta, os produtos, a lista e as manias;
+- **Mercado:** mesma divisão. `src/mercado-regras.js` tem a planta, os produtos, as listas (uma por time, `p.listas[t]`) e as manias;
   `src/modo-mercado.js` tem a escolha (cena `mercado`), a loja (`mercado-loja`, uma câmera por time,
   zoom 3) e o painel (`mercado-hud`, lista, avisos, pausa e fim). Ao mexer, rode `node tools/mercado.js`.
 - **Torneio:** `src/torneio.js` (cenas `torneio`, que escolhe quantas partidas de cada modo, e

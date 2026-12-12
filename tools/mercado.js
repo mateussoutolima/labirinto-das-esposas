@@ -13,11 +13,12 @@ const PROCURA = [3, 15]; // segundos "procurando" cada produto (gente não sabe 
 
 function dist(a, b) { const p = R.caminho(a[0], a[1], b[0], b[1]); return p ? p.length - 1 : Infinity; }
 
-// Uma pessoa fazendo as compras. mania: null | 'esquece' | 'gatos'. Devolve o tempo até pagar.
-function comprar(part, mania, rng) {
-  let pos = R.entradas()[2];
+// Uma pessoa do time `time` fazendo as compras da lista dele, saindo da entrada dele.
+// mania: null | 'esquece' | 'gatos'. Devolve o tempo até pagar.
+function comprar(part, mania, rng, time) {
+  let pos = R.entradas()[R.LARGADA[time]];
   let t = 0;
-  const falta = part.lista.slice();
+  const falta = part.listas[time].slice();
   let ultimaPega = null, esqueceu = 0, proxEsquece = R.MANIAS.Bruno.aPartirDe;
   let animoAte = -1; // ânimo depois de uma mania: anda mais rápido
   let farejou = false; // gato que veio junto mostra onde está o próximo produto
@@ -72,20 +73,24 @@ function comprar(part, mania, rng) {
 
 const rng = Math.random;
 const fmt = (s) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-console.log(`Mercado: ${N} partidas por linha (mesma loja e mesma lista para os dois)\n`);
-console.log('itens  sem mania   Bruno (+atraso, vence)   Jureg (+atraso, vence)   Bruno x Jureg');
+console.log(`Mercado: ${N} partidas por linha (mesma loja, uma lista para cada time, sem produto em comum)\n`);
+console.log('itens  sem mania   Bruno (+atraso, vence)   Jureg (+atraso, vence)   Bruno x Jureg   Time A x B (sem mania)');
 for (const itens of [4, 6, 8, 10, 12]) {
-  const tt = { n: 0, b: 0, j: 0 }, vit = { b: 0, j: 0, bj: 0 };
+  const tt = { n: 0, b: 0, j: 0 }, vit = { b: 0, j: 0, bj: 0, a: 0 };
   for (let k = 0; k < N; k++) {
     const part = R.novaPartida({ itens });
-    const n = comprar(part, null, rng), n2 = comprar(part, null, rng);
-    const b = comprar(part, 'esquece', rng), j = comprar(part, 'gatos', rng);
+    // quem tem a mania joga num time sorteado; o adversário, no outro
+    const ta = rng() < 0.5 ? 0 : 1, tb = 1 - ta;
+    const n = comprar(part, null, rng, ta), n2 = comprar(part, null, rng, tb);
+    const b = comprar(part, 'esquece', rng, ta), j = comprar(part, 'gatos', rng, ta);
+    const jb = comprar(part, 'gatos', rng, tb);
     tt.n += n; tt.b += b; tt.j += j;
     if (b < n2) vit.b++;
     if (j < n2) vit.j++;
-    if (b < j) vit.bj++;
+    if (b < jb) vit.bj++;
+    if (comprar(part, null, rng, 0) < comprar(part, null, rng, 1)) vit.a++;
   }
   const m = (x) => x / N;
   console.log(`${String(itens).padStart(5)}  ${fmt(m(tt.n)).padStart(8)}   ${fmt(m(tt.b))} (+${(m(tt.b) - m(tt.n)).toFixed(0)} s, ${(vit.b / N * 100).toFixed(0)}%)`.padEnd(48) +
-    `   ${fmt(m(tt.j))} (+${(m(tt.j) - m(tt.n)).toFixed(0)} s, ${(vit.j / N * 100).toFixed(0)}%)`.padEnd(28) + `   ${(vit.bj / N * 100).toFixed(0)}%`);
+    `   ${fmt(m(tt.j))} (+${(m(tt.j) - m(tt.n)).toFixed(0)} s, ${(vit.j / N * 100).toFixed(0)}%)`.padEnd(28) + `   ${(vit.bj / N * 100).toFixed(0)}%`.padEnd(16) + `   ${(vit.a / N * 100).toFixed(0)}% x ${(100 - vit.a / N * 100).toFixed(0)}%`);
 }

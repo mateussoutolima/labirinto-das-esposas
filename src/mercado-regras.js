@@ -147,15 +147,15 @@
     return prod;
   }
 
-  // Lista com n produtos, espalhados pelo maior número de seções possível.
-  function sortearLista(n, rng) {
+  // Lista com n produtos, espalhados pelo maior número de seções possível, sem os de `fora`.
+  function sortearLista(n, rng, fora) {
     const secoes = embaralhar(Object.keys(PRODUTOS), rng);
     const lista = [];
     let volta = 0;
     while (lista.length < n && volta < 10) {
       for (const s of secoes) {
         if (lista.length >= n) break;
-        const opc = PRODUTOS[s].map((p) => p[0]).filter((id) => !lista.includes(id));
+        const opc = PRODUTOS[s].map((p) => p[0]).filter((id) => !lista.includes(id) && !(fora && fora.includes(id)));
         if (opc.length) lista.push(opc[Math.floor(rng() * opc.length)]);
       }
       volta++;
@@ -239,18 +239,51 @@
     return out;
   }
 
+  // Casas andadas para fazer a lista a partir de `de`, indo sempre ao produto mais perto e depois
+  // ao caixa mais perto. Serve para as duas listas darem o mesmo trabalho.
+  function percurso(prod, lista, de) {
+    let pos = de, total = 0;
+    const falta = lista.slice();
+    while (falta.length) {
+      const dd = distancias(pos[0], pos[1]);
+      let melhor = null;
+      for (const id of falta) for (const o of ondePegar(prod, id)) {
+        const d = dd(o.chao[0], o.chao[1]);
+        if (!melhor || d < melhor.d) melhor = { d, id, chao: o.chao };
+      }
+      total += melhor.d; pos = melhor.chao;
+      falta.splice(falta.indexOf(melhor.id), 1);
+    }
+    const dc = distancias(pos[0], pos[1]);
+    return total + Math.min(...ondePagar().map((o) => dc(o.chao[0], o.chao[1])));
+  }
+
+  // Cada time tem a sua lista, sem nenhum produto em comum com a do outro (assim um não copia o
+  // outro pela TV). A do segundo time é a que, entre várias sorteadas, dá o percurso mais parecido
+  // com o do primeiro, cada um saindo da sua entrada.
+  const LARGADA = [1, 4]; // índice em entradas() de onde cada time sai
   function novaPartida(opts) {
     const seed = opts.semente || Math.floor(Math.random() * 1e9);
     const rng = rngDe(seed);
     const prod = arrumarPrateleiras(rng);
-    const lista = sortearLista(opts.itens || 6, rng);
+    const n = opts.itens || 6;
+    const ent = entradas();
+    const la = sortearLista(n, rng);
+    const alvo = percurso(prod, la, ent[LARGADA[0]]);
+    let lb = null, dif = Infinity;
+    for (let k = 0; k < 40 && dif > 0; k++) {
+      const c = sortearLista(n, rng, la);
+      const d = Math.abs(percurso(prod, c, ent[LARGADA[1]]) - alvo);
+      if (d < dif) { lb = c; dif = d; }
+    }
+    const listas = [la, lb];
     const gatosPos = sortearGatos(rng, MANIAS.Jureg.gatos.length);
-    return { seed, prod, lista, gatosPos, rng };
+    return { seed, prod, listas, gatosPos, rng };
   }
 
   const api = {
     W, H, PLANTA, SECOES, ANIMO, PONTOS, pontuar, COR_SECAO, PRODUTOS, NOME, SECAO_DE, MANIAS, maniaDe, duracaoGato,
-    SOLIDO, ehPrateleira, livre, dentro, novaPartida, caminho, distancias, acessos, ondePegar, ondePagar, entradas, avista, rngDe,
+    SOLIDO, ehPrateleira, livre, dentro, novaPartida, caminho, distancias, acessos, ondePegar, ondePagar, entradas, avista, rngDe, percurso, LARGADA,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.MercadoRegras = api;
