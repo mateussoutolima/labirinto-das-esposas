@@ -53,6 +53,10 @@ acrescente uma entrada nele.
   `obstaculos.py`, `obstaculo_matheus.py`, `magic_braulio.py`, `gatos_jureg.py`, `cachorros_kitcao.py` e `desafio_sulei.py` fazem obstáculos e
   itens de busca, `festa.py` a batida padrão da festa, `luta_itens.py` os cenários, a torcida, os efeitos e os sons do Ringue
   e `vinheta.py` a vinheta de encontro. Eles precisam de Pillow e, para áudio, de `ffmpeg`.
+- **Caçar bugs:** a skill `bug-hunt` (`.claude/skills/bug-hunt/`) guia a revisão adversarial com um
+  catálogo de falhas de jogos parecidos. `node tools/varredura.js [--sim]` confere montagem, cheiros de
+  bug e (com `--sim`) todos os simuladores; `node tools/sementes.js [n]` joga milhares de labirintos e
+  confere que todos têm solução; `tools/macaco.js` é um teste de teclas ao acaso para rodar no navegador.
 - Não há testes automatizados, lint nem package manager. Para conferir sintaxe, use
   `node --check src/<arquivo>.js`.
 - **Testar no navegador:** a partida começa no título com Enter. Por automação, a tecla precisa

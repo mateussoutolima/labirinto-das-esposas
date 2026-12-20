@@ -3,6 +3,26 @@
 Registro do que mudou, do que foi decidido e do que falta. A entrada mais nova vem primeiro.
 Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é público.
 
+## 20/12/2026
+
+### Feito
+- Skill `bug-hunt` (`.claude/skills/bug-hunt/`): roteiro de caça a bugs e melhorias em 6 passos
+  (escopo, varredura, catálogo, confirmar, relatório, registro), com um catálogo de ~80 classes de
+  falha ligadas ao nosso código. Ele saiu de uma pesquisa em 7 frentes, guardada com as fontes em
+  `pesquisa/`: bugs de Phaser e HTML5, jogos de festa em tela dividida, falhas por gênero e métodos de
+  QA, buscas próprias para o Labirinto, os modos em tempo real e Duelo, Torneio e dia da festa, e as
+  issues do repositório base (Monster Tamer).
+- Ferramentas novas: `tools/varredura.js` (montagem, cheiros de bug e, com `--sim`, todos os
+  simuladores), `tools/sementes.js` (milhares de labirintos jogados por um resolvedor com as regras do
+  jogo; testado com erros plantados) e `tools/macaco.js` (teclas ao acaso no navegador, com medida de
+  erros, travas e vazamentos).
+- Primeira rodada das ferramentas: tudo ✓ e várias pistas anotadas em
+  `.claude/skills/bug-hunt/historico.md`. Por exemplo, os efeitos tocados com o som bloqueado tocam
+  todos juntos quando o som é liberado.
+
+### Falta
+- [ ] Rodar o primeiro bug hunt completo e verificar as pistas do histórico da skill.
+
 ## 12/12/2026
 
 ### Decidido
