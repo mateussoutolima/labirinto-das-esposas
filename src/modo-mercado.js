@@ -13,7 +13,7 @@
   const COR = (t) => CONFIG.times[t].cor;
   const NOMET = (t) => CONFIG.times[t].nome;
   const corInt = (t) => G.hexToInt(COR(t));
-  const sfx = (scene, key, volume) => { if (scene.cache.audio.exists(key)) scene.sound.play(key, { volume: volume || 0.6 }); };
+  const sfx = (scene, key, volume) => { if (scene.cache.audio.exists(key) && G.somLivre(scene)) scene.sound.play(key, { volume: volume || 0.6 }); };
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
   function opcoes(t) {
@@ -723,7 +723,7 @@
     }
     sair(k) {
       this.sound.stopAll();
-      Music.key = null; Music.current = null; Music.jingle = null;
+      Music.silence(); // destrói a música (só parar deixava um som sobrando a cada saída)
       const dados = this.loja.dados;
       this.scene.stop('mercado-loja');
       this.scene.start(k === 'torneio' ? 'torneio-placar' : k === 0 ? 'mercado-loja' : k === 1 ? 'mercado' : Torneio.volta(), k === 0 ? dados : undefined); // start também fecha este painel

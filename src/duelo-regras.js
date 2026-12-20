@@ -108,12 +108,14 @@
       f.carga = null;
       ev.push({ t: 'texto', s: `Passaram os 5 minutinhos... ${f.nome} finalmente fez!` });
       golpear(d, lado, g, rng, ev);
+      f.ultEscudo = false;
       fimDaVez(d, lado, ev);
       return { ev, perdeu: true };
     }
     if (f.st.sono && rng() < MOD.sono) {
       ev.push({ t: 'status', alvo: lado, efeito: 'sono' });
       ev.push({ t: 'texto', s: `${f.nome} cochilou e perdeu a vez!` });
+      f.ultEscudo = false; // a vez perdida separa um escudo do outro
       fimDaVez(d, lado, ev);
       return { ev, perdeu: true };
     }
@@ -134,6 +136,7 @@
       ev.push({ t: 'status', alvo: lado, efeito: 'confuso' });
       ev.push({ t: 'texto', s: `${f.nome} está confuso... se atrapalhou todo!` });
       ev.push({ t: 'dano', alvo: lado, hp: f.hp, v: MOD.autodano });
+      f.ultEscudo = false;
       fimDaVez(d, lado, ev);
       return ev;
     }

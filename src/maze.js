@@ -406,10 +406,14 @@
       return mz.grooms.length === meus.length && mz.obstacles.length === obs.length && mz.bichos.length === bichos && !!mz.gate && !!mz.pickaxe;
     };
     let mazes;
-    for (let i = 0; i < 50; i++) {
-      const s = (seed + i * 7919) >>> 0;
-      mazes = teams.map((t) => generate(cells, s, wizardsCfg, groomsCfg, obstaclesCfg, t, opts));
-      if (mazes.every((mz, k) => completo(mz, teams[k]))) break;
+    // se nenhuma planta deste tamanho comportar tudo (tamanho fixo pequeno demais no config.js), cresce
+    // o labirinto em vez de deixar marido de fora (com 0 maridos, a saída nunca abria)
+    for (let c = cells; c <= cells + 6; c++) {
+      for (let i = 0; i < 50; i++) {
+        const s = (seed + i * 7919) >>> 0;
+        mazes = teams.map((t) => generate(c, s, wizardsCfg, groomsCfg, obstaclesCfg, t, opts));
+        if (mazes.every((mz, k) => completo(mz, teams[k]))) return mazes;
+      }
     }
     return mazes;
   }

@@ -20,7 +20,7 @@
   let frameTaps = new Set(); // as teclas apertadas que valem para este quadro (lidas pelas cenas)
   window.addEventListener('keydown', (e) => {
     held.add(e.code);
-    tapped.add(e.code);
+    if (!e.repeat) tapped.add(e.code); // a repetição automática de tecla segurada não é toque novo
     if (e.code.startsWith('Arrow') || e.code === 'Space' || e.code === 'Tab') e.preventDefault();
   });
   window.addEventListener('keyup', (e) => held.delete(e.code));
@@ -97,6 +97,14 @@
       const n = {};
       for (const b of BUTTONS) n[b] = k[b].some((c) => held.has(c) || tapped.has(c)) || !!p[b] || (this.team === 0 && (vHeld.has(b) || vTapped.has(b)));
       if (Input.blocked) for (const b of BUTTONS) if (b !== 'festa') n[b] = false; // durante a festa só o botão da festa vale
+      // fim da festa: o que ainda está apertado (ex.: o A + B que a desligou no celular) não é aperto novo
+      if (this.bloqueado && !Input.blocked) this.prev = { ...n };
+      this.bloqueado = Input.blocked;
+      // botão solto: a repetição de menu esquece o aperto antigo (senão um direcional segurado fora de
+      // menu, andando, rolava sozinho o cursor do próximo menu, como o da pausa)
+      for (const b of BUTTONS) if (!n[b]) delete this.repeatAt[b];
+      // a direção apertada por último vale (segurar cima e apertar direita vira a esquina)
+      for (const d of ['up', 'down', 'left', 'right']) if (n[d] && !this.prev[d]) this.ultimaDir = d;
       this.now = n;
     }
     isDown(b) { return !!this.now[b]; }
@@ -110,6 +118,7 @@
       return false;
     }
     dir() {
+      if (this.ultimaDir && this.now[this.ultimaDir]) return this.ultimaDir;
       if (this.now.up) return 'up';
       if (this.now.down) return 'down';
       if (this.now.left) return 'left';

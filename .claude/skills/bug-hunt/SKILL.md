@@ -64,6 +64,10 @@ arquivo da festa). Cada um recebe as linhas do catálogo do seu grupo, este pass
 devolve achados com reprodução e pistas não confirmadas. Os testes de navegador ficam com você (um
 navegador só).
 
+O front conta tanto quanto as regras: todo escopo que toque tela inclui a passada visual
+(`navegador.md`, roteiro 15) e a seção 11b do catálogo (sobreposição, texto contra estado, animações,
+as duas metades respondendo igual).
+
 Procure também fora do catálogo: o que o jogo faz de diferente de outros jogos é onde mais mora bug
 novo (duas metades da tela, cenas reaproveitadas, ajudas por tempo, o agito, o torneio).
 

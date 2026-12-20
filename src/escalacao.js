@@ -97,7 +97,7 @@
       this.esc[i] = ORDEM[(k + 1) % ORDEM.length];
       Escalacao.ultimo = this.esc.slice();
       if (t != null) Input.rumble(t, 80, 0.4);
-      if (this.cache.audio.exists('sfx_magia')) this.sound.play('sfx_magia', { volume: 0.3 });
+      if (this.cache.audio.exists('sfx_magia') && G.somLivre(this)) this.sound.play('sfx_magia', { volume: 0.3 });
       const c = this.cards[i];
       this.tweens.killTweensOf(c.tag);
       c.tag.setScale(1);

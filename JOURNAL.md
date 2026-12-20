@@ -3,6 +3,27 @@
 Registro do que mudou, do que foi decidido e do que falta. A entrada mais nova vem primeiro.
 Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é público.
 
+## 20/12/2026 (primeiro bug hunt)
+
+### Feito
+- Primeiro bug hunt completo com a skill `bug-hunt`: quatro revisores, testes no navegador e uma
+  passada visual pelos cinco modos. Detalhes, reproduções e propostas em
+  `.claude/skills/bug-hunt/historico.md`.
+- Corrigidos: o torneio acabava com um B só no placar (agora pede B duas vezes); entrada (repetição de
+  menu herdada, repetição automática do teclado, botões soltos ao fim do agito, direção mais recente
+  vale); o A/B que fechava a pausa do Ringue virava golpe; visão do marido atravessando obstáculo;
+  ajuda e agito no meio do passo; labirinto pequeno demais agora cresce; contador de aventura; pedra
+  do Kite freando por quadro; escudo do Duelo; efeitos presos com som bloqueado; música que sobrava
+  ao sair pela pausa; aba escondida andando o relógio.
+- `tools/duracao.js`: o robô não fica mais parado esperando ajuda. Com 3 maridos por time, o
+  vencedor chega em ~16 min (80% entre 15:11 e 17:35).
+- Testes novos: `tools/entrada.js` e `tools/torneio.js`. A skill ganhou a seção visual do catálogo
+  (11b) e o roteiro de passada visual.
+
+### Falta
+- [ ] Decidir as propostas de equilíbrio, regra e visual listadas no histórico da skill (Duelo:
+  quem começa; Kite: empate no quadro; relógio central sobreposto; última ajuda do Labirinto).
+
 ## 20/12/2026
 
 ### Feito

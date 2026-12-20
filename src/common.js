@@ -11,6 +11,14 @@
   const FONT_TITLE = '"Press Start 2P"';
   const FONT_TEXT = 'VT323';
 
+  // efeito sonoro só toca com o som liberado: com o navegador bloqueando (antes do primeiro clique ou
+  // tecla; botão de controle não conta) ou com a janela sem foco, o efeito ficaria preso e tocaria
+  // junto com todos os outros quando o som voltasse
+  function somLivre(scene) {
+    const s = scene.sound;
+    return !s.locked && (!s.context || s.context.state === 'running');
+  }
+
   function txt(scene, x, y, s, size, color, opts) {
     const st = Object.assign({
       fontFamily: size === 'title' || (opts && opts.pixel) ? FONT_TITLE : FONT_TEXT,
@@ -84,5 +92,5 @@
     return { walkTex, base, portrait, scale };
   }
 
-  window.G = { SOLO, groomLook, W, H, GAP, HALF, ZOOM, TILE, FONT_TITLE, FONT_TEXT, txt, box, Bar, wait, fmtTime, hexToInt };
+  window.G = { SOLO, groomLook, W, H, GAP, HALF, ZOOM, TILE, FONT_TITLE, FONT_TEXT, txt, box, Bar, wait, fmtTime, hexToInt, somLivre };
 })();

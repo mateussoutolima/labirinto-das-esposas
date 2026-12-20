@@ -20,6 +20,17 @@
           : [Scenes.Boot, Scenes.Modes, InstrucoesScene, Scenes.Title, EscalacaoScene, ...WorldScenes, ...UIScenes, Scenes.End, ControlesScene, DiscoScene, Scenes.Pause, ...(window.DueloScenes || []), ...(window.KiteScenes || []), ...(window.MercadoScenes || []), ...(window.LutaScenes || []), ...(window.TorneioScenes || [])],
       });
       game.events.on('prestep', () => Input.update());
+      // aba escondida (ou tela que dormiu): o relógio das cenas pula esse tempo todo de uma vez. No
+      // Labirinto, o relógio da partida e as ajudas por tempo não devem contá-lo (como na pausa, que já
+      // desconta o próprio tempo; com a pausa aberta, quem desconta é ela)
+      let escondidaEm = null;
+      game.events.on(Phaser.Core.Events.HIDDEN, () => { escondidaEm = performance.now(); });
+      game.events.on(Phaser.Core.Events.VISIBLE, () => {
+        if (escondidaEm == null) return;
+        const longe = performance.now() - escondidaEm;
+        escondidaEm = null;
+        if (window.Match && Match.winner == null && Match.startAt && !game.scene.isActive('pausa')) Match.startAt += longe;
+      });
       window.game = game;
       if (window.onGameReady) window.onGameReady(game);
     });

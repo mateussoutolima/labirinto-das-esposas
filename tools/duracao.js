@@ -148,18 +148,25 @@ function time(mz) {
     // marido ou mago já à vista: vai até ele
     const seen = [...grooms, ...wizards].filter((c) => !c.done && known.has(c.x + ',' + c.y));
     const goalOf = (nx, ny) => {
+      // a picareta à vista e ainda não pega (antes, o robô só a pegava se passasse por cima)
+      if (!st.pick && mz.pickaxe && known.has(mz.pickaxe.x + ',' + mz.pickaxe.y) && nx === mz.pickaxe.x && ny === mz.pickaxe.y) return true;
+      // obstáculo que já dá para abrir (dono junto, itens achados): voltar até ele
+      if (obstacles.some((o) => !o.open && groomDone(o.groomIdx) && semBicho(o) && known.has(o.x + ',' + o.y) && Math.abs(nx - o.x) + Math.abs(ny - o.y) === 1)) return true;
       if (bichos.some((b) => !b.done && known.has(b.x + ',' + b.y) && nx === b.x && ny === b.y)) return true;
       if (seen.some((c) => Math.abs(nx - c.x) + Math.abs(ny - c.y) === 1)) return true;
       const o = objective();
-      if (st.compass || (exitOpen() && known.has(mz.exit.x + ',' + mz.exit.y))) {
+      if ((st.compass && !semB) || (exitOpen() && known.has(mz.exit.x + ',' + mz.exit.y))) {
         if (o === mz.exit && !exitOpen()) return D.some(([ex, ey]) => !known.has((nx + ex) + ',' + (ny + ey)));
         return Math.abs(nx - o.x) + Math.abs(ny - o.y) <= (o === mz.exit || bichos.includes(o) ? 0 : 1);
       }
       return D.some(([ex, ey]) => !known.has((nx + ex) + ',' + (ny + ey)));
     };
-    const prev = new Map([[st.px + ',' + st.py, null]]);
+    // com a bússola, vai direto ao objetivo; se ele estiver atrás de pedra ou obstáculo, explora
+    let semB = false, prev, goal = null;
+    for (;;) {
+    prev = new Map([[st.px + ',' + st.py, null]]);
     const q = [[st.px, st.py]];
-    let goal = null;
+    goal = null;
     for (let i = 0; i < q.length && !goal; i++) {
       const [x, y] = q[i];
       for (const [dx, dy] of D) {
@@ -171,6 +178,9 @@ function time(mz) {
         q.push([nx, ny]);
         if (goalOf(nx, ny)) { goal = k; break; }
       }
+    }
+      if (goal || semB) break;
+      semB = true;
     }
     if (!goal) { // nada novo à vista: esperar a próxima ajuda
       st.t += 10; ajudas();

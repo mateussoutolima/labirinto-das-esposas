@@ -111,13 +111,14 @@
         if (this.testGroom) this.teleportNear(this.testGroom.x, this.testGroom.y);
       }
 
-      this.events.on('shutdown', () => { this.tweens.killAll(); });
+      this.events.once('shutdown', () => { this.tweens.killAll(); });
       // modo festa: todo mundo para e dança na batida
       const onBeat = (n) => this.danceBeat(n);
       const onDisco = (on) => this.setDisco(on);
       this.game.events.on('disco-beat', onBeat);
       this.game.events.on('disco', onDisco);
       this.events.once('shutdown', () => { this.game.events.off('disco-beat', onBeat); this.game.events.off('disco', onDisco); });
+      this.refreshExit(); // um labirinto sem maridos para este time já começa com a saída aberta
     }
 
     dancers() {
@@ -372,6 +373,7 @@
       const t = this.tileAt(this.px, this.py);
       if (t === T.FLOWERS) sfx(this, 'sfx_passo', 0.2);
       if (t === T.EXIT_OPEN) { this.ui.win(); return; }
+      if (window.Disco && Disco.on) return; // durante a festa ninguém começa aventura
       const g = this.spotted();
       if (g) this.challenge(g);
     }
@@ -386,8 +388,10 @@
         for (let k = 1; k <= SIGHT; k++) {
           const x = g.x + dx * k, y = g.y + dy * k;
           const tt = this.tileAt(x, y);
-          if (tt === T.WALL || tt === T.ROCK) break;
           if (x === this.px && y === this.py) return g;
+          // obstáculo, mago e outro marido também tapam a visão (senão ele atravessava o obstáculo
+          // fechado até a esposa e era pego sem que o obstáculo abrisse)
+          if (tt === T.WALL || tt === T.ROCK || this.obstacleAt(x, y) || this.wizardAt(x, y) || this.groomAt(x, y)) break;
         }
       }
       return null;

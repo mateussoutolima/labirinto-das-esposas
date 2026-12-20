@@ -26,7 +26,7 @@
     }
   }
 
-  function sfx(scene, key, volume) { if (scene.cache.audio.exists(key)) scene.sound.play(key, { volume: volume || 0.6 }); }
+  function sfx(scene, key, volume) { if (scene.cache.audio.exists(key) && G.somLivre(scene)) scene.sound.play(key, { volume: volume || 0.6 }); }
 
   // ================================================================ escolha dos maridos
   class Escolha extends Phaser.Scene {
@@ -686,7 +686,7 @@
       this.run++;
       this.menu = null;
       this.sound.stopAll();
-      Music.key = null; Music.current = null; Music.jingle = null;
+      Music.silence(); // destrói a música (só parar deixava um som sobrando a cada saída)
       if (k === 0) this.scene.restart({ times: this.times });
       else this.scene.start(k === 'torneio' ? 'torneio-placar' : k === 1 ? 'duelo' : Torneio.volta());
     }

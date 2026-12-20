@@ -76,7 +76,7 @@
       j.play();
     },
   };
-  window.sfx = (scene, key, vol) => { if (scene.cache.audio.exists(key)) scene.sound.play(key, { volume: vol || 0.6 }); };
+  window.sfx = (scene, key, vol) => { if (scene.cache.audio.exists(key) && G.somLivre(scene)) scene.sound.play(key, { volume: vol || 0.6 }); };
 
   // apaga o fundo liso de uma foto, a partir das bordas (a cor do canto de cima é o fundo)
   function semFundo(img) {
@@ -565,7 +565,7 @@
     quit() {
       this.leaving = true;
       this.sound.stopAll();
-      Music.key = null; Music.current = null; Music.jingle = null;
+      Music.silence(); // destrói a música (só parar deixava um som sobrando a cada saída)
       backToTitle(this); // volta à tela de escolha dos lados
     }
   }

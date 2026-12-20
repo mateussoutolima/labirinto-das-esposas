@@ -151,13 +151,14 @@
       }
       this.tweens.add({ targets: this.rodape, alpha: 0.35, duration: 700, yoyo: true, repeat: -1 });
       this.fim = fim; this.lider = lider;
+      this.rodapeTexto = this.rodape.text; this.sairAte = 0;
       this.since = this.time.now + 900; // o aperto que fechou a partida não pula o placar
       Music.play(this, 'musica_titulo');
     }
     campeao(t) {
       const b = txt(this, W / 2, 452, `${NOME(t).toUpperCase()} É CAMPEÃ!`, 22, COR(t), { pixel: true, stroke: '#202030', strokeThickness: 8 }).setOrigin(0.5).setScale(0);
       this.tweens.add({ targets: b, scale: 1, duration: 600, ease: 'Back.easeOut', delay: 300 });
-      if (this.cache.audio.exists('jingle_encontro')) this.sound.play('jingle_encontro', { volume: 0.7 });
+      if (this.cache.audio.exists('jingle_encontro') && G.somLivre(this)) this.sound.play('jingle_encontro', { volume: 0.7 });
       Input.buzz(t, 'captura');
       const cor = Phaser.Display.Color.HexStringToColor(COR(t)).color;
       for (let i = 0; i < 60; i++) {
@@ -170,8 +171,12 @@
       const a = Input.anyJustDown('a') || Input.anyJustDown('start') || Input.keyTapped('Enter');
       const b = Input.anyJustDown('b') || Input.keyTapped('Escape');
       if (!this.fim) {
+        // sair no meio do torneio pede confirmação: B é o "voltar" de todas as telas e todas levam a este
+        // placar, então dois B sem querer acabavam com o torneio
+        if (this.sairAte && time > this.sairAte) { this.sairAte = 0; this.rodape.setText(this.rodapeTexto); }
         if (a) { this.leaving = true; this.sound.stopAll(); Music.key = null; Torneio.proximo(this); }
-        else if (b) { this.leaving = true; Torneio.encerrar(); this.scene.start('modos'); }
+        else if (b && this.sairAte) { this.leaving = true; Torneio.encerrar(); this.scene.start('modos'); }
+        else if (b) { this.sairAte = time + 3000; this.rodape.setText('Aperte B de novo para SAIR do torneio   •   A: continuar'); }
       } else if (this.lider == null && a) { // desempate: mais uma partida, de um dos jogos do torneio
         this.leaving = true;
         this.sound.stopAll(); Music.key = null;

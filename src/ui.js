@@ -35,7 +35,7 @@
 
       this.buildHud();
       this.countdown();
-      this.events.on('shutdown', () => { this.waiters = []; this.menu = null; });
+      this.events.once('shutdown', () => { this.waiters = []; this.menu = null; });
     }
 
     // ------------------------------------------------------------ HUD
@@ -130,7 +130,7 @@
       this.checkHelp();
       if (this.inp.justDown('falar') && this.time.now >= Match.startAt) this.brideSays();
       // modo festa (surpresa): qualquer jogador (L1/R1, P, ou A+B no celular); só uma das telas cuida disso
-      if (this.team === 0 && Input.anyJustDown('festa') && this.time.now >= Match.startAt && Match.winner == null) Disco.toggle(this);
+      if (this.team === 0 && Input.anyJustDown('festa') && this.time.now >= Match.startAt && Match.winner == null) { Disco.toggle(this); return; }
       const showArrow = this.state.compass && this.mode === 'explore' && this.world && this.world.player;
       this.hud.arrow.setVisible(!!showArrow); this.hud.arrowBg.setVisible(!!showArrow);
       if (showArrow) {
@@ -148,7 +148,9 @@
     // muito do tempo planejado. Só aparecem quando o time está andando (nunca no meio de uma aventura).
     checkHelp() {
       const A = CONFIG.regras.ajudas, st = this.state;
-      if (!A || this.mode !== 'explore' || Match.winner != null || st.finishedAt || !this.world || (window.Disco && Disco.on)) return;
+      // nem no meio de um passo: a ajuda abre um diálogo e o marido que visse a esposa ao fim do passo
+      // ficava sem reagir
+      if (!A || this.mode !== 'explore' || Match.winner != null || st.finishedAt || !this.world || this.world.moving || (window.Disco && Disco.on)) return;
       // os minutos de CONFIG.regras.ajudas valem para 3 maridos; com mais, cada ajuda espera mais
       const fator = Maze.fatorAjudas(Match.mazes[this.team].grooms.length);
       const min = (this.time.now - Match.startAt) / 60000 / fator;
@@ -683,8 +685,10 @@
       c.add(this.add.circle(96, 125, 58, 0xf8dce4));
       c.add(this.add.image(96, 125, look.portrait).setScale(look.scale));
       c.add(txt(this, 170, 76, groom.nome.toUpperCase().slice(0, 14), 14, '#202030', { pixel: true }));
-      const n = Match.mazes[this.team].grooms.findIndex((g) => g.idx === groomIdx);
-      c.add(txt(this, 170, 104, `Aventura ${n + 1} de ${Match.mazes[this.team].grooms.length}`, 26, '#a05070'));
+      // conta na ordem em que o time encontra os maridos (a posição no caminho mostrava "2 de 3" no primeiro)
+      const total = Match.mazes[this.team].grooms.length;
+      const n = Math.min(total, this.state.captured.filter((k) => k !== groomIdx).length + 1);
+      c.add(txt(this, 170, 104, `Aventura ${n} de ${total}`, 26, '#a05070'));
       c.add(txt(this, 170, 134, 'Prêmio: ???', 26, '#6878a8'));
       c.setAlpha(0);
       this.tweens.add({ targets: c, alpha: 1, duration: 250 });

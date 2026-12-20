@@ -373,15 +373,20 @@
       } else k.vel *= Math.max(0, 1 - FIS.raspar * frente * dt);
       k.raspando = true;
     } else k.raspando = false;
+    let tocou = false;
     for (const r of MAPA.pedras) {
       const d = Math.hypot(k.x - r.x, k.y - r.y), min = r.r + 18;
       if (d < min) {
         const ux = (k.x - r.x) / (d || 1), uy = (k.y - r.y) / (d || 1);
         k.x = r.x + ux * min; k.y = r.y + uy * min;
-        if (k.vel > 60 && ev) ev.push({ t: 'bateu', k: i, ilha: !!r.ilha });
-        k.vel *= FIS.batida;
+        // batida cheia só ao encostar; colada na pedra, atrito por segundo (antes freava a cada quadro:
+        // quase parava, e mais ainda em tela de 120/144 Hz)
+        if (!(k.naPedra > 0)) { if (k.vel > 60 && ev) ev.push({ t: 'bateu', k: i, ilha: !!r.ilha }); k.vel *= FIS.batida; }
+        else k.vel *= Math.max(0, 1 - FIS.raspar * dt);
+        tocou = true;
       }
     }
+    k.naPedra = tocou ? 0.25 : Math.max(0, (k.naPedra || 0) - dt);
   }
 
   function cortar(c, k, i, outro, ev) {

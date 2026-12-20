@@ -29,6 +29,10 @@ mudou desde o último ensaio; não marque como feito o que você não viu.
 12. Do ponto mais longe do sofá, ler uma fala de diálogo, o HUD de meia tela e o placar.
 13. Fechar as outras abas.
 
+- Com o notebook da festa: segurar uma tecla de direção e abrir a pausa; segurar Esc; fechar a pausa
+  do Ringue com A segurado. Nada deve andar sozinho (testado em node; conferir no teclado real).
+- Ouvir: as músicas param quando a janela perde o foco? (pista A3)
+
 ## Durante
 14. Alguém lê as instruções em voz alta e diz o objetivo numa frase.
 15. Placar do torneio também no papel.

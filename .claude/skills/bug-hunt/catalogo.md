@@ -40,6 +40,10 @@ O risco número 1 deste jogo: voltar ao título não recria as cenas (CLAUDE.md)
 | E8 | Controle fora do padrão (direcional em eixo/hat, botões trocados) | `padState`, calibração | E | TEC 24, TR 10 |
 | E9 | Toque curto perdido no passo fixo do Ringue (aperto entre dois passos) | `modo-luta.js` (acumulador) | S, L | TR 2, TR 11 |
 | E10 | Celular: botão de toque preso, multitoque, zoom de toque duplo | `src/touch.js` | N (celular), E | TEC 33-35, FES A8 |
+| E11 | Repetição de menu (`repeatAt`) de um aperto antigo rola sozinho o cursor de um menu novo (direcional segurado andando abre a pausa já descendo) | `TeamInput.menu`, `update` | S (`tools/entrada.js`) | 1º bug hunt |
+| E12 | Modo que lê `isDown` (Ringue) transforma o A/B que fechou a pausa em golpe: `engolir()` só vale para `justDown` | `modo-luta.js` pausar, `f.ant` | N, L | 1º bug hunt |
+| E13 | Repetição automática do teclado (`e.repeat`) conta como toque novo em `keyTapped` (Esc pisca a pausa, Enter pula telas) | `input.js` keydown | S (`tools/entrada.js`) | 1º bug hunt |
+| E14 | Fim de um bloqueio de entrada (agito): o que continua apertado vira `justDown` | `Input.blocked` | S (`tools/entrada.js`) | 1º bug hunt |
 
 ## 3. Tempo e taxa de quadros
 | ID | Falha | Onde olhar aqui | Conferir | Ref. |
@@ -48,6 +52,8 @@ O risco número 1 deste jogo: voltar ao título não recria as cenas (CLAUDE.md)
 | T2 | Pico de delta ao voltar de aba escondida ou da tela que dormiu | modos em tempo real, relógios | N (esconder a aba 20 s no meio da corrida/luta) | TEC 18, TR 4 |
 | T3 | Relógio de parede (`Date.now`) contando a pausa e a aba escondida | V lista; `Match.startAt` | V, N (pausar 60 s e ver se as ajudas adiantaram) | TEC 19, FES B4 |
 | T4 | Cronômetro que ignora pausa ou dá para explorar pausando | ajudas, Mercado de memória, Ringue | N | FES B4 |
+| T5 | Atrito ou freada aplicado por quadro e não por segundo (`vel *= k` sem `dt`): pior em tela de 120/144 Hz | `*-regras.js` | S (mesma cena a 30/60/144 Hz) | 1º bug hunt |
+| T6 | Aba escondida: `time.now` pula e relógio e ajudas andam | `main.js` HIDDEN/VISIBLE | N (`game.events.emit('hidden')`) | 1º bug hunt |
 
 ## 4. Fluxo da partida, fim e empate
 | ID | Falha | Onde olhar aqui | Conferir | Ref. |
@@ -58,6 +64,8 @@ O risco número 1 deste jogo: voltar ao título não recria as cenas (CLAUDE.md)
 | F4 | Sair sem querer acaba a partida ou o torneio | B/Esc/Start em toda tela | N (segurar B, Esc e Start 200 ms em cada tela do torneio) | FES B9, DTD C20 |
 | F5 | Perdedor travado ou ignorado depois da vitória do outro | telas congeladas, `End` | N | FES C1 |
 | F6 | Torneio: vitória contada duas vezes ou nenhuma; empate sem regra; recarregar perde tudo | `Torneio.vitoria`, `torneio-placar` | L, N | GEN A7, DTD C15-C21 |
+| F7 | Empate no mesmo quadro decidido pela ordem do laço (time A primeiro): chegada, tesourada, caixa | `passo` dos modos | S (montar os dois no mesmo quadro) | 1º bug hunt |
+| F8 | Quem começa vence (por turnos) e o simulador esconde porque sorteia quem começa | `duelo.js` | S (separar por quem começa) | 1º bug hunt |
 
 ## 5. Labirinto
 | ID | Falha | Onde olhar aqui | Conferir | Ref. |
@@ -72,6 +80,9 @@ O risco número 1 deste jogo: voltar ao título não recria as cenas (CLAUDE.md)
 | L8 | Injustiça entre os times na mesma planta (rota ótima de um bem maior) | `generatePair` | S (distribuição da diferença por semente, não só a média) | LAB A17 |
 | L9 | Espiar a outra metade da TV vira informação demais (mesma planta, maridos no mesmo lugar) | design | L, conversa com o coordenador | LAB A24, FES D4 |
 | L10 | Texto longo demais para a caixa ou para ler em grupo na metade da tela | `maridos/*.js`, `UI.say` | S (medir o maior texto), N (print) | LAB A25, GEN A2 |
+| L11 | Visão do marido atravessa obstáculo, mago ou outro marido | `World.spotted`, `challenge` | S (`sementes.js`), L | 1º bug hunt |
+| L12 | Ajuda por tempo ou agito no meio de um passo engole ou dispara o encontro | `checkHelp`, `world.moving`, `arrived` | L, N | 1º bug hunt |
+| L13 | Robô do simulador fica parado esperando ajuda (picareta à vista, objetivo atrás de pedra): números calibrados errados | `tools/duracao.js` | S (contar times parados) | 1º bug hunt |
 
 ## 6. Duelo (por turnos)
 | ID | Falha | Onde olhar aqui | Conferir | Ref. |
@@ -82,6 +93,7 @@ O risco número 1 deste jogo: voltar ao título não recria as cenas (CLAUDE.md)
 | D4 | Vantagem de quem começa; estratégia dominante | `tools/duelo.js` | S (separar por quem começou; liga de robôs) | DTD C8-C10 |
 | D5 | Usos limitados chegando a 0 e ainda selecionáveis | especiais (2 usos), escudo que não repete | S, N | MT 12 |
 | D6 | Vez perdida sem explicação na tela (sono, carga) | `modo-duelo.js` | N | DTD C14 |
+| D7 | Regra "não pode duas vezes seguidas" não zera quando a vez é perdida (sono, confusão) | `ultEscudo` | S | 1º bug hunt |
 
 ## 7. Kite (corrida)
 | ID | Falha | Onde olhar aqui | Conferir | Ref. |
@@ -126,6 +138,21 @@ O risco número 1 deste jogo: voltar ao título não recria as cenas (CLAUDE.md)
 | V3 | Overscan corta bordas e HUD | margens | E (HUD dentro dos 90% do meio) | FES D2, DTD C24 |
 | V4 | Informação só por cor (times, itens) | HUD, marcas | L, N | FES D3 |
 | V5 | Pixel art borrado com escala não inteira | `pixelArt`, `Scale.FIT` | N, E | TEC 42-43 |
+
+## 11b. Visual, animação e dinâmica na tela
+Vale para todo escopo que mexa em tela. Pede print de verdade, das duas metades e no meio do movimento.
+| ID | Falha | Onde olhar aqui | Conferir | Ref. |
+|---|---|---|---|---|
+| G1 | HUD sobreposto: relógio central em cima de posição/nome do time, aviso em cima do HUD | `relogio` (Kite, Mercado), avisos | N (print das duas metades) | 1º bug hunt |
+| G2 | Texto que contradiz o estado (contador, "Aventura n de m", vez de quem, placar) | `ui.js` portrait, HUDs | N, L | 1º bug hunt |
+| G3 | Animação que não termina, termina no lugar errado ou deixa objeto para trás (tween sem `onComplete`, `!` que fica, sprite fora da casa) | `tweens.add`, `destroy` | N (print no meio e depois) | TEC 11-15 |
+| G4 | Duas animações brigando pelo mesmo objeto (tween novo sem matar o antigo: escala, alpha, posição) | `tweens.add` no mesmo alvo | L, N | TEC |
+| G5 | Personagem atravessando ou se sobrepondo a parede, obstáculo, seguidor ou outro personagem | movimento por tween (`challenge`, `summon`, seguidores) | N, S | L5, L6 |
+| G6 | Arte do cenário invadindo a área jogável (paredão, prateleira desenhados maiores que a colisão) | desenho x `*-regras.js` | N (comparar com a colisão) | 1º bug hunt |
+| G7 | Mesma ação com resposta visual diferente nas duas metades (cor, tamanho, efeito só de um time) | cenas por time | N (mesma ação nos dois times) | FES D5 |
+| G8 | Profundidade (`setDepth`) errada: HUD atrás do mundo, escuridão por cima de diálogo | `setDepth` | N | — |
+| G9 | Ritmo das animações: espera longa sem retorno visual, ou animação curta demais para ser lida do sofá | `delay`, `duration`, `G.wait` | N (cronometrar) | X2 |
+| G10 | Transição de cena com quadro vazio, piscada ou objeto da cena anterior visível | `scene.start`, fades | N (print logo depois da troca) | C1 |
 
 ## 12. Arquivo da festa (`dist/`, `file://`) e celular
 | ID | Falha | Onde olhar aqui | Conferir | Ref. |

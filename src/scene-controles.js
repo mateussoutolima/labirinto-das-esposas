@@ -114,8 +114,8 @@
           if (Input.hasCustomMap(pad)) p.kind.setText('Calibrado ✔').setColor('#9ee6a0');
           else if (pad.mapping === 'standard') p.kind.setText('Reconhecido (padrão Xbox) ✔').setColor('#9ee6a0');
           else p.kind.setText('Não reconhecido: calibre para garantir').setColor('#ffb070');
-          if (!this.rest || this.rest.id !== pad.id) this.rest = { id: pad.id, axes: pad.axes.map((v) => (Math.abs(v) > 1.01 ? v : 0)) };
-          const raw = Input.rawActive(pad, this.rest.axes).map((m) => (m.t === 'b' ? 'botão ' + m.i : 'eixo ' + m.i + (m.t === 'h' ? ' (' + m.v + ')' : m.s > 0 ? '+' : '-')));
+          if (!p.rest || p.rest.id !== pad.id) p.rest = { id: pad.id, axes: pad.axes.map((v) => (Math.abs(v) > 1.01 ? v : 0)) };
+          const raw = Input.rawActive(pad, p.rest.axes).map((m) => (m.t === 'b' ? 'botão ' + m.i : 'eixo ' + m.i + (m.t === 'h' ? ' (' + m.v + ')' : m.s > 0 ? '+' : '-')));
           p.raw.setText(raw.length ? 'apertado: ' + raw.join(', ') : 'nada apertado');
         }
         const st = this.cal && this.cal.p === p ? {} : (pad ? Input.padStateOf(pad) : Input.teams[p.team].now);
