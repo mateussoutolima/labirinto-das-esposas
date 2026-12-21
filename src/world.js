@@ -102,6 +102,10 @@
       // a cena é reaproveitada na partida seguinte
       this.testGroom = null; this.testStarted = false;
       this.radarDist = undefined; this.nextBeat = this.lastWallBuzz = 0;
+      // última ajuda: quando vem o próximo marido (ms de partida, contados de Match.startAt, para a
+      // pausa não contar); null = o primeiro vem logo
+      this.proxVinda = null;
+      this.chegaEm = 0; // instante exato em que o passo atual termina (desempate na saída)
 
       // MODO TESTE (index.html?testar=Nome): a esposa já começa do lado desse marido e, depois
       // da aventura, é levada até o obstáculo dele. Serve para cada marido testar a sua jornada.
@@ -111,13 +115,14 @@
         if (this.testGroom) this.teleportNear(this.testGroom.x, this.testGroom.y);
       }
 
-      this.events.on('shutdown', () => { this.tweens.killAll(); });
+      this.events.once('shutdown', () => { this.tweens.killAll(); });
       // modo festa: todo mundo para e dança na batida
       const onBeat = (n) => this.danceBeat(n);
       const onDisco = (on) => this.setDisco(on);
       this.game.events.on('disco-beat', onBeat);
       this.game.events.on('disco', onDisco);
       this.events.once('shutdown', () => { this.game.events.off('disco-beat', onBeat); this.game.events.off('disco', onDisco); });
+      this.refreshExit(); // um labirinto sem maridos para este time já começa com a saída aberta
     }
 
     dancers() {
@@ -177,6 +182,12 @@
 
     exitOpen() { return this.state.captured.length >= needGrooms(this.team); }
 
+    // quanto o time já fez (Maze.progresso: maridos primeiro; depois obstáculos e itens que ele mesmo resolveu)
+    progresso() {
+      const feitos = this.obstacles.filter((o) => o.done && !o.porAjuda).length + this.bichos.filter((b) => b.taken && !b.porAjuda).length;
+      return Maze.progresso(this.state.captured.length, needGrooms(this.team), feitos, this.obstacles.length + this.bichos.length);
+    }
+
     refreshExit() {
       const e = this.mz.exit;
       const want = this.exitOpen() ? T.EXIT_OPEN : T.EXIT;
@@ -211,15 +222,22 @@
       const ui = this.ui;
       this.dark.setPosition(this.player.x, this.player.y);
       if (window.Disco && Disco.on) return; // festa: ninguém anda
-      if (!ui || ui.mode !== 'explore' || time < Match.startAt || Match.winner != null) return;
+      if (!ui || ui.mode !== 'explore' || time < Match.startAt || Match.winner != null || ui.state.finishedAt) return; // chegou à saída: espera o fim do quadro decidir
       this.heartbeat(time);
       if (this.testGroom && !this.testStarted) { this.testStarted = true; this.challenge(this.testGroom); return; }
-      // última ajuda: os maridos que faltam vêm até a esposa, um de cada vez
-      if (this.state.maridosVem && !this.moving) {
+      // última ajuda: os maridos que faltam vêm até a esposa, um por vez, Maze.AJUDA.VINDA_S depois
+      // de acabar a aventura do anterior. Todos de uma vez decidiam a partida no fim; assim a ajuda
+      // serve para alcançar. Quem está na frente do outro time não recebe enquanto estiver na frente
+      // (o de trás sempre recebe, então os dois acabam completos e a partida sempre termina).
+      if (this.state.maridosVem && !this.moving && time - Match.startAt >= (this.proxVinda || 0) && !this.ui.naFrente()) {
         const g = this.grooms.find((gg) => !gg.done && !gg.busy);
         if (g && this.summon(g)) return;
       }
       if (this.moving) return;
+      // entre um passo e outro: é a hora das ajudas por tempo. No update da UI, quem anda sem soltar a
+      // tecla quase sempre está no meio de um passo, e a ajuda (que espera o passo acabar) atrasava
+      ui.checkHelp();
+      if (ui.mode !== 'explore') return;
       const inp = this.input2;
 
       if (inp.justDown('a')) { this.interact(); return; }
@@ -242,6 +260,7 @@
       this.trail.unshift({ x: this.px, y: this.py });
       this.trail.length = Math.min(this.trail.length, 12);
       this.moving = true;
+      this.chegaEm = time + STEP_MS;
       this.px = f.x; this.py = f.y;
       this.walkAnim(this.player, dir, this.team * 10);
       this.tweens.add({
@@ -264,15 +283,18 @@
 
     // um marido que faltava aparece do lado da esposa e começa a aventura dele
     summon(g) {
-      // de preferência uma casa sem ninguém; num corredor estreito, pode ser a de quem já a segue
-      const around = Object.values(V).map(([dx, dy]) => ({ x: this.px + dx, y: this.py + dy })).filter((p) => this.passable(p.x, p.y));
-      const spot = around.find((p) => !this.followers.some((f) => f.fx === p.x && f.fy === p.y)) || around[0];
+      // uma casa ao lado sem ninguém (nem quem já a segue); num beco, espera ela sair de lá (tenta de
+      // novo a cada quadro), porque o marido anda em linha reta até ela e não pode vir de longe
+      const spot = Object.values(V).map(([dx, dy]) => ({ x: this.px + dx, y: this.py + dy }))
+        .find((p) => this.passable(p.x, p.y) && !this.followers.some((f) => f.fx === p.x && f.fy === p.y));
       if (!spot) return false;
       g.x = spot.x; g.y = spot.y;
       g.sprite.setPosition(spot.x * TILE + 8, spot.y * TILE + 6).setAlpha(0);
       this.tweens.add({ targets: g.sprite, alpha: 1, duration: 300 });
       this.faceSprite(g.sprite, dirFromTo(spot, { x: this.px, y: this.py }), g.base);
-      this.challenge(g);
+      // o intervalo conta do fim da aventura dele (a pausa anda Match.startAt, então não conta)
+      this.proxVinda = Infinity;
+      this.challenge(g).then(() => { this.proxVinda = this.time.now - Match.startAt + Maze.AJUDA.VINDA_S * 1000; });
       return true;
     }
 
@@ -340,6 +362,7 @@
     pickPickaxe() {
       const s = this.pickaxeItem, p = this.mz.pickaxe;
       if (!s || this.px !== p.x || this.py !== p.y) return;
+      if (this.state.pickaxe) { this.dropPickaxeItem(); return; } // já têm uma (mago ou ajuda)
       this.pickaxeItem = null;
       this.state.pickaxe = true;
       this.tweens.killTweensOf(s);
@@ -348,6 +371,15 @@
       Input.buzz(this.team, 'acerto');
       this.ui.refreshHud();
       this.ui.toast('Acharam uma PICARETA! Dá pra quebrar as pedras.');
+    }
+
+    // a picareta do chão some (o time ganhou outra): sem isso, pisar nela repetia o aviso
+    dropPickaxeItem() {
+      const s = this.pickaxeItem;
+      if (!s) return;
+      this.pickaxeItem = null;
+      this.tweens.killTweensOf(s);
+      this.tweens.add({ targets: s, alpha: 0, duration: 400, onComplete: () => s.destroy() });
     }
 
     pickBicho() {
@@ -372,6 +404,7 @@
       const t = this.tileAt(this.px, this.py);
       if (t === T.FLOWERS) sfx(this, 'sfx_passo', 0.2);
       if (t === T.EXIT_OPEN) { this.ui.win(); return; }
+      if (window.Disco && Disco.on) return; // durante a festa ninguém começa aventura
       const g = this.spotted();
       if (g) this.challenge(g);
     }
@@ -386,8 +419,10 @@
         for (let k = 1; k <= SIGHT; k++) {
           const x = g.x + dx * k, y = g.y + dy * k;
           const tt = this.tileAt(x, y);
-          if (tt === T.WALL || tt === T.ROCK) break;
           if (x === this.px && y === this.py) return g;
+          // obstáculo, mago e outro marido também tapam a visão (senão ele atravessava o obstáculo
+          // fechado até a esposa e era pego sem que o obstáculo abrisse)
+          if (tt === T.WALL || tt === T.ROCK || this.obstacleAt(x, y) || this.wizardAt(x, y) || this.groomAt(x, y)) break;
         }
       }
       return null;
@@ -481,11 +516,14 @@
       this.clearObstacle(ob);
     }
 
-    clearObstacle(ob) {
+    // porAjuda: aberto pela ajuda de tempo. Isso não conta como progresso (World.progresso): senão o
+    // time que recebeu a ajuda virava "na frente" na hora e o outro, que liderava, recebia logo depois
+    clearObstacle(ob, porAjuda) {
       if (ob.done) return;
       ob.done = true;
+      ob.porAjuda = !!porAjuda;
       // se o caminho abriu pela ajuda de tempo, os bichos dele somem junto
-      for (const b of this.bichos) if (b.ob === ob.idx && !b.taken) { b.taken = true; this.tweens.killTweensOf(b.sprite); b.sprite.destroy(); }
+      for (const b of this.bichos) if (b.ob === ob.idx && !b.taken) { b.taken = true; b.porAjuda = !!porAjuda; this.tweens.killTweensOf(b.sprite); b.sprite.destroy(); }
       sfx(this, 'sfx_magia', 0.6);
       Input.buzz(this.team, 'resolvido');
       this.tweens.add({ targets: ob.sprite, alpha: 0, scale: 0.2, angle: 90, duration: 500, onComplete: () => ob.sprite.destroy() });

@@ -3,6 +3,68 @@
 Registro do que mudou, do que foi decidido e do que falta. A entrada mais nova vem primeiro.
 Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é público.
 
+## 21/12/2026 (leva de correções e equilíbrio)
+
+### Feito
+- Tudo o que o primeiro bug hunt achou e propôs foi corrigido, e cada escolha de equilíbrio seguiu como
+  outros jogos resolvem o mesmo problema. As referências estão no histórico da skill `bug-hunt`.
+  Os números:
+  - Duelo, quem começa vence: 56-61% → 49%.
+  - Kite, Time A nos empates de quadro: 54% → 50%.
+  - Labirinto, escalação padrão: 76% x 24% → 54% x 46%.
+  - Mercado: o empate no caixa não depende mais do time.
+- Bug grave achado no caminho e corrigido: o Mercado travava ao apertar B em quem não tem mania.
+- Torneio: sobrevive ao F5, o Y não troca os lados durante ele, o desempate é anunciado e as
+  instruções já vistas são puladas.
+- Pausa: em todos os modos, só o time que pausou decide.
+- O agito não conta no relógio, as músicas param com a aba escondida e o aviso de som não cobre mais
+  nada.
+- Três rodadas de revisão adversarial, até não sobrar achado; a suíte inteira está verde.
+
+### Falta
+- [ ] No ensaio, com os dois controles: dar F5 no torneio com os lados trocados, e clicar fora da
+  janela com a partida rodando (`dia-da-festa.md`).
+
+## 20/12/2026 (primeiro bug hunt)
+
+### Feito
+- Primeiro bug hunt completo com a skill `bug-hunt`: quatro revisores, testes no navegador e uma
+  passada visual pelos cinco modos. Detalhes, reproduções e propostas em
+  `.claude/skills/bug-hunt/historico.md`.
+- Corrigidos: o torneio acabava com um B só no placar (agora pede B duas vezes); entrada (repetição de
+  menu herdada, repetição automática do teclado, botões soltos ao fim do agito, direção mais recente
+  vale); o A/B que fechava a pausa do Ringue virava golpe; visão do marido atravessando obstáculo;
+  ajuda e agito no meio do passo; labirinto pequeno demais agora cresce; contador de aventura; pedra
+  do Kite freando por quadro; escudo do Duelo; efeitos presos com som bloqueado; música que sobrava
+  ao sair pela pausa; aba escondida andando o relógio.
+- `tools/duracao.js`: o robô não fica mais parado esperando ajuda. Com 3 maridos por time, o
+  vencedor chega em ~16 min (80% entre 15:11 e 17:35).
+- Testes novos: `tools/entrada.js` e `tools/torneio.js`. A skill ganhou a seção visual do catálogo
+  (11b) e o roteiro de passada visual.
+
+### Falta
+- [x] Decidir as propostas de equilíbrio, regra e visual (feito na leva de 21/12).
+
+## 20/12/2026
+
+### Feito
+- Skill `bug-hunt` (`.claude/skills/bug-hunt/`): roteiro de caça a bugs e melhorias em 6 passos
+  (escopo, varredura, catálogo, confirmar, relatório, registro), com um catálogo de ~80 classes de
+  falha ligadas ao nosso código. Ele saiu de uma pesquisa em 7 frentes, guardada com as fontes em
+  `pesquisa/`: bugs de Phaser e HTML5, jogos de festa em tela dividida, falhas por gênero e métodos de
+  QA, buscas próprias para o Labirinto, os modos em tempo real e Duelo, Torneio e dia da festa, e as
+  issues do repositório base (Monster Tamer).
+- Ferramentas novas: `tools/varredura.js` (montagem, cheiros de bug e, com `--sim`, todos os
+  simuladores), `tools/sementes.js` (milhares de labirintos jogados por um resolvedor com as regras do
+  jogo; testado com erros plantados) e `tools/macaco.js` (teclas ao acaso no navegador, com medida de
+  erros, travas e vazamentos).
+- Primeira rodada das ferramentas: tudo ✓ e várias pistas anotadas em
+  `.claude/skills/bug-hunt/historico.md`. Por exemplo, os efeitos tocados com o som bloqueado tocam
+  todos juntos quando o som é liberado.
+
+### Falta
+- [ ] Rodar o primeiro bug hunt completo e verificar as pistas do histórico da skill.
+
 ## 12/12/2026
 
 ### Decidido

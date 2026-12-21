@@ -41,7 +41,11 @@
     arrancada: { mult: 1.6, dura: 1.2, recarga: 5 },
     nado: 85,
     amarrar: 6, // toques de A para amarrar a pipa
-    corte: { alcance: 110, recarga: 15, voo: 700, dura: 1.2, max: 2 }, // max: tesouradas que acertam por corrida
+    // max: tesouradas que acertam por corrida. soAtras: só quem está atrás corta (um recurso para quem
+    // perde, que ela decide quando usar; a líder não tem como tirar a rival da corrida). retaFinal:
+    // ninguém corta a líder no último trecho da última volta (rumo à chegada): nadar e amarrar leva uns
+    // 10 s, e um corte ali decidia a corrida na linha, como o casco azul do Mario Kart.
+    corte: { alcance: 110, recarga: 15, voo: 700, dura: 1.2, max: 2, soAtras: true, retaFinal: true, largada: true },
     // as águas-vivas vão devagar atrás de quem passa perto (bem mais devagar que a prancha: dá para
     // fugir) e, sem ninguém por perto, voltam para casa. Depois de queimar alguém, descansam.
     aguaViva: { raio: 34, mult: 0.5, dura: 2.5, imune: 3, caca: { raio: 380, vel: 55, volta: 25, coleira: 700 } },
@@ -99,6 +103,15 @@
 
   // pedras dos paredões, só para desenhar (a batida é calculada pela distância ao caminho, o que não
   // deixa ninguém atravessar). Duas fileiras em volta do corredor; sempre as mesmas.
+  // A tela desenha cada uma com meia largura de r * arteParede; o centro fica a pista + essa meia
+  // largura do caminho, para a beira de dentro cair bem no limite da pista. A velejadora para com o
+  // centro 18 px antes (andar), o que é o tamanho do corpo dela: encosta na pedra que se vê. Antes o
+  // centro ficava a pista + 0,6r e a pedra cobria uns 0,55r (25 a 40 px) de água navegável.
+  MAPA.arteParede = 1.15;
+  // o centro fica a pista + r (e não + 1,15r): com a meia largura inteira, os arcos entre pedras vizinhas
+  // deixavam recortes de mar na beira da pista (34% da faixa junto dela). Assim a pedra entra uns 0,15r
+  // (7 a 10 px) na pista, menos que o corpo da velejadora: ela encosta na pedra
+  MAPA.centroParede = 1;
   function gerarParedes() {
     const rng = rngDe(20261208);
     const L = trilho(), cand = [];
@@ -108,7 +121,7 @@
         const a = L[i], b = L[i + 1], len = dist(a, b), ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
         for (let s = 0; s <= len; s += 58) {
           for (const lado of [-1, 1]) {
-            const r = 44 + rng() * 26, off = MAPA.pista + r * 0.6 + fila * 80;
+            const r = 44 + rng() * 26, off = MAPA.pista + r * MAPA.centroParede + fila * 80;
             pedra(a.x + ux * s - uy * lado * off, a.y + uy * s + ux * lado * off, off, r);
           }
         }
@@ -116,7 +129,7 @@
       // a curva por fora de cada boia
       for (const v of L.slice(1)) {
         for (let a = 0; a < Math.PI * 2; a += 0.1) {
-          const r = 44 + rng() * 26, off = MAPA.pista + r * 0.6 + fila * 80;
+          const r = 44 + rng() * 26, off = MAPA.pista + r * MAPA.centroParede + fila * 80;
           pedra(v.x + Math.cos(a) * off, v.y + Math.sin(a) * off, off, r);
         }
       }
@@ -125,7 +138,8 @@
     for (const p of cand) {
       if (pertoDaPista(p).d < p.off - 3) continue; // invadiria o corredor
       if (p.x < MAPA.praia - 20 || p.x > MAPA.w + 40 || p.y < -40 || p.y > MAPA.h + 40) continue;
-      if (out.some((q) => dist(p, q) < (p.r + q.r) * 0.62)) continue;
+      // pedras bem juntas (0,4 da soma dos raios): com 0,62 sobravam recortes de água entre elas na beira da pista
+      if (out.some((q) => dist(p, q) < (p.r + q.r) * 0.4)) continue;
       out.push({ x: Math.round(p.x), y: Math.round(p.y), r: Math.round(p.r), v: Math.floor(rng() * 4) });
     }
     return out;
@@ -214,7 +228,25 @@
       r.x += r.dx * FIS.rajada.deriva * dt; r.y += r.dy * FIS.rajada.deriva * dt;
       if (pertoDaPista(r).d > MAPA.pista + 80) c.rajadas[n] = novaRajada(c.rng, c.t);
     }
+    for (const k of c.kites) {
+      k.recArrancada = Math.max(0, k.recArrancada - dt);
+      k.recCorte = Math.max(0, k.recCorte - dt);
+      k.arrancada = Math.max(0, k.arrancada - dt);
+      k.lento = Math.max(0, k.lento - dt);
+      k.imune = Math.max(0, k.imune - dt);
+    }
+    // tesouradas: as duas são decididas com o estado do começo do quadro e só depois aplicadas. Antes,
+    // a do índice 0 vinha primeiro e, se as duas apertavam B juntas, só ela cortava (o Time A levava).
+    const corta = c.kites.map((k, i) => querCortar(c, k, i, cmds[i] || {}, ev));
+    corta.forEach((sim, i) => { if (sim) cortar(c, c.kites[i], i, c.kites[1 - i], ev); });
     c.kites.forEach((k, i) => moverUm(c, k, i, dt, cmds[i] || {}, ev));
+    // chegada: vence o menor tempo exato (com a fração do quadro em que cruzou a linha, como um
+    // photo finish), não quem o laço processou primeiro. Tempos idênticos: empate (vencedor -1).
+    if (c.vencedor == null) {
+      const ch = c.kites.map((k, i) => i).filter((i) => c.kites[i].chegou != null);
+      if (ch.length === 2 && c.kites[0].chegou === c.kites[1].chegou) { c.vencedor = -1; ev.push({ t: 'empate' }); }
+      else if (ch.length) c.vencedor = ch.reduce((a, b) => (c.kites[b].chegou < c.kites[a].chegou ? b : a));
+    }
     // a pipa cortada voa com o vento e cai na água
     for (const [i, k] of c.kites.entries()) {
       if (k.pipa && k.pipa.t < FIS.corte.dura) {
@@ -259,12 +291,6 @@
   }
 
   function moverUm(c, k, i, dt, cmd, ev) {
-    const outro = c.kites[1 - i];
-    k.recArrancada = Math.max(0, k.recArrancada - dt);
-    k.recCorte = Math.max(0, k.recCorte - dt);
-    k.arrancada = Math.max(0, k.arrancada - dt);
-    k.lento = Math.max(0, k.lento - dt);
-    k.imune = Math.max(0, k.imune - dt);
     if (k.chegou != null) { k.vel *= Math.max(0, 1 - dt * 2); andar(k, dt); return; }
 
     // virar
@@ -299,17 +325,6 @@
         k.arrancada = FIS.arrancada.dura; k.recArrancada = FIS.arrancada.recarga;
         ev.push({ t: 'arrancada', k: i });
       }
-      // cortar a linha da rival (B)
-      if (cmd.b) {
-        if (k.cortes <= 0) ev.push({ t: 'semCorte', k: i });
-        else if (k.recCorte > 0) ev.push({ t: 'corteRecarga', k: i, falta: k.recCorte });
-        else {
-          const acertou = outro.estado === 'velejando' && outro.chegou == null && dist(k, outro) < FIS.corte.alcance;
-          ev.push({ t: 'tesourada', k: i, acertou }); // a tela anima a tesoura, acertando ou não
-          if (acertou) cortar(c, k, i, outro, ev);
-          else ev.push({ t: 'corteLonge', k: i });
-        }
-      }
       // rajada: a favor acelera, contra freia
       let raj = 0;
       for (const r of c.rajadas) {
@@ -322,6 +337,7 @@
         (cmd.freio ? FIS.freio : 1) * (k.lento > 0 ? FIS.aguaViva.mult : 1);
     }
     k.vel += (alvo - k.vel) * Math.min(1, FIS.acel * dt);
+    const x0 = k.x, y0 = k.y;
     andar(k, dt, ev, i);
 
     // águas-vivas
@@ -345,9 +361,9 @@
         if (ultimo) {
           k.volta++; k.ponto = 0;
           if (k.volta >= c.voltas) {
-            k.chegou = c.t;
+            // o instante em que cruzou a linha, dentro do quadro (o vencedor sai disso, em passo)
+            k.chegou = c.t - dt * (1 - entrada({ x: x0, y: y0 }, k, MAPA.largada, MAPA.largada.r));
             ev.push({ t: 'chegou', k: i });
-            if (c.vencedor == null) c.vencedor = i;
           } else ev.push({ t: 'volta', k: i, volta: k.volta });
         } else {
           k.ponto++;
@@ -355,6 +371,35 @@
         }
       }
     }
+  }
+
+  // B: cortar a linha da rival. Só decide (e avisa); quem aplica é passo, depois de decidir as duas
+  function querCortar(c, k, i, cmd, ev) {
+    if (!cmd.b || k.chegou != null || k.estado !== 'velejando') return false;
+    const outro = c.kites[1 - i], C = FIS.corte;
+    if (k.cortes <= 0) { ev.push({ t: 'semCorte', k: i }); return false; }
+    if (k.recCorte > 0) { ev.push({ t: 'corteRecarga', k: i, falta: k.recCorte }); return false; }
+    if (C.retaFinal && naRetaFinal(c, outro)) { ev.push({ t: 'corteRetaFinal', k: i }); return false; }
+    if (C.largada && naLargada(outro)) { ev.push({ t: 'corteLargada', k: i }); return false; }
+    if (C.soAtras && progresso(k) > progresso(outro)) { ev.push({ t: 'corteNaFrente', k: i }); return false; }
+    const acertou = outro.estado === 'velejando' && outro.chegou == null && dist(k, outro) < C.alcance;
+    ev.push({ t: 'tesourada', k: i, acertou }); // a tela anima a tesoura, acertando ou não
+    if (!acertou) ev.push({ t: 'corteLonge', k: i });
+    return acertou;
+  }
+  // rumo à chegada na última volta
+  const naRetaFinal = (c, k) => k.volta === c.voltas - 1 && k.ponto === pontosDaVolta().length - 1;
+  // rumo à boia 1 na primeira volta
+  const naLargada = (k) => k.volta === 0 && k.ponto === 0;
+
+  // fração (0..1) do caminho a -> b em que ele entra no círculo (centro o, raio r); 0 se a já está dentro
+  function entrada(a, b, o, r) {
+    const dx = b.x - a.x, dy = b.y - a.y, fx = a.x - o.x, fy = a.y - o.y;
+    const cc = fx * fx + fy * fy - r * r;
+    if (cc <= 0) return 0;
+    const aa = dx * dx + dy * dy, bb = 2 * (fx * dx + fy * dy), disc = bb * bb - 4 * aa * cc;
+    if (aa === 0 || disc < 0) return 1;
+    return Math.max(0, Math.min(1, (-bb - Math.sqrt(disc)) / (2 * aa)));
   }
 
   function andar(k, dt, ev, i) {
@@ -373,15 +418,20 @@
       } else k.vel *= Math.max(0, 1 - FIS.raspar * frente * dt);
       k.raspando = true;
     } else k.raspando = false;
+    let tocou = false;
     for (const r of MAPA.pedras) {
       const d = Math.hypot(k.x - r.x, k.y - r.y), min = r.r + 18;
       if (d < min) {
         const ux = (k.x - r.x) / (d || 1), uy = (k.y - r.y) / (d || 1);
         k.x = r.x + ux * min; k.y = r.y + uy * min;
-        if (k.vel > 60 && ev) ev.push({ t: 'bateu', k: i, ilha: !!r.ilha });
-        k.vel *= FIS.batida;
+        // batida cheia só ao encostar; colada na pedra, atrito por segundo (antes freava a cada quadro:
+        // quase parava, e mais ainda em tela de 120/144 Hz)
+        if (!(k.naPedra > 0)) { if (k.vel > 60 && ev) ev.push({ t: 'bateu', k: i, ilha: !!r.ilha }); k.vel *= FIS.batida; }
+        else k.vel *= Math.max(0, 1 - FIS.raspar * dt);
+        tocou = true;
       }
     }
+    k.naPedra = tocou ? 0.25 : Math.max(0, (k.naPedra || 0) - dt);
   }
 
   function cortar(c, k, i, outro, ev) {
@@ -414,15 +464,15 @@
     const [a, b] = c.kites;
     if (a.chegou != null || b.chegou != null) {
       const ca = a.chegou == null ? Infinity : a.chegou, cb = b.chegou == null ? Infinity : b.chegou;
-      return (i === 0 ? ca <= cb : cb < ca) ? 0 : 1;
+      return (i === 0 ? ca <= cb : cb <= ca) ? 0 : 1; // empatadas, as duas aparecem em 1º
     }
     const pa = progresso(a), pb = progresso(b);
-    return (i === 0 ? pa >= pb : pb > pa) ? 0 : 1;
+    return (i === 0 ? pa >= pb : pb >= pa) ? 0 : 1;
   }
 
   MAPA.paredes = gerarParedes();
 
-  const api = { MAPA, FIS, novaCorrida, passo, posPipa, pipaNaAgua, posicao, progresso, pontosDaVolta, trilho, naAgua, naPista, pertoDaPista, distSeg, dist };
+  const api = { MAPA, FIS, novaCorrida, passo, posPipa, pipaNaAgua, posicao, progresso, naRetaFinal, naLargada, pontosDaVolta, trilho, naAgua, naPista, pertoDaPista, distSeg, dist };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KiteRegras = api;
 })(typeof window !== 'undefined' ? window : globalThis);

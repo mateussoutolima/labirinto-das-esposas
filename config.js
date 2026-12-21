@@ -68,8 +68,10 @@ window.CONFIG = {
     esperaAoErrar: 3, // segundos de espera depois de uma resposta errada
     semente: 0, // 0 = labirinto novo a cada partida; outro número = sempre o mesmo labirinto
     // AJUDAS AUTOMÁTICAS: se um time ainda estiver no labirinto, ganha ajudas nestes minutos (apague
-    // uma linha para desligar a ajuda). Os minutos valem para 3 maridos; um time com mais maridos
-    // espera mais (Maze.fatorAjudas: 4 = 1,17x, 5 = 1,33x, 6 = 1,5x), porque cada aventura leva uns 4 min.
+    // uma linha para desligar a ajuda). Os minutos valem para 3 maridos; com mais, as ajudas esperam
+    // mais (Maze.fatorAjudas, pelo time com mais maridos: 4 = 1,17x, 5 = 1,33x, 6 = 1,5x). O time com
+    // mais trabalho estimado (Maze.estimativa) recebe as ajudas antes (Maze.AJUDA). Na última ajuda, os
+    // maridos que faltam vêm um por vez, e só para quem não está na frente.
     // Nenhuma ajuda muda a regra: vence quem encontrar todos os maridos e chegar à saída.
     ajudas: {
       bussola: 12, // bússola: a seta aponta para o próximo marido

@@ -53,6 +53,10 @@ acrescente uma entrada nele.
   `obstaculos.py`, `obstaculo_matheus.py`, `magic_braulio.py`, `gatos_jureg.py`, `cachorros_kitcao.py` e `desafio_sulei.py` fazem obstáculos e
   itens de busca, `festa.py` a batida padrão da festa, `luta_itens.py` os cenários, a torcida, os efeitos e os sons do Ringue
   e `vinheta.py` a vinheta de encontro. Eles precisam de Pillow e, para áudio, de `ffmpeg`.
+- **Caçar bugs:** a skill `bug-hunt` (`.claude/skills/bug-hunt/`) guia a revisão adversarial com um
+  catálogo de falhas de jogos parecidos. `node tools/varredura.js [--sim]` confere montagem, cheiros de
+  bug e (com `--sim`) todos os simuladores; `node tools/sementes.js [n]` joga milhares de labirintos e
+  confere que todos têm solução; `tools/macaco.js` é um teste de teclas ao acaso para rodar no navegador.
 - Não há testes automatizados, lint nem package manager. Para conferir sintaxe, use
   `node --check src/<arquivo>.js`.
 - **Testar no navegador:** a partida começa no título com Enter. Por automação, a tecla precisa
@@ -167,7 +171,10 @@ com ajuda de uma IA. Ao adicionar sons ou imagens de terceiros, registre a licen
   para o obstáculo abrir. Eles ficam em salas alcançáveis antes dele (mesma garantia acima).
 - **Tamanho automático:** com `tamanhoLabirinto: 0`, `Maze.tamanhoPara` calcula o tamanho pela
   escalação (o time com mais maridos e itens de busca decide, porque a planta é a mesma para os dois),
-  e `Maze.fatorAjudas` adia as ajudas de um time com mais de 3 maridos. Os maridos laterais ficam longe
+  e `Maze.fatorAjudas` adia as ajudas quando há mais de 3 maridos por time. `Maze.estimativa` faz a
+  conta do trabalho de cada time (a escalação mostra e sugere a troca que equilibra), e o time mais
+  carregado recebe as ajudas antes (`Maze.AJUDA`); na última ajuda os maridos que faltam vêm um por vez
+  e só para quem não está na frente (`Maze.naFrente`). Os maridos laterais ficam longe
   uns dos outros a pé (`ESPACO` em `src/maze.js`): antes, caíam em salas vizinhas e achar um era achar
   todos. Ao mudar times ou jornadas, rode `checar.js` e `duracao.js` (com `--times` para a escalação
   da festa) e olhe o tempo de **cada** time, não só o do vencedor.

@@ -26,7 +26,29 @@
     // quantos maridos cada time tem nesta escalação
     contar(e) { return [0, 1].map((t) => e.filter((v) => v !== 0 && (v == null || v === t + 1)).length); },
     rotulo(v) { return v === 0 ? 'FORA' : v == null ? 'OS DOIS' : NOME(v - 1).toUpperCase(); },
+    // trabalho estimado de cada time em segundos, sem ajudas (Maze.estimativa: conta de papel,
+    // calibrada contra o tools/duracao.js, erro típico de ~15 s por time)
+    trabalho(e) {
+      const noivos = CONFIG.noivos.map((n, k) => Object.assign({}, n, { time: e[k] }));
+      return Maze.estimativa(noivos, [0, 1], CONFIG.regras);
+    },
+    // a troca entre um marido só do Time A e um só do Time B que mais aproxima o trabalho dos dois
+    // (mantém o número de maridos); null se nenhuma ajuda de verdade
+    sugestao(e) {
+      const dif = (x) => { const t = this.trabalho(x); return Math.abs(t[0] - t[1]); };
+      let melhor = null, d0 = dif(e);
+      for (let i = 0; i < e.length; i++) for (let j = 0; j < e.length; j++) {
+        if (e[i] !== 1 || e[j] !== 2) continue;
+        const x = e.slice(); x[i] = 2; x[j] = 1;
+        const d = dif(x);
+        if (d < d0 - 30) { d0 = d; melhor = [i, j]; }
+      }
+      return melhor;
+    },
   };
+  // diferença de trabalho (s) a partir da qual a tela avisa: o erro da estimativa na diferença
+  // entre os times fica em ~35 s; sem o handicap das ajudas, 1,3 min a mais dava 77% x 23% no simulador
+  const AVISO_S = 45;
 
   // retrato em pixel art do marido (o boneco dele)
   function retrato(scene, idx, largura) {
@@ -58,7 +80,7 @@
       this.ultimaColuna = [null, null]; // coluna de onde cada cursor desceu até o botão
 
       txt(this, W / 2, 30, 'ESCALAÇÃO DOS MARIDOS', 20, '#ffd6e6', { pixel: true, stroke: '#702040', strokeThickness: 7 }).setOrigin(0.5);
-      txt(this, W / 2, 64, 'Onde fica cada marido? Aperte A no marido para trocar', 26, '#ffffff').setOrigin(0.5);
+      txt(this, W / 2, 64, 'Onde fica cada marido? Aperte A no marido para trocar o time dele', 26, '#ffffff').setOrigin(0.5);
       this.contagem = [0, 1].map((t) => txt(this, t === 0 ? W * 0.25 : W * 0.75, 98, '', 26, COR(t), { stroke: '#000', strokeThickness: 4 }).setOrigin(0.5));
 
       // cartões: até 4 por linha
@@ -84,7 +106,9 @@
         .setInteractive({ useHandCursor: true }).on('pointerdown', () => this.confirmar());
       this.molduras = [0, 1].map((t) => this.add.rectangle(0, 0, 10, 10).setStrokeStyle(5, G.hexToInt(COR(t))).setFillStyle(0, 0));
       this.msg = txt(this, W / 2, 496, '', 24, '#fff27a').setOrigin(0.5);
-      txt(this, W / 2, 524, 'Direcional: escolher   •   A: trocar o time   •   Start: começar   •   B ou Esc: voltar', 22, '#8a80a8').setOrigin(0.5);
+      this.avisoEquilibrio = false;
+      // aqui o Enter é o A do time da direita (troca o marido): a dica diz quais teclas começam
+      txt(this, W / 2, 524, 'A (F ou Enter): trocar  •  Start (1 ou 2) ou COMEÇAR!: começar  •  B ou Esc: voltar', 22, '#8a80a8').setOrigin(0.5);
       this.since = this.time.now + 300;
       this.atualizar();
       Music.play(this, 'musica_titulo');
@@ -97,7 +121,7 @@
       this.esc[i] = ORDEM[(k + 1) % ORDEM.length];
       Escalacao.ultimo = this.esc.slice();
       if (t != null) Input.rumble(t, 80, 0.4);
-      if (this.cache.audio.exists('sfx_magia')) this.sound.play('sfx_magia', { volume: 0.3 });
+      if (this.cache.audio.exists('sfx_magia') && G.somLivre(this)) this.sound.play('sfx_magia', { volume: 0.3 });
       const c = this.cards[i];
       this.tweens.killTweensOf(c.tag);
       c.tag.setScale(1);
@@ -109,7 +133,7 @@
     confirmar() {
       if (this.leaving) return;
       const [a, b] = Escalacao.contar(this.esc);
-      if (!a || !b) { this.msg.setText(`O ${NOME(a ? 1 : 0)} está sem maridos! Ponha pelo menos um.`); return; }
+      if (!a || !b) { this.msg.setText(`O ${NOME(a ? 1 : 0)} está sem maridos! Ponha pelo menos um.`); this.avisoEquilibrio = false; return; }
       this.leaving = true;
       Escalacao.ultimo = this.esc.slice();
       Scenes.startMatch(this, this.esc.slice());
@@ -123,9 +147,27 @@
 
     atualizar() {
       const [a, b] = Escalacao.contar(this.esc);
-      [a, b].forEach((q, t) => this.contagem[t].setText(`${NOME(t)}: ${q} ${q === 1 ? 'marido' : 'maridos'}`).setColor(q ? COR(t) : '#ff6060'));
-      if (!this.msg.text && Math.abs(a - b) > 1) this.msg.setText('Um time está com bem mais maridos: a partida dele fica mais longa.');
-      if (this.msg.text.startsWith('Um time') && Math.abs(a - b) <= 1) this.msg.setText('');
+      const trab = Escalacao.trabalho(this.esc);
+      const minutos = trab.map((s) => Math.round(s / 60)); // o aviso usa os mesmos números que a tela mostra
+      [a, b].forEach((q, t) => this.contagem[t].setText(`${NOME(t)}: ${q} ${q === 1 ? 'marido' : 'maridos'}` + (q ? `, cerca de ${minutos[t]} min` : ''))
+        .setColor(q ? COR(t) : '#ff6060'));
+      // aviso de equilíbrio (some sozinho quando a escalação se equilibra; os outros avisos ficam)
+      if (this.msg.text && !this.avisoEquilibrio) return this.desenhar();
+      let aviso = '';
+      if (a && b && Math.abs(a - b) > 1) aviso = 'Um time está com bem mais maridos: a partida dele fica mais longa.';
+      else if (a && b && Math.abs(trab[0] - trab[1]) >= AVISO_S) {
+        const t = trab[0] > trab[1] ? 0 : 1, dif = Math.abs(minutos[0] - minutos[1]);
+        const sug = Escalacao.sugestao(this.esc);
+        aviso = `${NOME(t)}: ` + (dif ? `cerca de ${dif} min a mais de trabalho.` : 'um pouco mais de trabalho.') + (sug
+          ? ` Para equilibrar: troquem ${CONFIG.noivos[sug[0]].nome} e ${CONFIG.noivos[sug[1]].nome}.`
+          : Maze.AJUDA.ADIANTO > 0 ? ' As ajudas chegam antes para ele.' : '');
+      }
+      this.msg.setText(aviso);
+      this.avisoEquilibrio = !!aviso;
+      this.desenhar();
+    }
+
+    desenhar() {
       this.cards.forEach((c, i) => {
         const v = this.esc[i];
         const fora = v === 0;

@@ -10,7 +10,7 @@
   const COR = (t) => CONFIG.times[t].cor;
   const NOME = (t) => CONFIG.times[t].nome;
   const corInt = (t) => G.hexToInt(COR(t));
-  const sfx = (scene, key, volume) => { if (scene.cache.audio.exists(key)) scene.sound.play(key, { volume: volume || 0.6 }); };
+  const sfx = (scene, key, volume) => { if (scene.cache.audio.exists(key) && G.somLivre(scene)) scene.sound.play(key, { volume: volume || 0.6 }); };
 
   // quem pode velejar por um time: os maridos (os do time primeiro) e a noiva do time
   function opcoes(t) {
@@ -177,7 +177,7 @@
       // paredões de pedra em volta da pista
       const TINTAS = [0xffffff, 0xe8e4f0, 0xd8dce8, 0xf0ece0];
       for (const p of M.paredes) {
-        this.add.image(p.x, p.y, 'kite_pedra').setScale(p.r * 2 / 16 * 1.15).setFlipX(p.v % 2 === 1).setTint(TINTAS[p.v]);
+        this.add.image(p.x, p.y, 'kite_pedra').setScale(p.r * 2 / 16 * M.arteParede).setFlipX(p.v % 2 === 1).setTint(TINTAS[p.v]);
       }
       // pedras e ilha
       for (const r of M.pedras) {
@@ -308,6 +308,9 @@
         case 'arrancada': Input.rumble(e.k, 120, 0.5); break;
         case 'corteLonge': h.aviso(e.k, 'Chegue mais perto da rival\npara cortar a linha', '#ffffff'); break;
         case 'semCorte': h.aviso(e.k, 'Acabaram as tesouradas!', '#ffb04a'); break;
+        case 'corteNaFrente': h.aviso(e.k, 'Na frente não dá para cortar:\nsó quem está atrás corta', '#ffffff'); break;
+        case 'corteRetaFinal': h.aviso(e.k, 'Na reta final\nninguém corta a linha!', '#ffffff'); break;
+        case 'corteLargada': h.aviso(e.k, 'Só depois da boia 1\ndá para cortar a linha', '#ffffff'); break;
         case 'tesourada': this.animarTesoura(e.k, e.acertou); break;
         case 'corteRecarga': h.aviso(e.k, `Tesoura recarregando: ${Math.ceil(e.falta)} s`, '#ffffff'); break;
         case 'aguaVivaVem':
@@ -327,6 +330,7 @@
           if (this.c.vencedor === e.k && !this.fim) { this.fim = true; h.vitoria(e.k); }
           else h.aviso(e.k, 'Chegou!', '#ffffff');
           break;
+        case 'empate': if (!this.fim) { this.fim = true; h.empate(); } break;
         default: break;
       }
     }
@@ -421,7 +425,8 @@
         const mapa = this.add.graphics();
         return { ox, volta, boia, pos, rec, lA, lB, aviso, amarra, conta, mapa, tAviso: null };
       });
-      this.relogio = txt(this, W / 2, 8, '', 26, '#ffffff', { backgroundColor: '#0a1a2a', padding: { x: 8, y: 2 } }).setOrigin(0.5, 0);
+      // um relógio em cada painel (um só, em cima da divisória, cobria o "1º" do Time A e o nome do Time B)
+      this.relogio = [0, 1].map((t) => txt(this, t * (HALF + GAP) + 230, 40, '', 22, '#ffffff').setOrigin(1, 0));
       this.contagem();
     }
     texturaMapinha() {
@@ -477,11 +482,13 @@
       const cor = this.corrida;
       if (!this.pausado && !cor.fim && cor.rodando && (Input.keyTapped('Escape') || Input.anyJustDown('start'))) { this.pausar(); return; }
       const c = cor.c;
-      this.relogio.setText(G.fmtTime(c.t * 1000));
+      this.relogio.forEach((r) => r.setText(G.fmtTime(c.t * 1000)));
       const nPts = K.pontosDaVolta().length;
       for (const t of [0, 1]) {
         const k = c.kites[t], p = this.partes[t];
-        p.volta.setText(k.chegou != null ? `CHEGOU em ${G.fmtTime(k.chegou * 1000)}` : `VOLTA ${Math.min(k.volta + 1, c.voltas)}/${c.voltas}`);
+        // chegada apertada (menos de 1 s): com décimos, senão as duas mostravam o mesmo tempo
+        const rival = c.kites[1 - t], perto = k.chegou != null && rival.chegou != null && Math.abs(k.chegou - rival.chegou) < 1;
+        p.volta.setText(k.chegou != null ? `CHEGOU em ${G.fmtTime(k.chegou * 1000)}${perto ? ',' + Math.floor((k.chegou * 10) % 10) : ''}` : `VOLTA ${Math.min(k.volta + 1, c.voltas)}/${c.voltas}`);
         p.boia.setText(k.chegou != null ? '' : k.ponto === nPts - 1 ? 'Rumo à CHEGADA' : `Rumo à boia ${k.ponto + 1}/${nPts - 1}`);
         p.pos.setText(K.posicao(c, t) === 0 ? '1º' : '2º');
         // recargas
@@ -492,7 +499,13 @@
         };
         bar(H - 56, 1 - k.recArrancada / K.FIS.arrancada.recarga, k.recArrancada <= 0);
         if (k.cortes > 0) bar(H - 30, 1 - k.recCorte / K.FIS.corte.recarga, k.recCorte <= 0);
-        p.lB.setText(k.cortes > 0 ? `B cortar  x${k.cortes}` : 'B sem tesoura').setColor(k.cortes > 0 ? '#ffffff' : '#808890');
+        // a tesoura só vale para quem está atrás, depois da boia 1 e antes da reta final da rival
+        // (kite-regras, querCortar)
+        const o = c.kites[1 - t], FC = K.FIS.corte;
+        const trava = o.chegou != null ? 'rival chegou' : FC.retaFinal && K.naRetaFinal(c, o) ? 'reta final' : FC.largada && K.naLargada(o) ? 'largada'
+          : FC.soAtras && K.progresso(k) > K.progresso(o) ? 'na frente' : null;
+        p.lB.setText(k.cortes <= 0 ? 'B sem tesoura' : trava ? `B ${trava} x${k.cortes}` : `B cortar  x${k.cortes}`)
+          .setColor(k.cortes > 0 && !trava ? '#ffffff' : '#808890');
         // mapinha
         const m = p.mapa.clear();
         const mw = MAPA_W, mh = MAPA_H, mx = p.ox + HALF - mw - 10, my = H - mh - 10, sx = mw / K.MAPA.w, sy = mh / K.MAPA.h;
@@ -510,7 +523,8 @@
       const itens = ops.map((s, i) => { const t = txt(this, W / 2 - 180, 240 + i * 56, s, 36, '#ffffff'); c.add(t); return t; });
       const cur = txt(this, 0, 0, '▶', 30, '#ff8fb8'); c.add(cur);
       c.add(txt(this, W / 2, 440, podeFechar ? 'A: escolher   •   B ou Start: continuar' : 'A: escolher', 24, '#a8a0c8').setOrigin(0.5));
-      this.menu = { c, itens, cur, idx: 0, quem, aoEscolher, podeFechar, since: this.time.now + 300 };
+      if (podeFechar && quem != null) c.add(txt(this, W / 2, 474, `Pausado pelo ${CONFIG.times[quem].nome}: só ele escolhe (Esc também vale)`, 22, CONFIG.times[quem].cor).setOrigin(0.5));
+      this.menu = { c, itens, cur, idx: 0, quem, aoEscolher, podeFechar, since: this.time.now + 300, comPad: quem != null && !!Input.padFor(quem) };
       this.marcar();
     }
     marcar() {
@@ -523,8 +537,9 @@
     lerMenu(time) {
       const m = this.menu;
       if (time < m.since) return;
-      if (m.podeFechar && (Input.keyTapped('Escape') || Input.anyJustDown('start') || Input.anyJustDown('b'))) { this.fecharMenu(); m.aoEscolher(0); return; }
-      const quem = m.quem == null ? Input.teams : [Input.teams[m.quem]];
+      const quem = G.timesDoMenu(m);
+      // na pausa, só quem pausou fecha (Esc sempre vale, para ninguém ficar trancado)
+      if (m.podeFechar && (Input.keyTapped('Escape') || quem.some((i) => i.justDown('start') || i.justDown('b')))) { this.fecharMenu(); m.aoEscolher(0); return; }
       for (const inp of quem) {
         if (inp.menu('up', time) && m.idx > 0) { m.idx--; this.marcar(); }
         else if (inp.menu('down', time) && m.idx < m.itens.length - 1) { m.idx++; this.marcar(); }
@@ -535,7 +550,7 @@
       this.pausado = true;
       this.scene.pause('kite-corrida');
       this.sound.pauseAll();
-      this.abrirMenu('PAUSA', ['Continuar', 'Escolher de novo', Torneio.rotulo()], '#bfe8ff', null, (k) => {
+      this.abrirMenu('PAUSA', ['Continuar', 'Escolher de novo', Torneio.rotulo()], '#bfe8ff', G.quemPausou(), (k) => {
         this.pausado = false;
         if (k === 0) { Input.teams.forEach((x) => x.engolir()); this.scene.resume('kite-corrida'); this.sound.resumeAll(); }
         else this.sair(k);
@@ -553,13 +568,26 @@
       }
       this.time.delayedCall(3000, () => {
         b.destroy();
-        const tempo = G.fmtTime(cor.c.kites[t].chegou * 1000);
+        const ks = cor.c.kites, perto = ks[1 - t].chegou != null && Math.abs(ks[t].chegou - ks[1 - t].chegou) < 1;
+        const tempo = G.fmtTime(ks[t].chegou * 1000) + (perto ? ',' + Math.floor((ks[t].chegou * 10) % 10) : ''); // chegada apertada: com décimos
         this.abrirMenu(`${NOME(t).toUpperCase()} VENCEU!\n${cor.dados.quem[t].nome} em ${tempo}`, (window.Torneio && Torneio.ativo ? ['Ver o placar do torneio'] : ['Revanche', 'Escolher de novo', 'Voltar aos modos']), COR(t), t, (k) => this.sair(window.Torneio && Torneio.ativo ? 'torneio' : k));
+      });
+    }
+    // chegaram no mesmo instante exato (raríssimo): ninguém marca ponto; no torneio, o placar repete o jogo
+    empate() {
+      const cor = this.corrida;
+      sfx(this, 'jingle_encontro', 0.7);
+      const b = txt(this, W / 2, H / 2 - 30, 'EMPATE!\nCHEGARAM JUNTAS!', 28, '#fff27a', { pixel: true, stroke: '#202030', strokeThickness: 8, align: 'center' }).setOrigin(0.5).setDepth(90).setScale(0);
+      this.tweens.add({ targets: b, scale: 1, duration: 500, ease: 'Back.easeOut' });
+      this.time.delayedCall(3000, () => {
+        b.destroy();
+        const tempo = G.fmtTime(cor.c.kites[0].chegou * 1000);
+        this.abrirMenu(`EMPATE!\nAs duas em ${tempo}`, (window.Torneio && Torneio.ativo ? ['Ver o placar do torneio'] : ['Revanche', 'Escolher de novo', 'Voltar aos modos']), '#ffffff', null, (k) => this.sair(window.Torneio && Torneio.ativo ? 'torneio' : k));
       });
     }
     sair(k) {
       this.sound.stopAll();
-      Music.key = null; Music.current = null; Music.jingle = null;
+      Music.silence(); // destrói a música (só parar deixava um som sobrando a cada saída)
       const dados = this.corrida.dados;
       this.scene.stop('kite-corrida');
       this.scene.start(k === 'torneio' ? 'torneio-placar' : k === 0 ? 'kite-corrida' : k === 1 ? 'kite' : Torneio.volta(), k === 0 ? dados : undefined); // start também fecha este painel
