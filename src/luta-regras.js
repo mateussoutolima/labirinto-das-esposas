@@ -61,8 +61,12 @@
   const ESCAPE = 22; // quadros para escapar do agarrão (A + B; a tela avisa)
   const LEVANTA_AGARRAO = 8; // depois de levantar, mais tantos quadros sem poder ser agarrado
   const BUFFER = 9; // um botão apertado fica valendo por tantos quadros (o relógio da luta para no impacto)
-  const JUNTOS = 4; // A e B com até tantos quadros de diferença contam como apertados juntos
-  const KARA = 3; // nos primeiros quadros de um soco/chute, o outro botão o troca pelo agarrão
+  // A e B com até 3 quadros de diferença (50 ms) contam como apertados juntos, por dois caminhos:
+  // com o lutador livre, o primeiro botão já começa o soco/chute e o outro, até o quadro KARA desse
+  // golpe, o troca pelo agarrão; com os dois guardados (ele ainda não podia agir), vale JUNTOS.
+  // Os dois são o mesmo número de propósito: antes JUNTOS era 4, mas na prática valia o 3 do KARA.
+  const JUNTOS = 3;
+  const KARA = JUNTOS;
   const CADEIA = { soco: ['soco', 'chute', 'socoBaixo'], socoBaixo: ['socoBaixo', 'rasteira', 'soco'] }; // soco encadeia
   const CONTRA = { dano: 1.2, atord: 4, parada: 14 }; // acertar o rival no meio do golpe dele
   const PASSO = 12; // cada direção da meia-lua vale por tantos quadros
@@ -176,7 +180,12 @@
     const x = f.lado > 0 ? f.x + c.x : f.x - c.x - c.w;
     return { x, y: f.y + c.y, w: c.w, h: c.h };
   }
-  const cruza = (a, b) => a && b && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  // encostar exatamente na borda não conta. A folga EPS evita que o arredondamento decida a borda
+  // (x num lado, W - x no outro): sem ela, o mesmo lance acertava de um lado e não do outro.
+  const EPS = 1e-6;
+  // distância na horizontal arredondada, pelo mesmo motivo: de um lado dava 124 e do outro 124,0000001
+  const distX = (a, b) => Math.round(Math.abs(a.x - b.x) * 1e6) / 1e6;
+  const cruza = (a, b) => a && b && a.x < b.x + b.w - EPS && b.x < a.x + a.w - EPS && a.y < b.y + b.h - EPS && b.y < a.y + a.h - EPS;
   const ativo = (f) => f.golpe && f.gq > f.golpe.ini && f.gq <= f.golpe.ini + f.golpe.ativo;
 
   // ---------------------------------------------------------------- golpes
@@ -239,7 +248,7 @@
       return;
     }
     // apertou o outro botão logo depois do soco/chute: vira agarrão
-    if (f.estado === 'golpe' && f.golpe && normal(f.golpe.nome) && f.gq <= KARA && !f.noAr && f.karaBotao && p[f.karaBotao === 'a' ? 'b' : 'a'] != null && Math.abs(o.x - f.x) <= GOLPES.agarrao.alcance) {
+    if (f.estado === 'golpe' && f.golpe && normal(f.golpe.nome) && f.gq <= KARA && !f.noAr && f.karaBotao && p[f.karaBotao === 'a' ? 'b' : 'a'] != null && distX(o, f) <= GOLPES.agarrao.alcance) {
       consumir('a', 'b');
       comecarGolpe(est, f, 'agarrao', false, ev);
       return;
@@ -260,7 +269,7 @@
       if (esp) { consumir('a', 'b', 'esp'); comecarGolpe(est, f, esp, facil, ev); return; }
     }
     // agarrão: A + B juntos, colado no rival
-    const perto = Math.abs(o.x - f.x) <= GOLPES.agarrao.alcance;
+    const perto = distX(o, f) <= GOLPES.agarrao.alcance;
     if (noChao && juntos && !cancelar && perto) {
       consumir('a', 'b');
       comecarGolpe(est, f, 'agarrao', false, ev);
@@ -302,11 +311,12 @@
     else if (d === 4) f.vx = -MOV.recua * f.lado;
     else f.vx = 0;
     // defesa de perto: segurando para trás com golpe do rival vindo, fica parado em guarda
-    if (d === 4 && ameaca(est, f, o)) f.vx = 0;
+    // (o rival como estava no começo do quadro: senão só o Time B via o golpe que o A começou agora)
+    if (d === 4 && ameaca(est, f, (est.antes && est.antes[o.t]) || o)) f.vx = 0;
   }
   function ameaca(est, f, o) {
-    if (o.estado === 'golpe' && o.golpe && o.gq <= o.golpe.ini + o.golpe.ativo && Math.abs(o.x - f.x) < 260) return true;
-    return est.proj.some((pr) => pr.dono !== f.t && Math.abs(pr.x - f.x) < 220);
+    if (o.estado === 'golpe' && o.golpe && o.gq <= o.golpe.ini + o.golpe.ativo && distX(o, f) < 260) return true;
+    return est.proj.some((pr) => pr.dono !== f.t && distX(pr, f) < 220);
   }
 
   function escapar(est, f, o, ev) {
@@ -422,7 +432,7 @@
     return !o.noAr && o.invul <= 0 && !(o.semAgarrao > 0) && ['livre', 'golpe', 'corrida', 'aterrissa', 'preparo'].includes(o.estado) && !(o.golpe && o.golpe.vy);
   }
   function tentarAgarrar(est, f, o, ev) {
-    if (Math.abs(o.x - f.x) > GOLPES.agarrao.alcance || !agarravel(o)) return; // errou: segue a recuperação
+    if (distX(o, f) > GOLPES.agarrao.alcance || !agarravel(o)) return; // errou: segue a recuperação
     f.estado = 'agarrando'; f.q = 0;
     o.estado = 'agarrado'; o.q = 0; o.golpe = null; o.agarradoPor = f.t; o.vx = 0;
     o.pend = {};
@@ -476,7 +486,9 @@
 
   // um golpe (corpo a corpo ou projétil) encostou em o
   function contato(est, a, o, g, deOndeX, ev, proj) {
-    const dir = deOndeX < o.x ? 1 : -1; // para onde o atingido é empurrado
+    // para onde o atingido é empurrado; no mesmo x (os dois no canto), para onde quem bate olha
+    // (antes ia sempre para a esquerda, e o canto da esquerda não funcionava como o da direita)
+    const dir = Math.abs(deOndeX - o.x) < EPS ? a.lado : deOndeX < o.x ? 1 : -1;
     // investida: ao encostar, para de avançar e vai direto para a recuperação
     if (!proj && g.para && a.golpe) a.gq = a.golpe.ini + a.golpe.ativo;
     const facil = proj ? proj.facil : a.facil;
@@ -562,13 +574,25 @@
   }
 
   // corpos não se atravessam; paredes; virar para o rival
+  // os dois no mesmo x: quem fica à esquerda? (+1: o Time A). Pelo lado para onde olham, e não pelo
+  // índice: virados um para o outro, cada um fica do lado que olha; virados para o mesmo lado (um
+  // caído, por exemplo), quem está golpeando fica atrás do outro; senão, quem estava caído fica do
+  // lado da parede mais perto e o outro vai para fora.
+  function desempateLado(a, b) {
+    if (a.lado !== b.lado) return a.lado > 0 ? 1 : -1;
+    const ga = a.estado === 'golpe', gb = b.estado === 'golpe';
+    if (ga !== gb) return (ga ? 1 : -1) * a.lado;
+    const caido = (f) => ['deitado', 'levantando', 'ko'].includes(f.estado);
+    if (caido(a) !== caido(b)) return caido(a) === (a.x < W / 2) ? 1 : -1;
+    return a.lado > 0 ? 1 : -1; // tudo igual: não há como decidir sem o índice
+  }
   function separar(est) {
     const [a, b] = est.lutadores;
     const pertoV = Math.abs(a.y - b.y) < 150;
     if (pertoV && !['deitado', 'ko'].includes(a.estado) && !['deitado', 'ko'].includes(b.estado)) {
       const d = b.x - a.x, falta = LARGURA - Math.abs(d);
       if (falta > 0) {
-        const s = d === 0 ? (a.lado > 0 ? 1 : -1) : Math.sign(d);
+        const s = d === 0 ? desempateLado(a, b) : Math.sign(d);
         a.x -= (falta / 2) * s; b.x += (falta / 2) * s;
       }
     }
@@ -580,12 +604,14 @@
     const d = b.x - a.x;
     const deitado = ['deitado', 'ko'].includes(a.estado) || ['deitado', 'ko'].includes(b.estado);
     if (pertoV && !deitado && Math.abs(d) < LARGURA) {
-      if (a.x <= PAREDE[0] || b.x <= PAREDE[0]) { const fora = a.x <= PAREDE[0] ? b : a; const den = a.x <= PAREDE[0] ? a : b; fora.x = den.x + LARGURA; }
-      else if (a.x >= PAREDE[1] || b.x >= PAREDE[1]) { const fora = a.x >= PAREDE[1] ? b : a; const den = a.x >= PAREDE[1] ? a : b; fora.x = den.x - LARGURA; }
+      // os dois na parede: quem fica nela sai do desempate, não do índice
+      const aDentro = (p) => (a.x === b.x ? (desempateLado(a, b) > 0) === (p === PAREDE[0]) : Math.abs(a.x - p) < Math.abs(b.x - p));
+      if (a.x <= PAREDE[0] || b.x <= PAREDE[0]) { const den = aDentro(PAREDE[0]) ? a : b, fora = den === a ? b : a; fora.x = den.x + LARGURA; }
+      else if (a.x >= PAREDE[1] || b.x >= PAREDE[1]) { const den = aDentro(PAREDE[1]) ? a : b, fora = den === a ? b : a; fora.x = den.x - LARGURA; }
     }
     for (const f of est.lutadores) {
       const o = est.lutadores[1 - f.t];
-      if (['livre', 'aterrissa', 'atordoado', 'defendendo', 'levantando', 'preparo'].includes(f.estado) && !f.noAr && Math.abs(o.x - f.x) > 4) f.lado = o.x > f.x ? 1 : -1;
+      if (['livre', 'aterrissa', 'atordoado', 'defendendo', 'levantando', 'preparo'].includes(f.estado) && !f.noAr && distX(o, f) > 4) f.lado = o.x > f.x ? 1 : -1;
     }
   }
 
@@ -625,6 +651,12 @@
   }
 
   // ---------------------------------------------------------------- um quadro
+  // ordem de mover: quem agarra por último. Quem arremessa põe o outro em 'caindo'; se o arremessado
+  // ainda fosse mover depois, andaria um quadro de queda a mais, e só quando o Time A arremessa.
+  const naOrdem = (est) => {
+    const [a, b] = est.lutadores;
+    return a.estado === 'agarrando' ? [b, a] : [a, b];
+  };
   // entradas: [ {up,down,left,right,a,b,esp}, {...} ] (o que está apertado agora em cada time)
   function passo(est, entradas) {
     const ev = [];
@@ -642,7 +674,7 @@
     }
     if (est.fase === 'fimRound') {
       est.faseQ++;
-      for (const f of est.lutadores) {
+      for (const f of naOrdem(est)) {
         const o = est.lutadores[1 - f.t];
         if (f.estado === 'agarrando') moverAgarrando(est, f, o, ev); else mover(est, f, o, ev);
         if (f.estado === 'livre' || f.estado === 'aterrissa' || f.estado === 'atordoado' || f.estado === 'defendendo' || f.estado === 'golpe') {
@@ -676,8 +708,10 @@
     }
     if (est.relogio > 0) est.relogio--;
     for (const f of est.lutadores) lerEntrada(est, f, entradas[f.t] || {});
+    est.antes = est.lutadores.map((f) => ({ estado: f.estado, golpe: f.golpe, gq: f.gq, x: f.x }));
     for (const f of est.lutadores) decidir(est, f, est.lutadores[1 - f.t], ev);
-    for (const f of est.lutadores) {
+    est.antes = null;
+    for (const f of naOrdem(est)) {
       const o = est.lutadores[1 - f.t];
       if (f.estado === 'agarrando') moverAgarrando(est, f, o, ev); else mover(est, f, o, ev);
     }

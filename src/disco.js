@@ -9,6 +9,8 @@
   // Tocam por <audio>, sem pesar a memória. São easter eggs: o título não mostra os nomes.
   const Songs = {
     audio: {}, muted: false,
+    longe: false, // janela sem foco ou aba escondida (ver ausente/presente)
+    pausadas: new Set(), // as que tocavam quando a janela saiu e voltam junto com ela
     builtin(k) { const c = CONFIG[k]; return c && c.musica ? c : null; },
     has(k) { return !!this.builtin(k); },
     play(k, scene, fromStart) {
@@ -19,10 +21,24 @@
       if (fromStart) a.currentTime = 0;
       a.muted = this.muted || (scene && scene.sound.mute);
       a.volume = 0.9;
+      if (this.longe) { this.pausadas.add(k); return true; } // começa quando a janela voltar
       a.play().catch(() => {});
       return true;
     },
-    stop(k) { const a = this.audio[k]; if (a) a.pause(); },
+    stop(k) { const a = this.audio[k]; this.pausadas.delete(k); if (a) a.pause(); },
+    // Os sons do Phaser param quando a janela perde o foco ou a aba some; as músicas por <audio> não
+    // paravam e seguiam tocando sobre o jogo congelado. O main.js chama estes dois nos eventos do Phaser.
+    ausente() {
+      if (this.longe) return;
+      this.longe = true;
+      for (const k in this.audio) { const a = this.audio[k]; if (a && !a.paused) { a.pause(); this.pausadas.add(k); } }
+    },
+    presente() {
+      if (!this.longe) return;
+      this.longe = false;
+      for (const k of this.pausadas) { const a = this.audio[k]; if (a) a.play().catch(() => {}); }
+      this.pausadas.clear();
+    },
     stopAll() { for (const k in this.audio) this.stop(k); },
     setMuted(m) { this.muted = m; for (const k in this.audio) if (this.audio[k]) this.audio[k].muted = m; },
   };
@@ -33,6 +49,7 @@
     start(scene) {
       if (this.on) return;
       this.on = true;
+      this.match = window.Match || null; // a partida cujo relógio a festa congela (ver DiscoScene.update)
       Input.blocked = true; // ninguém anda nem responde nada durante a festa
       Music.stopJingle();
       if (Music.current && Music.current.isPlaying) Music.current.pause();
@@ -49,6 +66,7 @@
     stop(scene) {
       if (!this.on) return;
       this.on = false;
+      this.match = null;
       Input.blocked = false;
       Songs.stop('festa');
       if (this.sound) this.sound.stop();
@@ -103,6 +121,7 @@
       this.makeTextures();
       const cx = W / 2, ADD = Phaser.BlendModes.ADD;
       this.leaving = false;
+      this.ultimo = null;
       this.dim = this.add.rectangle(0, 0, W, H, 0x12001c).setOrigin(0).setAlpha(0);
       this.tweens.add({ targets: this.dim, alpha: 0.3, duration: 500 });
       // feixes saindo do teto
@@ -160,6 +179,13 @@
     }
 
     update(time) {
+      // a festa não conta no relógio nem nas ajudas do Labirinto: como a pausa, ela empurra Match.startAt,
+      // aqui quadro a quadro (o relógio do HUD fica parado em vez de pular para trás no fim). Usa a
+      // diferença do instante do quadro, que inclui uma aba escondida no meio da festa (por isso o
+      // VISIBLE do main.js não desconta nada com a festa ligada)
+      const m = window.Match;
+      if (Disco.on && m && m === Disco.match && m.startAt != null && m.winner == null && this.ultimo != null) m.startAt += time - this.ultimo;
+      this.ultimo = time;
       this.fio.height = Math.max(1, this.ball.y - 34);
       this.ball.setTexture('globo' + (Math.floor(time / 160) % 3));
     }

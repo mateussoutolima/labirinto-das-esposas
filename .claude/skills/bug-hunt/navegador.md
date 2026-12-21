@@ -66,5 +66,12 @@ nada público).
     `file://`: fotos recortadas aparecem, som toca, a escalação é lembrada. (P1-P3)
 14. **Celular.** `index-solo.html` com a janela em 390 x 844: botões, toque duplo, rotação. (E10, P5)
 
+15. **Passada visual.** Em cada modo, do título até a tela de fim, tire prints das duas metades: na
+    escolha, no começo, no meio de cada animação (golpe, encontro, "!", contagem, tesourada, pagamento),
+    numa pausa e no fim. Use `computer` com `zoom` nas bordas do HUD. Para cada print, pergunte: algo
+    sobreposto ou cortado? o texto bate com o estado? a animação acabou onde devia? as duas metades
+    respondem igual à mesma ação? Fotos no meio de um esmaecimento enganam: confirme no código antes de
+    chamar de achado. (G1-G10, V1-V5)
+
 Tire prints só do que mostrar um problema ou do que o usuário precisar ver. Não publique prints com
 perguntas, respostas ou surpresas.

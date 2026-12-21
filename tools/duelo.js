@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Simulador do Duelo dos Maridos: joga milhares de lutas com as regras reais (src/duelo-regras.js)
 // e mostra quanto cada marido vence de cada outro e cada trio de cada outro. A meta é todo confronto entre 45% e 55%.
+// No fim, à parte, quanto vence quem começa (sorteado na luta) em 1x1, 2x2 e 3x3: meta 48% a 52%.
 //
 //   node tools/duelo.js            1 contra 1 e trios contra trios, 4000 lutas por confronto
 //   node tools/duelo.js 20000      mais lutas (mais preciso, mais lento)
@@ -13,7 +14,8 @@ const NOMES = Object.keys(R.GOLPES);
 function escolher(d, lado, rng) {
   const f = R.ativo(d, lado);
   const g = f.golpes;
-  const ok = (i) => i >= 0 && R.podeUsar(f, i);
+  const ok = (i) => i >= 0 && R.podeUsar(f, i, d);
+  if (d.abertura) return g.findIndex((x) => x.tipo === 'certeiro'); // a primeira vez só tem o certeiro
   const cura = g.findIndex((x) => x.cura);
   const escudo = g.findIndex((x) => x.escudo);
   if (ok(cura) && f.hp <= 45 && rng() < 0.6) return cura;
@@ -23,8 +25,9 @@ function escolher(d, lado, rng) {
   return ataques[Math.floor(rng() * ataques.length)];
 }
 
-function lutar(times, rng) {
-  const d = R.novoDuelo(times, (i) => NOMES[i], rng() < 0.5 ? 0 : 1);
+function lutar(times, rng, primeiro) {
+  if (primeiro == null) primeiro = rng() < 0.5 ? 0 : 1;
+  const d = R.novoDuelo(times, (i) => NOMES[i], primeiro);
   let turnos = 0;
   while (d.vencedor == null && turnos < 300) {
     const lado = d.vez;
@@ -39,7 +42,7 @@ function lutar(times, rng) {
     }
     turnos++;
   }
-  return { vencedor: d.vencedor, turnos };
+  return { vencedor: d.vencedor, turnos, primeiro };
 }
 
 const rng = Math.random;
@@ -86,4 +89,26 @@ if (NOMES.length >= 6) {
     console.log(`  ${A.map((i) => NOMES[i]).join(', ').padEnd(26)} x ${B.map((i) => NOMES[i]).join(', ').padEnd(26)} ${pct(v / N)}`);
   }
   console.log(`\nMaior desvio de 50%: ${(piorT * 100).toFixed(1)} pontos. Vezes por luta (média): ${(turnosT / lutasT).toFixed(1)}`);
+}
+
+// ---- quem começa: os confrontos acima sorteiam quem começa, e por isso escondem essa vantagem.
+// Aqui o Time A começa sempre, com maridos sorteados (o que se vê na festa).
+{
+  const M = Math.max(N * 10, 40000);
+  const margem = 1.96 * Math.sqrt(0.25 / M) * 100;
+  const linhas = [];
+  let fora = false;
+  for (const tam of [1, 2, 3]) {
+    if (NOMES.length < 2 * tam) continue;
+    let v = 0;
+    for (let k = 0; k < M; k++) {
+      const pool = NOMES.map((_, i) => i);
+      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      if (lutar([pool.slice(0, tam), pool.slice(tam, 2 * tam)], rng, 0).vencedor === 0) v++;
+    }
+    const p = (100 * v) / M;
+    if (Math.abs(p - 50) - margem > 2) fora = true; // fora mesmo descontando o ruído
+    linhas.push(`${tam}x${tam} ${p.toFixed(1)}%`);
+  }
+  console.log(`\nQuem começa vence: ${linhas.join('   ')}  (±${margem.toFixed(1)}, ${M} lutas cada; meta 48% a 52%)${fora ? '  << FORA DA META' : ''}`);
 }

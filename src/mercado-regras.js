@@ -117,6 +117,23 @@
     },
   };
   const maniaDe = (nome) => MANIAS[nome] || null;
+  // A mania de esquecer a lista "pega" agora? j: { mania, semLista, ultimaPega, esqueceu, proxEsquece,
+  // pegos }, dist: casas a pé até a última pegada, t: tempo de jogo, n: itens da lista. O jogo confere
+  // isso andando (e não só quando a lista é aberta), senão quem decora a lista nunca vê a mania.
+  function deveEsquecer(j, dist, t, n) {
+    const m = j.mania;
+    return !!(m && m.tipo === 'esquece' && !j.semLista && j.ultimaPega && dist >= m.longe &&
+      t >= j.proxEsquece && j.esqueceu < m.vezes && j.pegos.size < n);
+  }
+  // Dois pagaram no mesmo quadro: quem leva? O controle é lido uma vez por quadro, então não há
+  // fração do quadro para comparar. Decide quem completou a lista antes (tudoEm); se também foi no
+  // mesmo quadro, sorteia. Nunca pela ordem dos times. pagos: [{ t, tudoEm }].
+  function primeiroNoCaixa(pagos, rng) {
+    if (pagos.length === 1) return pagos[0].t;
+    const [a, b] = pagos;
+    if (Math.abs(a.tudoEm - b.tudoEm) > 1e-9) return a.tudoEm < b.tudoEm ? a.t : b.t;
+    return rng() < 0.5 ? a.t : b.t;
+  }
   const duracaoGato = () => MANIAS.Jureg.falas.reduce((s, f) => s + f[2], 0) + MANIAS.Jureg.resposta;
 
   // ---------------------------------------------------------------- sorteios
@@ -282,7 +299,7 @@
   }
 
   const api = {
-    W, H, PLANTA, SECOES, ANIMO, PONTOS, pontuar, COR_SECAO, PRODUTOS, NOME, SECAO_DE, MANIAS, maniaDe, duracaoGato,
+    W, H, PLANTA, SECOES, ANIMO, PONTOS, pontuar, COR_SECAO, PRODUTOS, NOME, SECAO_DE, MANIAS, maniaDe, duracaoGato, deveEsquecer, primeiroNoCaixa,
     SOLIDO, ehPrateleira, livre, dentro, novaPartida, caminho, distancias, acessos, ondePegar, ondePagar, entradas, avista, rngDe, percurso, LARGADA,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
