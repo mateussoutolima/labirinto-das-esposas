@@ -443,7 +443,8 @@
       const itens = ops.map((s, i) => { const t = txt(this, W / 2 - 180, 240 + i * 56, s, 36, '#ffffff'); c.add(t); return t; });
       const cur = txt(this, 0, 0, '▶', 30, '#ff8fb8'); c.add(cur);
       c.add(txt(this, W / 2, 470, podeFechar ? 'A: escolher   •   B ou Start: continuar' : 'A: escolher', 24, '#a8a0c8').setOrigin(0.5));
-      this.menu = { c, itens, cur, idx: 0, quem, aoEscolher, podeFechar, since: this.time.now + 300 };
+      if (podeFechar && quem != null) c.add(txt(this, W / 2, 504, `Pausado pelo ${CONFIG.times[quem].nome}: só ele escolhe (Esc também vale)`, 22, CONFIG.times[quem].cor).setOrigin(0.5));
+      this.menu = { c, itens, cur, idx: 0, quem, aoEscolher, podeFechar, since: this.time.now + 300, comPad: quem != null && !!Input.padFor(quem) };
       this.marcar();
     }
     marcar() {
@@ -455,8 +456,9 @@
     lerMenu(time) {
       const m = this.menu;
       if (time < m.since) return;
-      if (m.podeFechar && (Input.keyTapped('Escape') || Input.anyJustDown('start') || Input.anyJustDown('b'))) { this.fecharMenu(); m.aoEscolher(0); return; }
-      const quem = m.quem == null ? Input.teams : [Input.teams[m.quem]];
+      const quem = G.timesDoMenu(m);
+      // na pausa, só quem pausou fecha (Esc sempre vale, para ninguém ficar trancado)
+      if (m.podeFechar && (Input.keyTapped('Escape') || quem.some((i) => i.justDown('start') || i.justDown('b')))) { this.fecharMenu(); m.aoEscolher(0); return; }
       for (const inp of quem) {
         if (inp.menu('up', time) && m.idx > 0) { m.idx--; this.marcar(); }
         else if (inp.menu('down', time) && m.idx < m.itens.length - 1) { m.idx++; this.marcar(); }
@@ -468,7 +470,7 @@
       this.sound.pauseAll();
       this.time.paused = true; // letreiros e avisos agendados esperam a pausa acabar
       this.tweens.pauseAll();
-      this.abrirMenu('PAUSA', ['Continuar', 'Escolher de novo', Torneio.rotulo()], '#ffd6a0', null, (k) => {
+      this.abrirMenu('PAUSA', ['Continuar', 'Escolher de novo', Torneio.rotulo()], '#ffd6a0', G.quemPausou(), (k) => {
         this.pausado = false;
         this.time.paused = false; this.tweens.resumeAll();
         if (k === 0) {

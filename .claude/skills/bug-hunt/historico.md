@@ -3,6 +3,94 @@
 A entrada mais nova vem primeiro. Descreva bugs pelo mecanismo: nada de perguntas, respostas, falas
 ou surpresas (o repositório é público).
 
+## 21/12/2026: leva de correções e equilíbrio (depois do primeiro bug hunt)
+
+Pedido: corrigir tudo o que o primeiro bug hunt achou e propôs, com referências de como outros jogos
+resolvem cada caso, e revisar até zerar. O trabalho foi feito em cinco frentes de correção (Kite;
+Duelo; Mercado e Ringue; Labirinto; Torneio e geral) e três rodadas de revisores adversariais. A rodada
+2 achou 2 maiores, 6 menores e 9 triviais; a rodada 3, 3 menores e 3 triviais. Todos foram corrigidos,
+e nenhum era bloqueador ou crítico.
+
+### Equilíbrio, com a referência de cada escolha
+- **Duelo, vantagem de quem começa** (56%, 58% e 61% → 49% nos três formatos): na primeira vez, quem
+  começa só usa o golpe certeiro, pela metade. É a limitação do primeiro turno, como no Star Realms, e
+  foi preferida ao komi do Go, que costuma passar do ponto. O `tools/duelo.js` mostra a linha "quem
+  começa vence".
+- **Kite:**
+  - Empate no mesmo quadro: a chegada é decidida pela fração do quadro, como num photo finish, e as
+    tesouradas pelo estado do começo do quadro. O índice 0 vencia 53,7%; agora vence 50%.
+  - A tesourada vale só para quem está atrás, depois da boia 1 e fora da reta final, seguindo a
+    crítica ao "casco azul": o recurso fica com quem persegue e não decide a corrida no fim.
+- **Labirinto:**
+  - Escalação: mostra uma estimativa de minutos por time (`Maze.estimativa`) e sugere a troca que
+    equilibra.
+  - Handicap: o time com mais trabalho recebe as ajudas antes (`Maze.AJUDA`, padrão de handicaps).
+  - Última ajuda: os maridos vêm um por vez e só para quem não está na frente; "na frente" olha
+    primeiro os maridos (`Maze.naFrente`).
+  - Escalação padrão: de 76% x 24% para 54% x 46%.
+  - Espiar a outra metade ficou como está: é simétrico, e o Screencheat faz disso parte da graça.
+- **Mercado:** empate no caixa decidido por quem completou a lista antes e, se ainda empatar, por
+  sorteio.
+- **Torneio:** o desempate é anunciado antes de começar (uma partida de Ringue), e a montagem sugere
+  um número ímpar de partidas.
+
+### Bugs corrigidos nesta leva (além dos da entrada abaixo)
+- **Mercado:** ao apertar B sem mania, o jogo dava TypeError e a cena travava. Achado pela frente de
+  correção.
+- **Torneio:**
+  - Recarregar perdia o torneio; agora fica no `sessionStorage`, validado.
+  - O Y trocava os lados no meio do torneio; agora fica bloqueado, e o lado é guardado no F5.
+  - O ponto do Labirinto só contava ao apertar A na tela final.
+- **Pausa:** em todos os modos, só o time que pausou decide. O Esc sempre vale, e se o controle de
+  quem pausou some, os dois voltam a decidir (`G.quemPausou`, `G.timesDoMenu`).
+- **Agito e áudio:**
+  - O agito não conta mais no relógio nem nas ajudas.
+  - As músicas por `<audio>` param quando a aba é escondida (A3).
+  - O aviso de som tem um lugar que não cobre o HUD nem os menus.
+- **Labirinto:**
+  - O que a própria ajuda abria contava como progresso e invertia quem estava na frente.
+  - A ajuda atrasava para quem anda sem soltar a tecla.
+  - Chegada no mesmo quadro: agora há sorteio no empate exato.
+  - A esposa vencedora dava um passo a mais.
+  - O balão do X aparecia no quiz.
+  - A picareta ficava repetida no chão.
+  - O marido chamado caía em cima de um seguidor.
+  - A espera dos magos contava o tempo de pausa.
+- **Ringue:** o espelho virou invariante exata no `tools/luta.js`, depois de seis assimetrias de 1
+  quadro.
+- **Visual:**
+  - O relógio de cada time foi para o painel dele.
+  - O "~" não existe na fonte do jogo.
+  - O menu do Duelo mostra o dano real da abertura.
+  - Os rótulos do Ringue se sobrepunham nas instruções.
+  - O paredão do Kite tinha recortes e invadia a pista.
+
+### Testes novos
+- `tools/duelo-inv.js`: invariantes do Duelo.
+- `tools/luta.js`: espelho.
+- `tools/kite.js`: vantagem do índice 0, virada no fim e a comparação sem as travas.
+- `tools/duracao.js`:
+  - simula os dois times no mesmo relógio;
+  - mostra "a última ajuda mudou o vencedor em X%";
+  - `--regra=`, para comparar com as regras antigas.
+- `tools/torneio.js` (14 casos) e `tools/entrada.js` (5 casos).
+
+### Pistas em aberto (para o ensaio)
+- F5 com dois controles: o lado é reposto por `Input.swapped`, que supõe que os controles voltam às
+  mesmas vagas. Guardar o índice de cada controle seria mais firme.
+- O Chrome pode não entregar o gamepad com a janela sem foco, e o relógio correria sem ninguém jogar.
+- No iPhone, a música pode não voltar sozinha ao reabrir o app.
+- Duelo: Sulei x Jureg dá 54-56% no 1x1, na beira da meta.
+- O "a última ajuda mudou o vencedor" do `duracao.js` tem ruído de ±5 pontos: um placebo dá números
+  parecidos. Não use esse número sozinho para ajustar.
+- Empate exato na saída do Labirinto: a tela final não diz que houve sorteio.
+
+### Lições
+- Revisor que mede com scripts próprios precisa da mesma forma dos dados do jogo: um script com o
+  formato antigo de uma função deu falso positivo.
+- Ao trocar a regra de um handicap, meça de novo o número que o calibra: com a nova regra de "na
+  frente", o adianto 2,5 que a rodada 3 sugeriu desequilibrou, e o 3 voltou.
+
 ## 20/12/2026: primeiro bug hunt completo
 
 Commit base: `11a0ffb` (branch `skills/bug-hunt`); correções na branch `bughunt/primeiro`. Escopo

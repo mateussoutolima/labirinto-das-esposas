@@ -228,3 +228,36 @@ for (let k = 0; k < 4000; k++) {
   }
 }
 console.log(`Maior combo ao acaso contra boneco parado: ${pior.dano} (${(pior.dano / R.VIDA * 100).toFixed(0)}% da vida): ${pior.seq}`);
+
+// ---------------------------------------------------------------- espelho
+// Trocar os lados, com as entradas espelhadas (esquerda <-> direita), tem de dar a luta espelhada,
+// quadro a quadro. Pega qualquer vantagem do Time A pela ordem do laço (quem move, decide ou
+// é empurrado primeiro) e arredondamentos que decidem uma borda de um lado e não do outro.
+// Confere também: vida em [0, VIDA] e ninguém fora das paredes. Sai com 1 se algo quebrar.
+function mulberry(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const espelhar = (e) => ({ up: e.up, down: e.down, left: e.right, right: e.left, a: e.a, b: e.b, esp: e.esp });
+const E = Math.max(100, N);
+let quebras = [];
+for (let s = 1; s <= E && quebras.length < 5; s++) {
+  const r = mulberry(s);
+  // entradas seguradas por alguns quadros, como gente (às vezes A + B juntos, meias-luas sem querer)
+  const gera = () => { let cur = {}, resto = 0; return () => { if (resto-- <= 0) { resto = Math.floor(r() * 12);
+    cur = { up: r() < 0.08, down: r() < 0.25, left: r() < 0.3, right: r() < 0.3, a: r() < 0.25, b: r() < 0.2, esp: r() < 0.06 }; } return cur; }; };
+  const g0 = gera(), g1 = gera();
+  const A = R.nova({ rng: () => 0.5 }), B = R.nova({ rng: () => 0.5 });
+  for (let q = 0; q < 60 * 60 * 8 && A.fase !== 'fim'; q++) {
+    const e0 = g0(), e1 = g1();
+    R.passo(A, [e0, e1]); R.passo(B, [espelhar(e1), espelhar(e0)]);
+    let erro = null;
+    for (const i of [0, 1]) {
+      const a = A.lutadores[i], b = B.lutadores[1 - i];
+      if (!(a.vida >= 0 && a.vida <= R.VIDA)) erro = `vida ${a.vida}`;
+      if (a.x < R.PAREDE[0] - 0.01 || a.x > R.PAREDE[1] + 0.01) erro = `fora das paredes (x=${a.x})`;
+      if (a.estado !== b.estado || a.vida !== b.vida || Math.abs(a.x - (R.W - b.x)) > 1e-6 || Math.abs(a.y - b.y) > 1e-6)
+        erro = `Time ${i ? 'B' : 'A'} ${a.estado} x=${a.x.toFixed(2)} vida ${a.vida}, no espelho ${b.estado} x=${(R.W - b.x).toFixed(2)} vida ${b.vida}`;
+    }
+    if (erro) { quebras.push(`luta ${s}, quadro ${q}: ${erro}`); break; }
+  }
+}
+console.log(quebras.length ? `ESPELHO QUEBROU (o lado ou a ordem decide):\n  ${quebras.join('\n  ')}` : `Espelho: ${E} lutas ao acaso, trocar os lados dá a mesma luta espelhada, quadro a quadro`);
+if (quebras.length) process.exitCode = 1;

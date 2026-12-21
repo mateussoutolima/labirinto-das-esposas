@@ -324,7 +324,7 @@
     async laco(tok, primeiro) {
       const d = this.d;
       await this.dizer(`Duelo dos Maridos! ${NOME(0)} contra ${NOME(1)}!`, 1400);
-      await this.dizer(`Sorteio... o ${NOME(primeiro)} começa!`, 1300);
+      await this.dizer(`Sorteio... o ${NOME(primeiro)} começa, mas na primeira vez só tem o golpe certeiro, e pela metade!`, 2200);
       while (tok === this.run && d.vencedor == null) {
         const t = d.vez;
         const ini = R.inicioDaVez(d, t, Math.random);
@@ -369,8 +369,8 @@
         if (raiz === 0) {
           const ops = f.golpes.map((g, i) => ({
             txt: g.nome + (f.usos[i] !== Infinity ? ` (${f.usos[i]})` : ''),
-            off: !R.podeUsar(f, i),
-            desc: descGolpe(g),
+            off: !R.podeUsar(f, i, d),
+            desc: R.motivo(f, i, d) || descGolpe(g, d.abertura), // bloqueado: o porquê no lugar da descrição
           }));
           const i = await this.escolherMenu(t, `Golpes de ${f.nome}`, ops, 2);
           if (tok !== this.run) return [];
@@ -700,7 +700,10 @@
       const itens = ops.map((s, i) => { const t = txt(this, W / 2 - 170, 230 + i * 56, s, 36, '#ffffff'); c.add(t); return t; });
       const cur = txt(this, 0, 0, '▶', 30, '#ff8fb8'); c.add(cur);
       c.add(txt(this, W / 2, 430, 'A: escolher   •   B ou Start: continuar', 24, '#a8a0c8').setOrigin(0.5));
-      this.pausa = { c, itens, cur, idx: 0, since: this.time.now + 250 };
+      // só quem pausou decide (o outro time, apertando A para pular texto, escolhia sair sem querer)
+      const quem = G.quemPausou();
+      if (quem != null) c.add(txt(this, W / 2, 464, `Pausado pelo ${CONFIG.times[quem].nome}: só ele escolhe (Esc também vale)`, 22, CONFIG.times[quem].cor).setOrigin(0.5));
+      this.pausa = { c, itens, cur, idx: 0, quem, since: this.time.now + 250 };
       this.tweens.pauseAll();
       this.time.paused = true;
       this.marcarPausa();
@@ -720,8 +723,9 @@
     lerPausa(time) {
       const p = this.pausa;
       if (time < p.since) return;
-      if (Input.keyTapped('Escape') || Input.anyJustDown('start') || Input.anyJustDown('b')) { this.fecharPausa(); return; }
-      for (const inp of Input.teams) {
+      const times = G.timesDoMenu(p);
+      if (Input.keyTapped('Escape') || times.some((i) => i.justDown('start') || i.justDown('b'))) { this.fecharPausa(); return; }
+      for (const inp of times) {
         if (inp.menu('up', time) && p.idx > 0) { p.idx--; this.marcarPausa(); }
         else if (inp.menu('down', time) && p.idx < p.itens.length - 1) { p.idx++; this.marcarPausa(); }
         if (inp.justDown('a')) {
@@ -744,10 +748,12 @@
     }
   }
 
-  function descGolpe(g) {
+  // abertura: a primeira vez da luta, quando o golpe bate pela metade (o menu mostra o dano de verdade)
+  function descGolpe(g, abertura) {
     const MOLDE = { certeiro: 'Certeiro', forte: 'Forte', efeito: 'De efeito', especial: 'Especial' };
     let s = MOLDE[g.tipo] + ': ' + g.desc;
-    if (g.dano) s += ` • ${g.golpes ? g.golpes + 'x ' : ''}${g.dano[0]}-${g.dano[1]}`;
+    const f = abertura ? R.MOD.abertura : 1;
+    if (g.dano) s += ` • ${g.golpes ? g.golpes + 'x ' : ''}${Math.round(g.dano[0] * f)}-${Math.round(g.dano[1] * f)}${abertura ? ' (metade)' : ''}`;
     if (g.acerto != null && g.acerto < 1) s += ` • acerta ${Math.round(g.acerto * 100)}%`;
     if (g.usos) s += ' • usos limitados';
     return s;

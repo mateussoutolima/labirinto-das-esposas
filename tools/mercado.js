@@ -48,15 +48,19 @@ function comprar(part, mania, rng, time) {
       const d = dd(o.chao[0], o.chao[1]);
       if (!melhor || d < melhor.d) melhor = { d, id, o };
     }
-    // olha a lista no meio do caminho (é aí que o Bruno percebe que esqueceu)
-    const p = R.caminho(pos[0], pos[1], melhor.o.chao[0], melhor.o.chao[1]);
-    const meio = p[Math.floor(p.length * (0.2 + rng() * 0.6))];
-    andar(meio);
-    if (mania === 'esquece' && ultimaPega && dist(pos, ultimaPega) >= R.MANIAS.Bruno.longe && t >= proxEsquece && esqueceu < R.MANIAS.Bruno.vezes) {
-      esqueceu++; proxEsquece = t + R.MANIAS.Bruno.intervalo;
-      t += 1.5; // "Cadê a lista?!"
-      andar(ultimaPega);
-      animoAte = t + R.ANIMO.dura; // "agora não esqueço mais!"
+    // o Bruno percebe que esqueceu a lista andando, assim que fica longe da última pegada (como no jogo)
+    if (mania === 'esquece' && ultimaPega) {
+      const p = R.caminho(pos[0], pos[1], melhor.o.chao[0], melhor.o.chao[1]);
+      const eu = { mania: R.MANIAS.Bruno, semLista: false, ultimaPega, esqueceu, proxEsquece, pegos: { size: part.listas[time].length - falta.length } };
+      for (let i = 1; i < p.length; i++) {
+        pos = p[i]; t += passo();
+        if (!R.deveEsquecer(eu, dist(pos, ultimaPega), t, part.listas[time].length)) continue;
+        esqueceu++; proxEsquece = t + R.MANIAS.Bruno.intervalo;
+        t += 1.5; // "Cadê a lista?!"
+        andar(ultimaPega);
+        animoAte = t + R.ANIMO.dura; // "agora não esqueço mais!"
+        break;
+      }
     }
     andar(melhor.o.chao);
     t += farejou ? 1 : PROCURA[0] + rng() * (PROCURA[1] - PROCURA[0]) + 0.5;

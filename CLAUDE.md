@@ -171,7 +171,10 @@ com ajuda de uma IA. Ao adicionar sons ou imagens de terceiros, registre a licen
   para o obstáculo abrir. Eles ficam em salas alcançáveis antes dele (mesma garantia acima).
 - **Tamanho automático:** com `tamanhoLabirinto: 0`, `Maze.tamanhoPara` calcula o tamanho pela
   escalação (o time com mais maridos e itens de busca decide, porque a planta é a mesma para os dois),
-  e `Maze.fatorAjudas` adia as ajudas de um time com mais de 3 maridos. Os maridos laterais ficam longe
+  e `Maze.fatorAjudas` adia as ajudas quando há mais de 3 maridos por time. `Maze.estimativa` faz a
+  conta do trabalho de cada time (a escalação mostra e sugere a troca que equilibra), e o time mais
+  carregado recebe as ajudas antes (`Maze.AJUDA`); na última ajuda os maridos que faltam vêm um por vez
+  e só para quem não está na frente (`Maze.naFrente`). Os maridos laterais ficam longe
   uns dos outros a pé (`ESPACO` em `src/maze.js`): antes, caíam em salas vizinhas e achar um era achar
   todos. Ao mudar times ou jornadas, rode `checar.js` e `duracao.js` (com `--times` para a escalação
   da festa) e olhe o tempo de **cada** time, não só o do vencedor.

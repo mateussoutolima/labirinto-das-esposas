@@ -15,7 +15,7 @@ function carregar(solo) {
   vm.createContext(ctx);
   vm.runInContext(SRC, ctx);
   const tecla = (tipo, code, repeat) => ouv[tipo].forEach((f) => f({ code, repeat: !!repeat, preventDefault() {} }));
-  return { Input: window.Input, tecla };
+  return { Input: window.Input, tecla, window };
 }
 
 let falhas = 0;
@@ -73,6 +73,16 @@ const conf = (ok, msg) => { console.log((ok ? 'ok    ' : 'FALHA ') + msg); if (!
   Input.blocked = false;
   Input.release('festa'); Input.update();
   conf(!t0.justDown('a') && !t0.justDown('b'), 'A + B que desligou a festa não age no jogo');
+}
+
+// 5. no torneio, o Y não troca os lados (os pontos são do lado; trocar no meio dava ponto ao outro grupo)
+{
+  const { Input, window } = carregar();
+  window.Torneio = { ativo: true };
+  const r1 = Input.swap();
+  window.Torneio.ativo = false;
+  const r2 = Input.swap();
+  conf(r1 === false && r2 === true && Input.swapped === true, 'Y não troca os lados durante o torneio; fora dele troca');
 }
 
 process.exit(falhas ? 1 : 0);

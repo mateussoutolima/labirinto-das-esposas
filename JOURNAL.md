@@ -3,6 +3,28 @@
 Registro do que mudou, do que foi decidido e do que falta. A entrada mais nova vem primeiro.
 Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é público.
 
+## 21/12/2026 (leva de correções e equilíbrio)
+
+### Feito
+- Tudo o que o primeiro bug hunt achou e propôs foi corrigido, e cada escolha de equilíbrio seguiu como
+  outros jogos resolvem o mesmo problema. As referências estão no histórico da skill `bug-hunt`.
+  Os números:
+  - Duelo, quem começa vence: 56-61% → 49%.
+  - Kite, Time A nos empates de quadro: 54% → 50%.
+  - Labirinto, escalação padrão: 76% x 24% → 54% x 46%.
+  - Mercado: o empate no caixa não depende mais do time.
+- Bug grave achado no caminho e corrigido: o Mercado travava ao apertar B em quem não tem mania.
+- Torneio: sobrevive ao F5, o Y não troca os lados durante ele, o desempate é anunciado e as
+  instruções já vistas são puladas.
+- Pausa: em todos os modos, só o time que pausou decide.
+- O agito não conta no relógio, as músicas param com a aba escondida e o aviso de som não cobre mais
+  nada.
+- Três rodadas de revisão adversarial, até não sobrar achado; a suíte inteira está verde.
+
+### Falta
+- [ ] No ensaio, com os dois controles: dar F5 no torneio com os lados trocados, e clicar fora da
+  janela com a partida rodando (`dia-da-festa.md`).
+
 ## 20/12/2026 (primeiro bug hunt)
 
 ### Feito
@@ -21,8 +43,7 @@ Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é p
   (11b) e o roteiro de passada visual.
 
 ### Falta
-- [ ] Decidir as propostas de equilíbrio, regra e visual listadas no histórico da skill (Duelo:
-  quem começa; Kite: empate no quadro; relógio central sobreposto; última ajuda do Labirinto).
+- [x] Decidir as propostas de equilíbrio, regra e visual (feito na leva de 21/12).
 
 ## 20/12/2026
 

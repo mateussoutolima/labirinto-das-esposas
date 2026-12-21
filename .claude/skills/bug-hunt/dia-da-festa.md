@@ -32,6 +32,10 @@ mudou desde o último ensaio; não marque como feito o que você não viu.
 - Com o notebook da festa: segurar uma tecla de direção e abrir a pausa; segurar Esc; fechar a pausa
   do Ringue com A segurado. Nada deve andar sozinho (testado em node; conferir no teclado real).
 - Ouvir: as músicas param quando a janela perde o foco? (pista A3)
+- Com os dois controles: trocar os lados com Y, montar um torneio, dar F5 no meio. Cada grupo continua
+  com o seu nome e os seus pontos?
+- Clicar fora da janela do jogo com a partida rodando: os controles continuam respondendo? (o relógio
+  não para nesse caso)
 
 ## Durante
 14. Alguém lê as instruções em voz alta e diz o objetivo numa frase.

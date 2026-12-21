@@ -66,6 +66,8 @@ O risco número 1 deste jogo: voltar ao título não recria as cenas (CLAUDE.md)
 | F6 | Torneio: vitória contada duas vezes ou nenhuma; empate sem regra; recarregar perde tudo | `Torneio.vitoria`, `torneio-placar` | L, N | GEN A7, DTD C15-C21 |
 | F7 | Empate no mesmo quadro decidido pela ordem do laço (time A primeiro): chegada, tesourada, caixa | `passo` dos modos | S (montar os dois no mesmo quadro) | 1º bug hunt |
 | F8 | Quem começa vence (por turnos) e o simulador esconde porque sorteia quem começa | `duelo.js` | S (separar por quem começa) | 1º bug hunt |
+| F9 | Recarregar (F5) no meio do torneio perde o placar, ou volta com os lados trocados ou com um ponto que só contava numa tela final | `Torneio.salvar`, `Input.swapped`, `vencer()` | S (`tools/torneio.js`) | 1ª leva de correções |
+| F10 | Pausa em que o outro time decide (fecha ou sai sem querer), ou em que alguém fica trancado (controle de quem pausou caiu) | `G.quemPausou`, `G.timesDoMenu` | L, N | 1ª leva de correções |
 
 ## 5. Labirinto
 | ID | Falha | Onde olhar aqui | Conferir | Ref. |
@@ -83,6 +85,7 @@ O risco número 1 deste jogo: voltar ao título não recria as cenas (CLAUDE.md)
 | L11 | Visão do marido atravessa obstáculo, mago ou outro marido | `World.spotted`, `challenge` | S (`sementes.js`), L | 1º bug hunt |
 | L12 | Ajuda por tempo ou agito no meio de um passo engole ou dispara o encontro | `checkHelp`, `world.moving`, `arrived` | L, N | 1º bug hunt |
 | L13 | Robô do simulador fica parado esperando ajuda (picareta à vista, objetivo atrás de pedra): números calibrados errados | `tools/duracao.js` | S (contar times parados) | 1º bug hunt |
+| L14 | Ajuda de recuperação que se mede com o próprio efeito ("na frente" contando o que a ajuda abriu) | `World.progresso`, `Maze.naFrente`, `duracao.js` | S (reprodução com dois mundos) | 1ª leva de correções |
 
 ## 6. Duelo (por turnos)
 | ID | Falha | Onde olhar aqui | Conferir | Ref. |
@@ -153,6 +156,8 @@ Vale para todo escopo que mexa em tela. Pede print de verdade, das duas metades 
 | G8 | Profundidade (`setDepth`) errada: HUD atrás do mundo, escuridão por cima de diálogo | `setDepth` | N | — |
 | G9 | Ritmo das animações: espera longa sem retorno visual, ou animação curta demais para ser lida do sofá | `delay`, `duration`, `G.wait` | N (cronometrar) | X2 |
 | G10 | Transição de cena com quadro vazio, piscada ou objeto da cena anterior visível | `scene.start`, fades | N (print logo depois da troca) | C1 |
+| G11 | Aviso por cima do jogo (HTML) sem lugar livre: cobre HUD, menus ou o título conforme a tela | `main.js` aviso | N (cada tipo de tela) | 1ª leva de correções |
+| G12 | Caractere que a fonte de pixel não tem (~, ≈, emojis): aparece deformado | `txt` | N (zoom) | 1ª leva de correções |
 
 ## 12. Arquivo da festa (`dist/`, `file://`) e celular
 | ID | Falha | Onde olhar aqui | Conferir | Ref. |

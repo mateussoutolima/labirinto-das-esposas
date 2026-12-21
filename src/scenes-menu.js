@@ -247,7 +247,8 @@
         bg.setStrokeStyle(4, on ? 0xff8fb8 : 0x5a4a80).setFillStyle(on ? 0x3a2c58 : 0x2a2140);
         c.setScale(on ? 1.06 : 1);
       });
-      this.msg.setText('');
+      // recarregaram a página no meio de um torneio: ele está guardado e a montagem oferece continuar
+      this.msg.setText(window.Torneio && Torneio.guardado() ? 'Há um torneio guardado: entrem em Torneio para continuar' : '');
     }
     abrirMaridos() { this.leaving = true; location.href = 'editor/'; }
     choose() {
@@ -309,7 +310,9 @@
       this.startTxt = txt(this, W / 2, 492, '', 30, '#fff27a').setOrigin(0.5);
       this.tweens.add({ targets: this.startTxt, alpha: 0.2, duration: 600, yoyo: true, repeat: -1 });
       this.testBtn = txt(this, W - 16, 16, 'Testar controles', 22, '#1a1426', { backgroundColor: '#ffd6e6', padding: { x: 10, y: 5 } }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
-      txt(this, W / 2, 524, 'Y: trocar os lados   •   B: outros modos   •   T: testar controles   •   Enter: começar', 22, '#8a80a8').setOrigin(0.5);
+      const noTorneio = window.Torneio && Torneio.ativo; // no torneio, os lados não trocam (Input.swap)
+      txt(this, W / 2, 524, noTorneio ? 'Lados fixos no torneio   •   B: placar do torneio   •   T: testar controles   •   Enter: começar'
+        : 'Y: trocar os lados   •   B: outros modos   •   T: testar controles   •   Enter: começar', 22, '#8a80a8').setOrigin(0.5);
 
       this.ready = [false, false];
       this.input.on('pointerdown', (ptr, objs) => {
@@ -323,7 +326,7 @@
       if (time < this.since) return;
       if (Input.anyJustDown('select') || Input.keyTapped('KeyT')) { this.scene.start('controles', { volta: 'title' }); return; }
       if (Input.anyJustDown('b') || Input.keyTapped('Escape')) { this.scene.start(window.Torneio ? Torneio.volta() : 'modos'); return; } // volta à escolha do modo (no torneio, ao placar)
-      if (Input.anyJustDown('y') || Input.keyTapped('Tab')) { Input.swap(); this.ready = [false, false]; }
+      if ((Input.anyJustDown('y') || Input.keyTapped('Tab')) && Input.swap()) this.ready = [false, false];
       if (Input.keyTapped('Enter') || Input.anyJustDown('start')) { this.go(); return; }
       const pads = [0, 1].map((i) => Input.padFor(i));
       for (const i of [0, 1]) {
@@ -388,7 +391,14 @@
   class End extends Phaser.Scene {
     constructor() { super('end'); }
     create() {
+      // a campeã do torneio vem direto para os créditos (End.creditosDe = time), sem placar do Labirinto.
+      // Vale uma vez só: não vai por data, porque o Phaser guarda o data de um start para os launch
+      // seguintes sem data (o da vitória do Labirinto)
+      this.campea = End.creditosDe != null ? End.creditosDe : null;
+      End.creditosDe = null;
+      if (this.campea != null) { this.criarCreditosTorneio(); return; }
       const win = Match.winner;
+      this.vencedora = win;
       const team = CONFIG.times[win];
       this.add.rectangle(W / 2, H / 2, W, H, 0x100818, 0.96);
       for (let i = 0; i < 40; i++) {
@@ -432,6 +442,14 @@
       this.startCreditsMusic();
       this.time.delayedCall(8000, () => this.rollCredits());
     }
+    criarCreditosTorneio() {
+      this.vencedora = this.campea;
+      this.cameras.main.setBackgroundColor('#100818');
+      this.ready = this.time.now + 1200;
+      this.rolling = false; this.done = false;
+      this.startCreditsMusic();
+      this.rollCredits();
+    }
     // a música dos créditos começa assim que o primeiro time vence e segue sem reiniciar
     startCreditsMusic() {
       Music.silence();
@@ -451,7 +469,7 @@
       const big = (s, color, size, gap) => put(txt(this, cx, 0, s, size || 18, color || '#ffffff', { pixel: true, align: 'center', wordWrap: wrap, lineSpacing: 8 }).setOrigin(0.5, 0), gap || 44);
       const line = (s, gap) => put(txt(this, cx, 0, s, 30, '#ffffff', { align: 'center', wordWrap: wrap }).setOrigin(0.5, 0), gap || 40);
       big(CONFIG.titulo.toUpperCase(), '#ffd6e6', G.SOLO ? 18 : 24, 110);
-      if (!G.SOLO && Match.winner != null) { label('VENCEDORAS'); big(CONFIG.times[Match.winner].nome, CONFIG.times[Match.winner].cor, 20, 90); }
+      if (!G.SOLO && this.vencedora != null) { label(this.campea != null ? 'CAMPEÃS DO TORNEIO' : 'VENCEDORAS'); big(CONFIG.times[this.vencedora].nome, CONFIG.times[this.vencedora].cor, 20, 90); }
       label('ESTRELANDO');
       (G.SOLO ? [0] : [0, 1]).forEach((t) => {
         put(this.add.sprite(cx, 0, 'noivas', t * 10).setScale(4).setOrigin(0.5, 0).play(`b${t}_down`), 72);
@@ -495,8 +513,9 @@
     update(time) {
       if (time < this.ready) return;
       // só o time vencedor pula o placar e os créditos (o outro pode ainda estar apertando botões)
-      const venc = Input.teams[Match.winner || 0];
+      const venc = Input.teams[this.vencedora || 0];
       if (!venc.justDown('a') && !venc.justDown('start')) return;
+      if (this.campea != null) { if (!this.done) this.creditsDone(); else backToTitle(this, 'modos'); return; } // créditos do torneio
       if (window.Torneio && Torneio.ativo) { Torneio.vitoria('labirinto', Match.winner); backToTitle(this, 'torneio-placar'); return; } // no torneio, sem créditos
       if (!this.rolling) this.rollCredits();
       else if (!this.done) this.creditsDone();
@@ -515,6 +534,11 @@
   }
   function pause(scene) {
     if (!podePausar(scene)) return false;
+    // quem pausou: o time cujo Start acabou de apertar (Esc do teclado e o botão do celular: ninguém em
+    // particular, e aí os dois decidem). Vai por Pause.quem, não por data: o Phaser guarda o data de um
+    // launch para os seguintes sem data
+    const st = G.SOLO ? [] : [0, 1].filter((t) => Input.teams[t].justDown('start'));
+    Pause.quem = st.length === 1 && !Input.keyTapped('Escape') ? st[0] : null;
     scene.scene.launch('pausa');
     scene.scene.bringToTop('pausa');
     return true;
@@ -524,6 +548,11 @@
     constructor() { super('pausa'); }
     create() {
       this.t0 = this.game.loop.time;
+      // só o time que pausou escolhe (o outro, ainda apertando botões do jogo, fechava a pausa ou saía
+      // sem querer). Para ninguém ficar trancado: Esc sempre vale, e se o controle de quem pausou sumir,
+      // os dois voltam a decidir
+      this.quem = Pause.quem; Pause.quem = null;
+      this.comPad = this.quem != null && !!Input.padFor(this.quem);
       this.paused = PARTIDA.filter((k) => this.scene.isActive(k));
       for (const k of this.paused) this.scene.pause(k);
       this.sound.pauseAll();
@@ -535,6 +564,7 @@
         ({ text: txt(this, cx - 110, top + 80 + i * 56, s, 36, '#ffffff') }));
       this.cursor = txt(this, 0, 0, '▶', 30, '#ff8fb8');
       txt(this, cx, top + 230, G.SOLO ? 'A: escolher   •   B: continuar' : 'A: escolher   •   B ou Start: continuar', 24, '#a8a0c8', { align: 'center' }).setOrigin(0.5);
+      if (this.quem != null) txt(this, cx, top + 268, `Pausado pelo ${CONFIG.times[this.quem].nome}: só ele escolhe (Esc também vale)`, 22, CONFIG.times[this.quem].cor, { align: 'center' }).setOrigin(0.5);
       this.idx = 0;
       this.place();
       this.since = this.time.now + 250; // o mesmo aperto que pausou não pode escolher nada
@@ -547,8 +577,10 @@
     }
     update(time) {
       if (this.leaving || time < this.since) return;
-      if (Input.keyTapped('Escape') || Input.anyJustDown('start') || Input.anyJustDown('b')) { this.resumeGame(); return; }
-      for (const inp of Input.teams) {
+      if (this.quem != null && this.comPad && !Input.padFor(this.quem)) this.quem = null; // o controle de quem pausou sumiu
+      const times = this.quem == null ? Input.teams : [Input.teams[this.quem]];
+      if (Input.keyTapped('Escape') || times.some((i) => i.justDown('start') || i.justDown('b'))) { this.resumeGame(); return; }
+      for (const inp of times) {
         if (inp.menu('up', time) && this.idx > 0) { this.idx--; this.place(); }
         else if (inp.menu('down', time) && this.idx < this.items.length - 1) { this.idx++; this.place(); }
         if (inp.justDown('a')) { if (this.idx === 0) this.resumeGame(); else this.quit(); return; }

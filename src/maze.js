@@ -389,10 +389,79 @@
     return Math.max(TAMANHO.min, Math.min(TAMANHO.max, c));
   }
 
-  // as ajudas por tempo (CONFIG.regras.ajudas) valem para 3 maridos; um time com mais espera mais,
-  // meio a meio: 6 maridos = 1,5x o tempo (o dobro deixaria a partida longa demais)
+  // as ajudas por tempo (CONFIG.regras.ajudas) valem para 3 maridos; com mais, a partida espera mais,
+  // meio a meio: 6 maridos = 1,5x o tempo (o dobro deixaria a partida longa demais). Quem chama passa
+  // o número do time com mais maridos, o mesmo fator para os dois (a diferença entre os times fica
+  // com o handicap, adiantoAjudas)
   function fatorAjudas(maridos) {
     return Math.max(1, (maridos + 3) / 6);
+  }
+
+  // ESTIMATIVA DE TRABALHO de cada time, em segundos, sem ajudas: para a tela de escalação avisar
+  // quando um time tem bem mais a fazer, e para as ajudas chegarem antes para esse time. É uma
+  // conta de papel (nada de simular): o tempo de ler e responder as aventuras, como no
+  // tools/duracao.js, mais o tempo de andar, que cresce com o labirinto, os maridos e os itens de
+  // busca. Os números de ANDAR foram ajustados contra o tools/duracao.js (rode-o para ver o erro).
+  const ANDAR = { fixo: -105, porSala: 21.5, porMarido: 13.5, porItem: 4.5 };
+  function leitura(s) { return 1.2 + String(s || '').length * (0.018 + 1 / 16); }
+  function aventuraSeg(n, espera) {
+    let t = 2;
+    for (const s of n.aventura || []) {
+      if (typeof s === 'string') t += leitura(n.nome + ': ' + s);
+      else if (s.narrador) t += leitura(s.narrador);
+      else if (s.luta) t += 50;
+      else if (s.pergunta) {
+        const alt = !!s.opcoes, p = alt ? 0.3 : 0.15;
+        const decidir = alt ? 9 + s.opcoes.join(' ').length / 16 : 4;
+        // erros esperados: p / (1 - p) voltas de errar, esperar e decidir de novo
+        t += leitura(s.pergunta) + decidir + p / (1 - p) * (leitura(s.errou || 'Hmm... não foi isso! Tenta de novo.') + espera + decidir) + leitura(s.acertou || 'Muito bem!');
+      }
+    }
+    return t + (n.premio ? 8 : 0) + (n.premioReal ? 8 : 0) + 6;
+  }
+  // groomsCfg: CONFIG.noivos com o time de cada um já resolvido; teams: [0, 1]. Devolve um número
+  // por time (segundos).
+  function estimativa(groomsCfg, teams, regras) {
+    const espera = ((regras && regras.esperaAoErrar) || 0) * 0.88;
+    const cells = (regras && regras.tamanhoLabirinto) || tamanhoPara(groomsCfg, teams);
+    return teams.map((team) => {
+      const meus = (groomsCfg || []).filter((g) => groomInTeam(g, team));
+      const itens = meus.reduce((a, g) => a + ((g.obstaculo && g.obstaculo.buscar) || []).length, 0);
+      const ler = meus.reduce((a, g) => a + aventuraSeg(g, espera), 0);
+      return ler + ANDAR.fixo + ANDAR.porSala * cells + ANDAR.porMarido * meus.length + ANDAR.porItem * itens;
+    });
+  }
+
+  // AJUDAS POR TEMPO, iguais no jogo (src/ui.js, src/world.js) e no tools/duracao.js.
+  // - O time com mais trabalho estimado ganha as ajudas antes (handicap automático): ADIANTO
+  //   minutos para cada minuto de trabalho a mais que o outro time, até ADIANTO_MAX.
+  // - Na última ajuda os maridos que faltam vêm um por vez, VINDA_S segundos depois de acabar a
+  //   aventura do anterior. Quem está na frente (progresso: maridos, obstáculos abertos e itens
+  //   achados, em proporção) não recebe nada da última ajuda enquanto estiver na frente: ela serve
+  //   para alcançar, não para decidir a partida (como os itens do Mario Kart, que dependem da posição).
+  //   Quem está atrás sempre recebe, então os dois acabam completos e a partida sempre termina.
+  // ADIANTO 3: minutos de adianto por minuto a mais de trabalho estimado. Na escalação padrão dá 54% x 46%
+  // no tools/duracao.js (2000 partidas; sem handicap, 76% x 24%). 2,5 dava 62% x 38%; 3,5 já bate no teto
+  const AJUDA = { ADIANTO: 3, ADIANTO_MAX: 4, VINDA_S: 40 };
+  // minutos que as ajudas deste time chegam antes (est: o que estimativa() devolveu)
+  function adiantoAjudas(est, k) {
+    if (!est || est.length < 2) return 0;
+    const extra = (est[k] - Math.min(...est)) / 60;
+    return Math.min(AJUDA.ADIANTO_MAX, AJUDA.ADIANTO * extra);
+  }
+  // progresso de um time, de 0 a 1: o que já fez entre maridos, obstáculos e itens de busca
+  // quanto um time já fez: primeiro os maridos (contando os que vieram com a ajuda), depois os obstáculos
+  // e itens que o próprio time resolveu. Em proporção, porque os times podem ter tamanhos diferentes.
+  // Uma conta só, misturando tudo, deixava o time que recebeu a ajuda cedo com um teto baixo para sempre
+  // (o que a ajuda abre não conta) e o outro "na frente" mesmo com menos maridos
+  function progresso(maridos, need, feitos, total) {
+    return { m: need > 0 ? maridos / need : 1, f: total > 0 ? feitos / total : 1 };
+  }
+  // o time está na frente do outro? Maridos decidem; só no empate de maridos contam obstáculos e itens
+  // (empate nos dois: nenhum está, e os dois recebem)
+  function naFrente(meu, outro) {
+    if (Math.abs(meu.m - outro.m) > 1e-9) return meu.m > outro.m;
+    return meu.f > outro.f + 1e-9;
   }
 
   // os labirintos de uma partida. Nem toda planta comporta todos os maridos, obstáculos e bichos
@@ -418,5 +487,5 @@
     return mazes;
   }
 
-  window.Maze = { T, generate, generatePair, groomInTeam, timeDe, obstaclesOf, tamanhoPara, fatorAjudas };
+  window.Maze = { T, generate, generatePair, groomInTeam, timeDe, obstaclesOf, tamanhoPara, fatorAjudas, estimativa, ANDAR, AJUDA, adiantoAjudas, progresso, naFrente };
 })();

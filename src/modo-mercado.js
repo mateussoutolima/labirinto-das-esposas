@@ -133,6 +133,7 @@
       this.rodando = false;
       this.fim = false;
       this.vencedor = null;
+      this.pagando = []; // quem pagou neste quadro (decide-se depois de mover os dois)
 
       while (this.cameras.cameras.length > 1) this.cameras.remove(this.cameras.cameras[1]);
       const camA = this.cameras.main.setViewport(0, 0, HALF, H);
@@ -238,6 +239,7 @@
         this.encerrar();
       }
       for (const j of this.jog) this.atualizarJogador(j, dt, time);
+      if (this.pagando.length) this.decidirCaixa();
       this.seguirGatos();
     }
 
@@ -272,6 +274,8 @@
 
       if (!this.rodando || j.chegou != null) return;
       const [cx, cy] = this.casa(j);
+      // Bruno esquece a lista andando (não só ao abri-la: quem decora a lista também a perde)
+      if ((mx || my) && !this.memoria && !this.hud.listaAberta[j.t] && this.podeEsquecer(j)) this.esquecer(j);
       // Bruno achou a lista que tinha esquecido
       if (j.semLista && j.listaEm && cx === j.listaEm[0] && cy === j.listaEm[1]) this.achouLista(j);
       // Jureg viu um gato
@@ -310,6 +314,7 @@
         Input.buzz(j.t, 'acerto');
         this.pulo(j, id);
         const faltam = this.p.listas[j.t].length - j.pegos.size;
+        if (!faltam) j.tudoEm = this.t; // desempate de quem paga no mesmo quadro
         h.aviso(j.t, faltam ? `+ ${R.NOME[id]}!  (faltam ${faltam})` : `+ ${R.NOME[id]}! Tudo pego!\nCorre pro caixa!`, '#9ee6a0');
         if (j.farejo === id) this.limparFaro(j);
         h.atualizarLista(j.t);
@@ -340,8 +345,18 @@
       j.chegou = this.t;
       sfx(this, 'jingle_encontro', 0.6);
       Input.buzz(j.t, 'captura');
-      if (this.vencedor == null) { this.vencedor = j.t; this.fim = true; if (window.Torneio) Torneio.vitoria('mercado', j.t); h.vitoria(j.t); }
+      // o vencedor sai depois de mover os dois (decidirCaixa): no laço, o Time A pagava antes
+      if (this.vencedor == null) this.pagando.push(j);
       else h.aviso(j.t, 'Pagou! Mas o outro time foi mais rápido.', '#ffffff');
+    }
+    decidirCaixa() {
+      const v = R.primeiroNoCaixa(this.pagando, this.p.rng);
+      this.pagando = [];
+      this.vencedor = v; this.fim = true;
+      if (window.Torneio) Torneio.vitoria('mercado', v);
+      this.hud.vitoria(v);
+      const outro = this.jog[1 - v];
+      if (outro.chegou === this.jog[v].chegou) this.hud.aviso(outro.t, 'Pagou junto! O outro time levou\nno desempate.', '#ffffff');
     }
     // lista de memória: os dois pagaram (ou o tempo acabou) -> placar
     encerrar() {
@@ -362,26 +377,32 @@
       const h = this.hud;
       if (h.listaAberta[j.t]) { h.mostrarLista(j.t, false); return; }
       if (this.memoria) { h.aviso(j.t, 'Lista de memória!\nPuxa pela cabeça...', '#ffd27a'); return; }
-      const m = j.mania;
-      const [cx, cy] = this.casa(j);
-      const longe = j.ultimaPega && R.distancias(cx, cy)(j.ultimaPega[0], j.ultimaPega[1]) >= m.longe;
-      if (m && m.tipo === 'esquece' && !j.semLista && longe && this.t >= j.proxEsquece && j.esqueceu < m.vezes && j.pegos.size < this.p.listas[j.t].length) {
-        j.esqueceu++;
-        j.semLista = true;
-        j.listaEm = j.ultimaPega.slice();
-        const s = this.add.image(j.listaEm[0] * T + 8, j.listaEm[1] * T + 10, 'merc_lista').setDepth(8);
-        this.tweens.add({ targets: s, y: s.y - 3, duration: 400, yoyo: true, repeat: -1 });
-        const ex = this.add.image(s.x, s.y - 14, 'exclamacao').setDepth(8).setScale(0.6);
-        this.tweens.add({ targets: ex, alpha: 0.3, duration: 300, yoyo: true, repeat: -1 });
-        j.listaSpr = [s, ex];
-        this.cams[1 - j.t].ignore(j.listaSpr);
-        Input.buzz(j.t, 'bloqueado');
-        const ult = [...j.pegos].pop();
-        h.aviso(j.t, `Cadê a lista?! Esqueci lá\nperto do(a) ${R.NOME[ult]}!`, '#ffb04a');
-        return;
-      }
+      if (this.podeEsquecer(j)) { this.esquecer(j); return; }
       if (j.semLista) { h.aviso(j.t, 'A lista ficou lá atrás!\nVolta pra buscar.', '#ffb04a'); return; }
       h.mostrarLista(j.t, true);
+    }
+    podeEsquecer(j) {
+      // antes de medir a distância a pé (roda a cada quadro andando), o resto das condições;
+      // sem mania (j.mania null) nem chega a medir: antes, B depois da primeira pegada dava erro
+      const n = this.p.listas[j.t].length;
+      if (!R.deveEsquecer(j, Infinity, this.t, n)) return false;
+      const [cx, cy] = this.casa(j);
+      return R.deveEsquecer(j, R.distancias(cx, cy)(j.ultimaPega[0], j.ultimaPega[1]), this.t, n);
+    }
+    esquecer(j) {
+      const h = this.hud;
+      j.esqueceu++;
+      j.semLista = true;
+      j.listaEm = j.ultimaPega.slice();
+      const s = this.add.image(j.listaEm[0] * T + 8, j.listaEm[1] * T + 10, 'merc_lista').setDepth(8);
+      this.tweens.add({ targets: s, y: s.y - 3, duration: 400, yoyo: true, repeat: -1 });
+      const ex = this.add.image(s.x, s.y - 14, 'exclamacao').setDepth(8).setScale(0.6);
+      this.tweens.add({ targets: ex, alpha: 0.3, duration: 300, yoyo: true, repeat: -1 });
+      j.listaSpr = [s, ex];
+      this.cams[1 - j.t].ignore(j.listaSpr);
+      Input.buzz(j.t, 'bloqueado');
+      const ult = [...j.pegos].pop();
+      h.aviso(j.t, `Cadê a lista?! Esqueci lá\nperto do(a) ${R.NOME[ult]}!`, '#ffb04a');
     }
     achouLista(j) {
       j.semLista = false;
@@ -518,7 +539,8 @@
         const dica = txt(this, ox + 300, 38, this.loja.memoria ? 'de memória' : 'B: lista', 20, '#c8f0b0', { stroke: '#000', strokeThickness: 3 }).setOrigin(1, 0);
         return { ox, cont, frente, aviso, conta, lista, fala, dica, pularFala: null };
       });
-      this.relogio = txt(this, W / 2, 8, '', 26, '#ffffff', { backgroundColor: '#10180f', padding: { x: 8, y: 2 } }).setOrigin(0.5, 0);
+      // um relógio em cada painel (um só, em cima da divisória, cobria o nome do Time B)
+      this.relogio = [0, 1].map((t) => txt(this, t * (HALF + GAP) + 300, 12, '', 20, '#ffffff', { stroke: '#000', strokeThickness: 3 }).setOrigin(1, 0));
       [0, 1].forEach((t) => this.atualizarLista(t));
       this.contagem();
     }
@@ -606,7 +628,8 @@
       const loja = this.loja;
       if (!this.pausado && !loja.fim && loja.rodando && (Input.keyTapped('Escape') || Input.anyJustDown('start'))) { this.pausar(); return; }
       // na lista de memória o relógio conta para trás (em amarelo) até o limite
-      this.relogio.setText(G.fmtTime((loja.memoria ? Math.max(0, R.PONTOS.limite(loja.p.listas[0].length) - loja.t) : loja.t) * 1000)).setColor(loja.memoria ? '#fff27a' : '#ffffff');
+      const relogio = G.fmtTime((loja.memoria ? Math.max(0, R.PONTOS.limite(loja.p.listas[0].length) - loja.t) : loja.t) * 1000);
+      this.relogio.forEach((r) => r.setText(relogio).setColor(loja.memoria ? '#fff27a' : '#ffffff'));
       for (const t of [0, 1]) {
         const p = this.partes[t], j = loja.jog[t];
         if (p.pularFala && time > p.pularFala.desde && Input.teams[t].justDown('a')) p.pularFala.ir();
@@ -631,7 +654,8 @@
       const itens = ops.map((s, i) => { const t = txt(this, W / 2 - 180, 240 + i * 56, s, 36, '#ffffff'); c.add(t); return t; });
       const cur = txt(this, 0, 0, '▶', 30, '#ff8fb8'); c.add(cur);
       c.add(txt(this, W / 2, 440, podeFechar ? 'A: escolher   •   B ou Start: continuar' : 'A: escolher', 24, '#a8c0a0').setOrigin(0.5));
-      this.menu = { c, itens, cur, idx: 0, quem, aoEscolher, podeFechar, since: this.time.now + 300 };
+      if (podeFechar && quem != null) c.add(txt(this, W / 2, 474, `Pausado pelo ${CONFIG.times[quem].nome}: só ele escolhe (Esc também vale)`, 22, CONFIG.times[quem].cor).setOrigin(0.5));
+      this.menu = { c, itens, cur, idx: 0, quem, aoEscolher, podeFechar, since: this.time.now + 300, comPad: quem != null && !!Input.padFor(quem) };
       this.marcar();
     }
     marcar() {
@@ -644,8 +668,9 @@
     lerMenu(time) {
       const m = this.menu;
       if (time < m.since) return;
-      if (m.podeFechar && (Input.keyTapped('Escape') || Input.anyJustDown('start') || Input.anyJustDown('b'))) { this.fecharMenu(); m.aoEscolher(0); return; }
-      const quem = m.quem == null ? Input.teams : [Input.teams[m.quem]];
+      const quem = G.timesDoMenu(m);
+      // na pausa, só quem pausou fecha (Esc sempre vale, para ninguém ficar trancado)
+      if (m.podeFechar && (Input.keyTapped('Escape') || quem.some((i) => i.justDown('start') || i.justDown('b')))) { this.fecharMenu(); m.aoEscolher(0); return; }
       for (const inp of quem) {
         if (inp.menu('up', time) && m.idx > 0) { m.idx--; this.marcar(); }
         else if (inp.menu('down', time) && m.idx < m.itens.length - 1) { m.idx++; this.marcar(); }
@@ -658,7 +683,7 @@
       this.tweens.pauseAll();
       this.time.paused = true; // a conversa do Jureg também para
       this.sound.pauseAll();
-      this.abrirMenu('PAUSA', ['Continuar', 'Escolher de novo', Torneio.rotulo()], '#c8f0b0', null, (k) => {
+      this.abrirMenu('PAUSA', ['Continuar', 'Escolher de novo', Torneio.rotulo()], '#c8f0b0', G.quemPausou(), (k) => {
         this.pausado = false;
         this.tweens.resumeAll();
         this.time.paused = false;

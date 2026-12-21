@@ -92,5 +92,22 @@
     return { walkTex, base, portrait, scale };
   }
 
-  window.G = { SOLO, groomLook, W, H, GAP, HALF, ZOOM, TILE, FONT_TITLE, FONT_TEXT, txt, box, Bar, wait, fmtTime, hexToInt, somLivre };
+  // Quem pausou: o time cujo Start acabou de apertar. Esc do teclado, o botão do celular ou os dois
+  // Start juntos: ninguém em particular (null), e aí os dois decidem. Só o time que pausou escolhe na
+  // pausa: o outro, ainda apertando os botões do jogo, fechava a pausa ou saía sem querer.
+  function quemPausou() {
+    if (SOLO || Input.keyTapped('Escape')) return null;
+    const st = [0, 1].filter((t) => Input.teams[t].justDown('start'));
+    return st.length === 1 ? st[0] : null;
+  }
+
+  // Os times que leem um menu de quem (null = os dois). Se o controle de quem decide sumir, os dois
+  // voltam a decidir, para ninguém ficar trancado (m.comPad: ele tinha controle ao abrir o menu)
+  function timesDoMenu(m) {
+    if (m.comPad === undefined) m.comPad = m.quem != null && !!Input.padFor(m.quem);
+    if (m.quem != null && m.comPad && !Input.padFor(m.quem)) m.quem = null;
+    return m.quem == null ? Input.teams : [Input.teams[m.quem]];
+  }
+
+  window.G = { SOLO, groomLook, W, H, GAP, HALF, ZOOM, TILE, FONT_TITLE, FONT_TEXT, txt, box, Bar, wait, fmtTime, hexToInt, somLivre, quemPausou, timesDoMenu };
 })();

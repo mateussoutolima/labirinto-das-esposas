@@ -157,10 +157,14 @@
       vTapped.clear();
     },
     // troca os lados: os estados acompanham o controle, para o mesmo aperto não contar de novo do outro lado
+    // No torneio os lados ficam fixos: os pontos são do lado (o nome do time), então um Y sem querer no
+    // meio dele fazia cada grupo jogar com o nome do outro e somar ponto para o outro lado
     swap() {
+      if (window.Torneio && window.Torneio.ativo) return false;
       this.swapped = !this.swapped;
       const [a, b] = this.teams;
       [a.now, b.now] = [b.now, a.now];
+      return true;
     },
     press(b) { vHeld.add(b); vTapped.add(b); },
     release(b) { vHeld.delete(b); },

@@ -18,6 +18,7 @@
       objetivo: [
         'Cada time monta um trio de maridos, um de cada vez.',
         'Na luta, cada time joga na sua vez, como no Pokémon: escolham golpes e trocas.',
+        'Quem começa abre só com o golpe certeiro, pela metade (para ninguém sair na frente só pelo sorteio).',
         'Vence quem derrubar os três maridos do outro time.',
       ],
       comandos: [['Direcional', 'escolher marido ou golpe'], ['A', 'confirmar'], ['B', 'desfazer a última escolha'], ['Start', 'pausar']],
@@ -25,10 +26,10 @@
     kite: {
       objetivo: [
         'Contornem as boias na ordem, deem as voltas e cruzem a chegada primeiro.',
-        'Cortem a linha da rival: ela precisa nadar até a pipa e amarrar de novo.',
+        'Quem está atrás pode cortar a linha da rival (depois da boia 1 e fora da reta final): ela nada até a pipa e amarra de novo.',
         'Fujam das águas-vivas (deixam lento) e peguem as rajadas a favor.',
       ],
-      comandos: [['Esq. / dir.', 'virar'], ['Baixo', 'frear'], ['A', 'arrancada (e amarrar a pipa)'], ['B', 'cortar a linha da rival'], ['Start', 'pausar']],
+      comandos: [['Esq. / dir.', 'virar'], ['Baixo', 'frear'], ['A', 'arrancada (e amarrar a pipa)'], ['B', 'cortar a linha (só quem está atrás)'], ['Start', 'pausar']],
     },
     ringue: {
       objetivo: [
@@ -36,13 +37,13 @@
         'Segure para trás para defender (agachado defende a rasteira). Especiais tiram um pouco mesmo na defesa.',
         'Encha a barra de SUPER batendo e solte o golpe mais forte. Comando de meia-lua (↓↘→ + A) dá mais dano que o botão Especial.',
       ],
-      comandos: [['Direcional', 'andar, pular, agachar; para trás defende'], ['A / B', 'soco / chute'], ['A + B colado', 'agarrão (e escapar dele)'], ['Especial (X, E, O)', 'parado: projétil'], ['Especial + direção', 'frente, cima ou baixo (SUPER)'], ['Start', 'pausar']],
+      comandos: [['Direcional', 'andar, pular, agachar; para trás defende'], ['A / B', 'soco / chute'], ['A + B colado', 'agarrão (e escapar dele)'], ['Especial (X)', 'parado: projétil'], ['X + direção', 'frente, cima ou baixo (SUPER)'], ['Start', 'pausar']],
     },
     torneio: {
       objetivo: [
         'Escolham quantas partidas de cada jogo. Eles são jogados um depois do outro.',
         'Cada partida vencida vale 1 ponto. Quem tiver mais pontos no fim é a campeã.',
-        'Deu empate? Dá para jogar uma partida de desempate, sorteada.',
+        'Deu empate? Uma partida rápida de desempate decide (a montagem mostra qual). Número ímpar de partidas evita o empate.',
       ],
       comandos: [['Cima / baixo', 'escolher o jogo'], ['Esq. / dir.', 'quantas partidas'], ['A', 'começar o torneio'], ['B', 'voltar']],
     },
@@ -54,7 +55,7 @@
       comandos: [['Direcional', 'andar'], ['A', 'pegar o produto e pagar no caixa'], ['B', 'abrir a lista (parado)'], ['Falar', 'na escolha: lista à mão ou de memória'], ['Start', 'pausar']],
     },
   };
-  const TECLAS = { 'Cima / baixo': 'W S / ↑ ↓', Direcional: 'W A S D / setas', 'Esq. / dir.': 'A D / ← →', Baixo: 'S / ↓', A: 'F / K', B: 'G / L', Falar: 'E / O', Start: '1 / 2 ou Esc', 'A / B': 'F G / K L', 'A + B colado': 'F+G / K+L', 'Especial (X, E, O)': 'E / O', 'Especial + direção': 'E / O + direção' };
+  const TECLAS = { 'Cima / baixo': 'W S / ↑ ↓', Direcional: 'W A S D / setas', 'Esq. / dir.': 'A D / ← →', Baixo: 'S / ↓', A: 'F / K', B: 'G / L', Falar: 'E / O', Start: '1 / 2 ou Esc', 'A / B': 'F G / K L', 'A + B colado': 'F+G / K+L', 'Especial (X)': 'E / O', 'X + direção': 'E / O + direção' };
 
   class Tela extends Phaser.Scene {
     constructor() { super('instrucoes'); }
@@ -98,6 +99,9 @@
       if (Input.anyJustDown('b') || Input.keyTapped('Escape')) { this.leaving = true; this.scene.start(Torneio.volta()); return; }
       if (Input.anyJustDown('a') || Input.anyJustDown('start') || Input.keyTapped('Enter')) {
         this.leaving = true;
+        // no torneio, as instruções de um modo aparecem uma vez só (depois o placar oferece revê-las).
+        // Só conta como visto quem começou o modo daqui: voltar com B não marca
+        if (window.Torneio && Torneio.ativo && this.dados.modo) Torneio.visto(this.dados.modo);
         this.scene.start(this.dados.cena || 'modos');
       }
     }

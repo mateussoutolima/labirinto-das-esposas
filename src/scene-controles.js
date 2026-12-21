@@ -40,7 +40,7 @@
       });
       const back = this.button(W / 2, 470, 'Voltar ao título', () => this.leave());
       back.setFontSize(24);
-      txt(this, W / 2, 510, G.SOLO ? 'Voltar: Esc ou − (SELECT)' : 'Y ou Tab: trocar os lados   •   Voltar: Esc ou − (SELECT)   •   START: calibrar', 20, '#8a80a8', { align: 'center' }).setOrigin(0.5);
+      txt(this, W / 2, 510, G.SOLO ? 'Voltar: Esc ou − (SELECT)' : (window.Torneio && Torneio.ativo ? 'Lados fixos no torneio' : 'Y ou Tab: trocar os lados') + '   •   Voltar: Esc ou − (SELECT)   •   START: calibrar', 20, '#8a80a8', { align: 'center' }).setOrigin(0.5);
       this.cal = null;
       this.since = this.time.now + 300;
     }

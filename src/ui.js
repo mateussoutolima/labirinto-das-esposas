@@ -14,6 +14,8 @@
     { nome: 'FAXINA RELÂMPAGO', golpe: 'FAXINA RELÂMPAGO', tipo: 'TERRA', dano: null, acerto: 0.4, efeito: 'faxina', erro: 'Ele inventou um compromisso e escapou da faxina!' },
   ];
   const ITEM_NAMES = { tocha: 'TOCHA', picareta: 'PICARETA', bussola: 'BÚSSOLA' };
+  // chegadas à saída neste quadro, para desempatar (veja win)
+  let chegadas = null;
 
   class UI extends Phaser.Scene {
     constructor(team) { super('ui' + team); this.team = team; }
@@ -32,6 +34,13 @@
       this.tb = this.mb = this.balloon = this.battle = this.bag = null;
       this.cooldowns = {};
       this.lastSaid = this.lastTick = undefined;
+      // handicap automático: o time com mais trabalho estimado (aventuras, itens de busca) ganha as
+      // ajudas antes (Maze.adiantoAjudas); no celular não há com quem comparar
+      this.adianto = 0;
+      if (!G.SOLO && Match.escalacao) {
+        const noivos = CONFIG.noivos.map((n, k) => Object.assign({}, n, { time: Match.escalacao[k] }));
+        this.adianto = Maze.adiantoAjudas(Maze.estimativa(noivos, [0, 1], CONFIG.regras), team);
+      }
 
       this.buildHud();
       this.countdown();
@@ -74,7 +83,7 @@
       // frases gerais do config.js + as dos maridos deste labirinto (frasesDaEsposa no arquivo de cada um)
       const mine = Match.mazes[this.team].grooms.flatMap((g) => CONFIG.noivos[g.idx].frasesDaEsposa || []);
       const list = (CONFIG.frasesDaNoiva || []).concat(mine).filter(Boolean);
-      if (!list.length) return;
+      if (!list.length || this.mode === 'quiz') return; // o balão tapava a pergunta do mago
       if (!this.bag || !this.bag.length) { // sorteia sem repetir até passar por todas
         this.bag = Phaser.Utils.Array.Shuffle(list.map((_, i) => i));
         if (this.bag[0] === this.lastSaid && this.bag.length > 1) this.bag.push(this.bag.shift());
@@ -151,9 +160,11 @@
       // nem no meio de um passo: a ajuda abre um diálogo e o marido que visse a esposa ao fim do passo
       // ficava sem reagir
       if (!A || this.mode !== 'explore' || Match.winner != null || st.finishedAt || !this.world || this.world.moving || (window.Disco && Disco.on)) return;
-      // os minutos de CONFIG.regras.ajudas valem para 3 maridos; com mais, cada ajuda espera mais
-      const fator = Maze.fatorAjudas(Match.mazes[this.team].grooms.length);
-      const min = (this.time.now - Match.startAt) / 60000 / fator;
+      // os minutos de CONFIG.regras.ajudas valem para 3 maridos; com mais, cada ajuda espera mais.
+      // Conta o time com mais maridos, igual para os dois (pelo próprio número, o time com mais
+      // trabalho recebia as ajudas depois, o contrário do que o equilibra)
+      const fator = Maze.fatorAjudas(Math.max(...Match.mazes.map((mz) => mz.grooms.length)));
+      const min = (this.time.now - Match.startAt) / 60000 / fator + this.adianto;
       const due = (k) => A[k] != null && min >= A[k] && !st.ajudas.has(k);
       if (due('bussola')) {
         st.ajudas.add('bussola');
@@ -171,21 +182,31 @@
         this.refreshHud();
         Input.buzz(this.team, 'ajuda');
         this.say(['Acenderam todas as tochas do templo! Agora dá pra enxergar bem mais longe.']);
-      } else if (due('maridos')) {
+      } else if (due('maridos') && !this.naFrente()) { // quem está na frente espera o outro alcançar
         // a regra continua: só vence quem estiver com TODOS os maridos e chegar à saída.
         // A ajuda só traz os maridos que faltam até a esposa (cada um ainda faz a sua aventura).
         st.ajudas.add('maridos');
         st.maridosVem = true;
         st.pickaxe = true;
+        this.world.dropPickaxeItem(); // a do chão não tem mais serventia
         st.compass = true;
-        for (const ob of this.world.obstacles) this.world.clearObstacle(ob);
+        for (const ob of this.world.obstacles) this.world.clearObstacle(ob, true);
         this.refreshHud();
         Input.buzz(this.team, 'ajuda');
         const falta = needGrooms(this.team) - st.captured.length;
         this.say(falta > 0
-          ? ['Faltam poucos minutos! Os maridos que faltam cansaram de esperar e estão vindo atrás de vocês.']
+          ? ['Faltam poucos minutos! Os maridos que faltam cansaram de esperar e vão vir atrás de vocês, um de cada vez.']
           : ['Faltam poucos minutos! A seta aponta para a saída. Corram!']);
       }
+    }
+
+    // este time está na frente do outro (maridos, obstáculos abertos e itens achados, em proporção)?
+    // Quem está na frente não recebe a última ajuda (nem os maridos que vêm) enquanto estiver na frente
+    naFrente() {
+      if (G.SOLO || !Match.mazes[1 - this.team]) return false;
+      const outra = this.scene.get('world' + (1 - this.team));
+      if (Match.teams[1 - this.team].finishedAt || !outra || !this.world) return false;
+      return Maze.naFrente(this.world.progresso(), outra.progresso());
     }
 
     // aviso rápido no alto da tela, que some sozinho (não para o jogo)
@@ -267,11 +288,33 @@
     }
 
     // ------------------------------------------------------------ vitória
+    // Chegar à saída. As cenas atualizam uma depois da outra: se os dois chegavam no mesmo quadro, levava
+    // sempre o mesmo time. Agora a decisão fica para o fim do quadro e vence quem terminou o passo antes
+    // (world.chegaEm, o instante exato; o resto do passo que sobrou no quadro desempata).
     win() {
+      if (Match.winner != null || this.state.finishedAt) return;
+      this.state.finishedAt = this.time.now; // para o relógio e as ajudas deste time
+      const ch = this.world && this.world.chegaEm ? Math.min(this.world.chegaEm, this.time.now) : this.time.now;
+      if (!chegadas) {
+        chegadas = [];
+        this.game.events.once('poststep', () => {
+          const c = chegadas; chegadas = null;
+          if (Match.winner != null) return;
+          c.sort((a, b) => a.ch - b.ch);
+          // empate exato (passos começados no mesmo quadro): sorteio, para o Time A não levar sempre
+          const iguais = c.filter((x) => x.ch === c[0].ch);
+          iguais[Math.floor(Math.random() * iguais.length)].ui.vencer();
+        });
+      }
+      chegadas.push({ ui: this, ch });
+    }
+
+    vencer() {
       if (Match.winner != null) return;
       if (window.Disco && Disco.on) Disco.stop(this); // senão a tela final fica travada na festa
-      this.state.finishedAt = this.time.now;
       Match.winner = this.team;
+      // o ponto do torneio vale já (como nos outros modos): um F5 na tela final não perde a vitória
+      if (window.Torneio) Torneio.vitoria('labirinto', this.team);
       this.mode = 'busy';
       Input.buzz(this.team, 'saida');
       if (!G.SOLO) Input.buzz(1 - this.team, 'perdeu');
@@ -590,6 +633,7 @@
     async startQuiz(wiz) {
       if (this.mode !== 'explore') return;
       this.mode = 'quiz';
+      if (this.balloon) { this.balloon.destroy(); this.balloon = null; }
       const item = ITEM_NAMES[wiz.recompensa] || wiz.recompensa.toUpperCase();
       const st = this.state;
       if (st.wizardsDone.has(wiz.idx)) {
@@ -598,8 +642,9 @@
         return;
       }
       const cd = (this.cooldowns || (this.cooldowns = {}))[wiz.idx] || 0;
-      if (this.time.now < cd) {
-        const s = Math.ceil((cd - this.time.now) / 1000);
+      const agora = this.time.now - Match.startAt; // a pausa anda Match.startAt: não conta na espera
+      if (agora < cd) {
+        const s = Math.ceil((cd - agora) / 1000);
         await this.say([`${wiz.nome}: Hmm... volte em ${s} segundo(s) para outra pergunta.`], true);
         this.mode = 'explore';
         return;
@@ -644,7 +689,7 @@
         await this.say(['ACERTOU! Muito bem, esposa!'], true);
         await this.giveItem(wiz.recompensa);
       } else {
-        this.cooldowns[wiz.idx] = this.time.now + CONFIG.regras.esperaAoErrar * 1000;
+        this.cooldowns[wiz.idx] = this.time.now - Match.startAt + CONFIG.regras.esperaAoErrar * 1000;
         await this.say([`Errou! A certa era: ${q.alternativas[q.certa - 1]}.`, `Volte em ${CONFIG.regras.esperaAoErrar} segundos para outra pergunta.`], true);
       }
       this.mode = 'explore';

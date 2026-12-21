@@ -74,7 +74,11 @@
 
   // molhado/encardido: multiplicam acerto/dano; confuso/sono: chance de perder a vez; autodano: quanto
   // o confuso se machuca; contra: parte do golpe devolvida; escudoCura: vida que o escudo recupera
-  const MOD = { molhado: 0.6, encardido: 0.55, confuso: 0.33, autodano: 12, sono: 0.4, contra: 0.4, escudoCura: 8 };
+  // abertura: quanto bate o golpe da primeira vez da luta. Quem começa sai uma vez na frente e
+  // vencia 56% no 3x3 e 61% no 1x1; como no Star Realms, que dá menos cartas a quem começa, a
+  // compensação limita essa primeira vez: só o golpe certeiro (igual em todos, para não mexer nos
+  // confrontos), pela metade. Com isso fica em 49% (node tools/duelo.js mostra).
+  const MOD = { molhado: 0.6, encardido: 0.55, confuso: 0.33, autodano: 12, sono: 0.4, contra: 0.4, escudoCura: 8, abertura: 0.5 };
 
   function golpesDe(nome) { return GOLPES[nome] || GENERICOS; }
 
@@ -88,6 +92,7 @@
     return {
       times: times.map((ids) => ({ lutadores: ids.map((i) => novoLutador(i, nomeDe(i))), ativo: 0 })),
       vez: primeiro || 0,
+      abertura: true, // a primeira ação da luta (de quem começa) ainda não aconteceu
       vencedor: null,
     };
   }
@@ -122,14 +127,22 @@
     return { ev, perdeu: false };
   }
 
-  // Golpes que ainda dá para usar (os especiais têm um número de usos por luta).
-  const podeUsar = (f, i) => f.usos[i] > 0;
+  // Golpes que ainda dá para usar: os especiais têm um número de usos por luta, o escudo não
+  // repete na vez seguinte e a primeira vez da luta só tem o certeiro. motivo diz por que não dá,
+  // para o menu mostrar; '' quando dá. Sem d, não confere a primeira vez.
+  function motivo(f, i, d) {
+    if (d && d.abertura && f.golpes[i].tipo !== 'certeiro' && f.golpes.some((x) => x.tipo === 'certeiro')) return 'Na primeira vez da luta, só o golpe certeiro (e pela metade).';
+    if (!(f.usos[i] > 0)) return 'Acabaram os usos deste golpe.';
+    if (f.golpes[i].escudo && f.ultEscudo) return 'Não cola duas vezes seguidas: use outro golpe antes.';
+    return '';
+  }
+  const podeUsar = (f, i, d) => !motivo(f, i, d);
 
   // O time da vez usa o golpe i do marido em campo.
   function usarGolpe(d, lado, i, rng) {
     const ev = [];
     const f = ativo(d, lado);
-    if (!podeUsar(f, i)) i = f.golpes.findIndex((x, k) => podeUsar(f, k));
+    if (!podeUsar(f, i, d)) i = f.golpes.findIndex((x, k) => podeUsar(f, k, d));
     let g = f.golpes[i];
     if (f.st.confuso && rng() < MOD.confuso) { // como no Pokémon: se atrapalha e se machuca
       f.hp = Math.max(0, f.hp - MOD.autodano);
@@ -142,7 +155,9 @@
     }
     f.usos[i]--;
     ev.push({ t: 'texto', s: `${f.nome} usou ${g.nome}!` });
-    golpear(d, lado, g, rng, ev);
+    const fator = d.abertura ? MOD.abertura : 1; // primeira vez da luta: bate mais fraco
+    d.abertura = false;
+    golpear(d, lado, g, rng, ev, fator);
     if (!g.escudo) f.ultEscudo = false;
     fimDaVez(d, lado, ev);
     return ev;
@@ -154,6 +169,7 @@
     const tm = d.times[lado];
     const sai = ativo(d, lado);
     sai.carga = null; sai.escudo = false; sai.contra = false; sai.ultEscudo = false;
+    d.abertura = false; // trocar também gasta a primeira vez
     tm.ativo = j;
     ev.push({ t: 'troca', lado, sai: sai.idx, entra: tm.lutadores[j].idx });
     ev.push({ t: 'texto', s: `Volta, ${sai.nome}! Vai, ${tm.lutadores[j].nome}!` });
@@ -168,7 +184,9 @@
     return [{ t: 'entra', lado, idx: f.idx }, { t: 'texto', s: `Vai, ${f.nome}!` }];
   }
 
-  function golpear(d, lado, g, rng, ev) {
+  // fator: multiplica o dano (a primeira vez da luta bate com MOD.abertura)
+  function golpear(d, lado, g, rng, ev, fator) {
+    fator = fator == null ? 1 : fator;
     const f = ativo(d, lado);
     const outro = 1 - lado;
     const alvo = ativo(d, outro);
@@ -220,7 +238,7 @@
     let total = 0, acertos = 0;
     for (let k = 0; k < vezes && alvo.hp > 0 && f.hp > 0; k++) {
       if (rng() >= acerto) { ev.push({ t: 'erro', alvo: outro }); continue; }
-      let v = Math.round(entre(rng, g.dano) * (f.st.encardido ? (g.meioEscudo ? (1 + MOD.encardido) / 2 : MOD.encardido) : 1) * (meio ? 0.5 : 1));
+      let v = Math.round(entre(rng, g.dano) * (f.st.encardido ? (g.meioEscudo ? (1 + MOD.encardido) / 2 : MOD.encardido) : 1) * (meio ? 0.5 : 1) * fator);
       if (alvo.contra) {
         alvo.contra = false;
         const volta = Math.round(v * MOD.contra);
@@ -270,7 +288,7 @@
     if (d.vencedor == null) d.vez = 1 - lado;
   }
 
-  const api = { VIDA, podeUsar, EFEITOS, GOLPES, GENERICOS, MOD, golpesDe, novoDuelo, ativo, vivos, inicioDaVez, usarGolpe, trocar, entrar };
+  const api = { VIDA, podeUsar, motivo, EFEITOS, GOLPES, GENERICOS, MOD, golpesDe, novoDuelo, ativo, vivos, inicioDaVez, usarGolpe, trocar, entrar };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DueloRegras = api;
 })(typeof window !== 'undefined' ? window : globalThis);
