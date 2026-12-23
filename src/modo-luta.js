@@ -8,7 +8,8 @@
   const COR = (t) => CONFIG.times[t].cor;
   const NOME = (t) => CONFIG.times[t].nome;
   const corInt = (t) => G.hexToInt(COR(t));
-  const ESCALA = 3; // os lutadores (64 x 80) e o cenário (320 x 180) aparecem 3x maiores
+  const ESCALA = 3; // o cenário (320 x 180) e os efeitos aparecem 3x maiores
+  const ESC_LUT = 2; // os lutadores (96 x 130) aparecem 2x maiores
   const PASSO_MS = 1000 / R.FPS;
   const sfx = (scene, keys, volume) => {
     if (!G.somLivre(scene)) return;
@@ -57,8 +58,10 @@
     const por = (tipo) => gs.find((g) => g.tipo === tipo) || {};
     const cert = por('certeiro'), forte = por('forte'), efeito = por('efeito'), esp = por('especial');
     const item = cert.item || forte.item || (forte.itens && forte.itens[0]) || 'coracao';
+    const des = (g) => ({ itens: g.itens || (g.item ? [g.item] : []), sinal: g.sinal || '★' });
     return {
       projetil: cert.nome || 'ARREMESSO!', item,
+      desenhos: { investida: des(forte), subida: des(efeito), super: des(esp) }, trofeu: window.DueloRegras && DueloRegras.TROFEUS[nome],
       investida: forte.nome || 'INVESTIDA!', subida: efeito.nome || 'GOLPE PRA CIMA!', super: esp.nome || 'SUPER!',
     };
   }
@@ -92,7 +95,7 @@
         const x = t === 0 ? W * 0.25 : W * 0.75;
         txt(this, x, 98, NOME(t).toUpperCase(), 14, COR(t), { pixel: true }).setOrigin(0.5);
         const chao = this.add.ellipse(x, 330, 150, 26, 0x000000, 0.35);
-        const spr = this.add.sprite(x, 336, '__DEFAULT').setOrigin(0.5, 1).setScale(ESCALA * 0.85).setFlipX(t === 1);
+        const spr = this.add.sprite(x, 336, '__DEFAULT').setOrigin(0.5, 1).setScale(ESC_LUT).setFlipX(t === 1);
         const nome = txt(this, x, 344, '', 28, '#ffffff').setOrigin(0.5, 0);
         const status = txt(this, x, 380, '', 24, '#9ee6a0').setOrigin(0.5, 0);
         return { x, spr, nome, status, chao };
@@ -200,12 +203,13 @@
         const tex = texLutador(this, data.quem[t].idx, t === 1 && mesmo);
         const sombra = this.add.ellipse(0, R.CHAO, 130, 22, 0x000000, 0.35).setDepth(6);
         const aura = this.textures.exists('luta_aura') ? this.add.sprite(0, R.CHAO, 'luta_aura').setOrigin(0.5, 1).setScale(ESCALA * 1.1).setDepth(7).setVisible(false).setAlpha(0.8) : null;
-        const s = tex ? this.add.sprite(0, R.CHAO, tex, 0).setOrigin(0.5, 1).setScale(ESCALA).setDepth(8)
+        const s = tex ? this.add.sprite(0, R.CHAO, tex, 0).setOrigin(0.5, 1).setScale(ESC_LUT).setDepth(8)
           : this.add.rectangle(0, R.CHAO, 70, 220, corInt(t)).setOrigin(0.5, 1).setDepth(8);
         const marca = this.add.triangle(0, 0, 0, 0, 16, 0, 8, 10, corInt(t)).setDepth(9);
         return { s, sombra, aura, marca, tex };
       });
       this.projSpr = new Map();
+      this.adereco = [null, null]; // o desenho do especial em andamento (ou o troféu de quem venceu) de cada um
 
       this.hud();
       this.since = this.time.now + 200;
@@ -290,6 +294,7 @@
             break;
           case 'especial':
             this.nomeGolpe(e.t, this.esp[e.t][e.golpe] || '');
+            this.porAdereco(e.t, e.golpe);
             sfx(this, ['sfx_especial', 'sfx_magia'], 0.5);
             break;
           case 'super':
@@ -364,17 +369,52 @@
       this.tweens.add({ targets: c, alpha: 0, delay: 1100, duration: 300 });
     }
 
+    // ---------------------------------------------------------------- o desenho de cada especial
+    // investida: o golpe forte vai junto (os gatos correm, a gravata gira); subida: o golpe de efeito
+    // sobe com o punho; super: o especial gira em volta; vitoria: o troféu na mão levantada
+    porAdereco(t, golpe) {
+      this.tirarAdereco(t);
+      const E = this.esp[t], d = E.desenhos[golpe];
+      const nomes = golpe === 'vitoria' ? (E.trofeu ? [E.trofeu] : []) : d ? d.itens : [];
+      if (golpe !== 'vitoria' && !d) return; // o projétil já tem o desenho dele
+      const img = (k) => this.add.image(-99, -99, k).setScale(golpe === 'investida' && nomes.length > 1 ? 3 : 4).setDepth(12);
+      let os = nomes.filter((k) => this.textures.exists(k)).map(img);
+      if (golpe === 'super' && os.length) os = os.concat([img(nomes[0]), img(nomes[0])]);
+      if (!os.length && d) for (let i = 0; i < (golpe === 'super' ? 3 : 1); i++) os.push(txt(this, -99, -99, d.sinal, 24, '#ffffff', { pixel: true, stroke: COR(t), strokeThickness: 8 }).setOrigin(0.5).setDepth(12));
+      if (os.length) this.adereco[t] = { golpe, os };
+    }
+    tirarAdereco(t) {
+      if (this.adereco[t]) this.adereco[t].os.forEach((o) => o.destroy());
+      this.adereco[t] = null;
+    }
+    moverAdereco(f, t, i) {
+      let a = this.adereco[t];
+      if (f.estado === 'vitoria' && !a && this.esp[t].trofeu) { this.porAdereco(t, 'vitoria'); a = this.adereco[t]; }
+      if (!a) return;
+      if (a.golpe === 'vitoria' ? f.estado !== 'vitoria' : !(f.estado === 'golpe' && f.golpe && f.golpe.nome === a.golpe)) { this.tirarAdereco(t); return; }
+      const L = f.lado, q = this.est.q, n = a.os.length;
+      a.os.forEach((o, k) => {
+        if (o.setFlipX) o.setFlipX(L < 0);
+        if (a.golpe === 'investida' && n > 1) o.setPosition(f.x + L * (96 - k * 62), R.CHAO - 24 - Math.abs(Math.sin(q / 4 + k)) * 22);
+        else if (a.golpe === 'investida') o.setPosition(f.x + L * 86, f.y - 150).setAngle(L * q * 18);
+        else if (a.golpe === 'subida') o.setPosition(f.x + L * 48, f.y - 268).setAngle(Math.sin(q / 3) * 14);
+        else if (a.golpe === 'vitoria') o.setPosition(f.x - L * (i ? 24 : 27), f.y - (i ? 236 : 258)).setAngle(-L * (i ? 14 : 4));
+        else { const g = q / 7 + (k * Math.PI * 2) / n; o.setPosition(f.x + Math.cos(g) * 92, f.y - 130 + Math.sin(g) * 26).setDepth(Math.sin(g) > 0 ? 12 : 7); }
+      });
+    }
+
     // ---------------------------------------------------------------- desenho
     desenhar() {
       const est = this.est;
       const tremor = est.parada > 0 ? (Math.floor(this.time.now / 33) % 2 ? 3 : -3) : 0;
       est.lutadores.forEach((f, t) => {
         const o = this.spr[t];
+        const pz = R.pose(est, f);
+        this.moverAdereco(f, t, Array.isArray(pz) ? pz[1] : 0);
         const atingido = ['atordoado', 'caindo', 'agarrado'].includes(f.estado);
         o.s.setPosition(f.x + (atingido ? tremor : 0), f.y);
         if (o.tex) {
-          const p = R.pose(est, f);
-          const [nome, i] = Array.isArray(p) ? p : [p, 0];
+          const [nome, i] = Array.isArray(pz) ? pz : [pz, 0];
           o.s.setFrame(quadro(nome, i));
           o.s.setFlipX(f.lado < 0);
         }

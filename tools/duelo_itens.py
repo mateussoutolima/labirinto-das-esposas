@@ -107,11 +107,63 @@ def ramen(d):  # tigela com macarrão, ovo e hashi
     d.line([(4, 12), (12, 12)], fill=(250, 250, 250, 255))
 
 
+def oculos(d):  # óculos com reflexo
+    P = (26, 24, 34, 255)
+    for x in (1, 9):
+        d.rectangle([x, 5, x + 5, 10], fill=(120, 190, 250, 255), outline=P)
+        d.line([(x + 1, 9), (x + 3, 6)], fill=W)
+        d.point([(x + 4, 6)], fill=(255, 250, 170, 255))
+    d.line([(6, 6), (9, 6)], fill=P)
+
+
+def camisa_neon(d):
+    N, S2 = (190, 255, 60, 255), (130, 200, 30, 255)
+    d.polygon([(5, 2), (10, 2), (15, 5), (13, 8), (11, 7), (11, 14), (4, 14), (4, 7), (2, 8), (0, 5)], fill=N)
+    d.line([(6, 2), (7, 4), (8, 4), (9, 2)], fill=S2)
+    d.line([(5, 13), (10, 13)], fill=S2)
+    d.line([(6, 6), (6, 11)], fill=(236, 255, 170, 255))
+
+
+def capacete(d):  # capacete de obra
+    A, A2 = (250, 196, 40, 255), (206, 146, 20, 255)
+    d.chord([2, 2, 13, 17], 180, 360, fill=A)
+    d.rectangle([1, 10, 15, 11], fill=A2)
+    d.rectangle([7, 1, 8, 9], fill=(255, 226, 120, 255))
+    d.line([(4, 6), (4, 8)], fill=(255, 240, 180, 255))
+    d.line([(11, 6), (12, 9)], fill=A2)
+
+
+def garrafa(d):  # garrafa verde, sem marca
+    V, V2 = (40, 140, 60, 255), (24, 96, 44, 255)
+    d.rectangle([7, 1, 8, 5], fill=V)
+    d.rectangle([7, 0, 8, 1], fill=(230, 210, 120, 255))
+    d.polygon([(7, 4), (8, 4), (10, 7), (10, 14), (5, 14), (5, 7)], fill=V)
+    d.line([(10, 7), (10, 14)], fill=V2)
+    d.rectangle([5, 9, 10, 11], fill=(240, 240, 230, 255))
+    d.line([(6, 7), (6, 8)], fill=(160, 230, 170, 255))
+
+
+def prancha(d):  # prancha de surfe
+    d.polygon([(8, 0), (10, 3), (11, 8), (10, 13), (8, 15), (7, 15), (5, 13), (4, 8), (5, 3), (7, 0)], fill=(252, 242, 230, 255))
+    d.line([(8, 1), (7, 14)], fill=(11, 156, 142, 255), width=2)
+    d.line([(10, 5), (10, 11)], fill=(214, 200, 186, 255))
+
+
+def volei(d):  # bola de vôlei
+    d.ellipse([1, 1, 14, 14], fill=(250, 200, 40, 255))
+    d.pieslice([1, 1, 14, 14], 200, 270, fill=(50, 90, 190, 255))
+    d.pieslice([1, 1, 14, 14], 20, 90, fill=(50, 90, 190, 255))
+    d.arc([-4, 4, 11, 19], 270, 360, fill=W)
+    d.arc([4, -4, 19, 11], 90, 180, fill=W)
+    d.point([(4, 4), (5, 3)], fill=W)
+
+
 if __name__ == "__main__":
     for nome, f in [("fusca", fusca), ("gravata", gravata), ("relogio", relogio), ("chocolate", chocolate),
                     ("notebook", notebook), ("panela", panela), ("pipa", pipa), ("pizza", pizza),
                     ("skate", skate), ("carta_vermelha", carta((200, 50, 40, 255))),
                     ("carta_azul", carta((50, 100, 210, 255))), ("carta_verde", carta((50, 150, 70, 255))),
-                    ("ramen", ramen)]:
+                    ("ramen", ramen), ("oculos", oculos), ("camisa_neon", camisa_neon), ("capacete", capacete),
+                    ("garrafa", garrafa), ("prancha", prancha), ("volei", volei)]:
         M.icon("duelo_" + nome, f)
     print("ok")

@@ -46,7 +46,7 @@
       this.banner = txt(this, W / 2, 76, '', 30, '#ffffff').setOrigin(0.5);
 
       // cartões dos maridos: 3 colunas
-      const cols = Math.min(n > 6 ? 4 : 3, n), cw = 196, ch = 176, gx = 16, gy = 14;
+      const cols = Math.min(n > 6 ? 4 : 3, n), cw = cols > 3 ? 166 : 196, ch = 176, gx = cols > 3 ? 12 : 16, gy = 14; // com 4 colunas, sobra lugar para os escolhidos dos lados
       const x0 = W / 2 - ((cols - 1) * (cw + gx)) / 2, y0 = 196;
       this.cards = CONFIG.noivos.map((noivo, i) => {
         const x = x0 + (i % cols) * (cw + gx), y = y0 + Math.floor(i / cols) * (ch + gy);
@@ -479,6 +479,15 @@
       s.clearTint();
     }
 
+    // ponto do rosto (olhos ou boca) do marido em campo, na tela; sem rosto desenhado, o lugar de sempre
+    noRosto(t, parte) {
+      const n = CONFIG.noivos[R.ativo(this.d, t).idx], P = POS[t];
+      const r = n.visual && window.Rostos && window.Rostos[n.visual.rosto];
+      if (!r) return { x: P.x, y: P.y + (parte === 'olhos' ? -12 : 26) };
+      const e = this.spr[t].getData('scale') || 3;
+      return { x: P.x + (r[parte][0] - 32) * e * (t === 0 ? -1 : 1), y: P.y + (r[parte][1] - 32) * e }; // o do Time A aparece espelhado
+    }
+
     // ---------------------------------------------------------------- animações dos golpes
     async animar(de, g) {
       const para = 1 - de;
@@ -518,18 +527,39 @@
             this.tweens.add({ targets: p, scale: 1.4, angle: 180, duration: 300, delay: i * 60, yoyo: true });
           }
           s.setTint(0xfff6c0);
+          if (g.dentes) { // o brilho no dente
+            const b = this.noRosto(de, 'boca');
+            const d = this.add.star(b.x + 8 * dir, b.y - 4, 4, 4, 22, 0xffffff).setStrokeStyle(2, 0xfff27a).setDepth(31).setScale(0);
+            pts.push(d);
+            this.tweens.add({ targets: d, scale: 1.8, angle: 180, duration: 420, delay: 120, yoyo: true });
+          }
           await wait(this, 1000);
           s.clearTint(); pts.forEach((p) => p.destroy()); break;
         }
         case 'raio': {
-          const gr = this.add.graphics().setDepth(30);
+          // o raio sai de algum lugar: dos óculos, que caem no rosto, ou da camisa, que acende no peito
+          const P = g.de === 'olhos' ? this.noRosto(de, 'olhos') : { x: A.x + 4 * dir, y: A.y + 44 };
+          let o = null;
+          if (g.item && g.de === 'olhos') {
+            o = item(g.item, P.x, P.y - 90, 4).setFlipX(dir < 0);
+            await tw({ targets: o, y: P.y, duration: 280, ease: 'Bounce.easeOut' });
+          } else if (g.item) {
+            o = item(g.item, P.x, P.y, 2).setAlpha(0);
+            await tw({ targets: o, scale: 6.5, alpha: 1, duration: 260, ease: 'Back.easeOut' });
+            s.setTint(g.cor);
+          }
+          const brilho = this.add.star(P.x + 14 * dir, P.y - 6, 4, 4, 20, 0xffffff).setDepth(32).setScale(0);
+          await tw({ targets: brilho, scale: 1.8, angle: 90, duration: 160 });
+          const gr = this.add.graphics().setDepth(31);
           for (let i = 0; i < 4; i++) {
-            gr.clear().lineStyle(14 - i * 2, g.cor || 0xffffff, 0.9).lineBetween(A.x + 30 * dir, A.y - 40, B.x, B.y - 20);
-            gr.lineStyle(4, 0xffffff, 1).lineBetween(A.x + 30 * dir, A.y - 40, B.x, B.y - 20);
+            gr.clear().lineStyle(14 - i * 2, g.cor || 0xffffff, 0.9).lineBetween(P.x, P.y, B.x, B.y - 20);
+            gr.lineStyle(4, 0xffffff, 1).lineBetween(P.x, P.y, B.x, B.y - 20);
             await wait(this, 90);
             gr.clear(); await wait(this, 50);
           }
-          gr.destroy(); break;
+          gr.destroy(); brilho.destroy(); s.clearTint();
+          if (o) { await tw({ targets: o, alpha: 0, duration: 160 }); o.destroy(); }
+          break;
         }
         case 'chuva': { // pratos caem do alto
           const ps = [];
@@ -580,7 +610,8 @@
         }
         case 'come': {
           const o = item(g.item, A.x + 110 * dir, A.y + 60, 5);
-          await tw({ targets: o, x: A.x, y: A.y - 10, scale: 1, duration: 600, ease: 'Quad.easeIn' });
+          const b = this.noRosto(de, 'boca');
+          await tw({ targets: o, x: b.x, y: b.y, scale: 1.4, duration: 600, ease: 'Quad.easeIn' });
           o.destroy();
           await this.animar(de, { anim: 'brilho' });
           break;

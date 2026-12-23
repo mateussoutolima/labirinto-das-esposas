@@ -5,7 +5,7 @@
 marido({
   esposa: 'Doutora', // aparece no título, para o grupo dela escolher o lado
   nome: 'Kitcao', time: 2, foto: 'fotos/heik.png', premio: 'tocha',
-  visual: {"pele": "#c68c62", "cabelo": "curto", "corCabelo": "#2e221c", "barba": "curta", "corBarba": "#2e221c", "oculos": "nenhum", "chapeu": "nenhum", "corChapeu": "#d04848", "roupa": "camiseta", "corRoupa": "#a8e03a", "corRoupa2": "#f4f0e8", "corCalca": "#3e64a8", "corpo": "normal", "corrente": false, "mecha": false}, // boneco por peças: edite pela página editor/
+  visual: {"rosto": "kitcao", "pele": "#fba365", "cabelo": "curto", "corCabelo": "#362521", "barba": "cheia", "corBarba": "#362521", "oculos": "nenhum", "chapeu": "nenhum", "corChapeu": "#d04848", "roupa": "regata", "corRoupa": "#f4eee2", "corRoupa2": "#0b8488", "calca": "bermuda", "corCalca": "#2b3a68", "pes": "tenis", "corpo": "normal", "corrente": false, "mecha": false, "tatuagem": false}, // boneco por peças: edite pela página editor/
   premioReal: 'Uma taça de vinho no fim do dia de trabalho',
   desculpas: ['Tava trabalhando no home office!', 'Mas já limpamos semana passada!', 'Faço com calma!'],
   frasesDaEsposa: ['Bora fazer uma sopa!', 'Tô subindo lá pra ir dormir.', 'Tô com dor nas costas.'],

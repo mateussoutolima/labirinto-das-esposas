@@ -22,13 +22,16 @@ OPCOES = {
     "barba": {"nenhuma", "bigode", "cavanhaque", "curta", "cheia"},
     "oculos": {"nenhum", "quadrado", "redondo", "escuro"},
     "chapeu": {"nenhum", "bone", "gorro", "palha", "bandana"},
-    "roupa": {"camiseta", "listrada", "camisa", "terno", "moletom", "regata"},
-    "corpo": {"normal", "largo"},
+    "roupa": {"camiseta", "listrada", "camisa", "terno", "moletom", "regata", "semcamisa"},
+    "calca": {"comprida", "bermuda"},
+    "pes": {"sapato", "tenis", "descalco"},
+    "corpo": {"magro", "normal", "largo"},
+    "rosto": {"pecas", "nego", "bruno", "jureg", "castelo", "kitcao", "sulei", "braulio"},
 }
 CORES = ["pele", "corCabelo", "corBarba", "corChapeu", "corRoupa", "corRoupa2", "corCalca"]
-SIM_NAO = ["corrente", "mecha"]
-ORDEM = ["pele", "cabelo", "corCabelo", "barba", "corBarba", "oculos", "chapeu", "corChapeu", "roupa",
-         "corRoupa", "corRoupa2", "corCalca", "corpo", "corrente", "mecha"]
+SIM_NAO = ["corrente", "mecha", "tatuagem"]
+ORDEM = ["rosto", "pele", "cabelo", "corCabelo", "barba", "corBarba", "oculos", "chapeu", "corChapeu", "roupa",
+         "corRoupa", "corRoupa2", "calca", "corCalca", "pes", "corpo", "corrente", "mecha", "tatuagem"]
 
 
 def limpar(v):

@@ -4,7 +4,7 @@
 marido({
   esposa: 'Isadora', // aparece no título, para o grupo dela escolher o lado
   nome: 'Braulio', time: 0, foto: '', premio: 'tocha', premioReal: 'Um ramen delicioso!',
-  visual: {"pele": "#f4cbb0", "cabelo": "medio", "corCabelo": "#5a3c28", "barba": "curta", "corBarba": "#5a3c28", "oculos": "nenhum", "chapeu": "nenhum", "corChapeu": "#d04848", "roupa": "listrada", "corRoupa": "#4a3a30", "corRoupa2": "#d8d0c0", "corCalca": "#3e4a6c", "corpo": "normal", "corrente": true, "mecha": false}, // boneco por peças: edite pela página editor/
+  visual: {"rosto": "braulio", "pele": "#faba8e", "cabelo": "medio", "corCabelo": "#5c3c2a", "barba": "curta", "corBarba": "#784c34", "oculos": "nenhum", "chapeu": "nenhum", "corChapeu": "#d04848", "roupa": "listrada", "corRoupa": "#4e3a32", "corRoupa2": "#deceb2", "calca": "comprida", "corCalca": "#6f90bc", "pes": "tenis", "corpo": "normal", "corrente": true, "mecha": false, "tatuagem": true}, // boneco por peças: edite pela página editor/
   desculpas: ['Óbvio que eu vou esquecer!', 'Quando você não tá certa...', 'Amor, aprende a jogar Magic comigo!', 'Tá dormindo ainda?', 'Você sempre fala "sempre"!'],
   frasesDaEsposa: ['Você esqueceu, né?', 'Tô de boa.', 'A gente precisa planejar com antecedência!', 'Tava dormindo.'],
   aventura: [

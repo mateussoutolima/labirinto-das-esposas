@@ -124,7 +124,7 @@
         if (exists(`noivo_${b}.png`)) this.load.image(`noivo_${b}`, A(`noivo_${b}.png`));
       }
       // + os itens dos golpes do Duelo (src/duelo-regras.js)
-      const duelo = window.DueloRegras ? Object.values(DueloRegras.GOLPES).concat([DueloRegras.GENERICOS]).flat().flatMap((g) => [g.item, ...(g.itens || [])]) : [];
+      const duelo = window.DueloRegras ? Object.values(DueloRegras.GOLPES).concat([DueloRegras.GENERICOS]).flat().flatMap((g) => [g.item, ...(g.itens || [])]).concat(Object.values(DueloRegras.TROFEUS)) : [];
       // + os produtos do Mercado e os gatos do Jureg (src/mercado-regras.js)
       if (window.MercadoRegras) {
         for (const ps of Object.values(MercadoRegras.PRODUTOS)) for (const [id] of ps) duelo.push('merc_' + id);

@@ -1,17 +1,21 @@
 // Lutadores do Ringue: o mesmo visual de cada marido (visual: {...}, o de src/bonecos.js) desenhado
 // de lado, como personagem de jogo de luta 16 bits, pixel a pixel, na hora.
 //
-// Cada quadro tem 64 x 80, o lutador olha para a direita (o jogo espelha), com os pés na última
-// linha e o centro do corpo em x = 32 parado. São 37 quadros, da esquerda para a direita, na ordem
-// de POSES. O corpo é um esqueleto (quadril, peito, mãos, pés; cotovelos e joelhos saem por
-// cinemática inversa) vestido com tubos sombreados; a cabeça é um molde de pixels com cabelo, barba,
-// óculos e chapéu do visual. Cada peça ganha contorno escuro próprio, para ler bem de longe.
+// Cada quadro tem 96 x 130 (aparece 2x maior), o lutador olha para a direita (o jogo espelha), com os
+// pés na última linha e o centro do corpo em x = 48 parado. São 37 quadros, da esquerda para a direita,
+// na ordem de POSES. O corpo é um esqueleto (quadril, peito, mãos, pés; cotovelos e joelhos saem por
+// cinemática inversa) vestido com tubos sombreados e visto em três quartos, como a cabeça.
+// A cabeça é o rosto desenhado do marido (visual.rosto, em src/rostos.js, com 5 expressões) ou, para
+// quem não tem, um molde de pixels com cabelo, barba, óculos e chapéu do visual, no dobro do tamanho.
+// Cada peça ganha contorno escuro próprio, para ler bem de longe.
 //
 // Funciona no navegador (window.Lutadores, depois de src/bonecos.js) e no node (require).
 (function (root) {
-  const B = root.Bonecos || (typeof require === 'function' ? (require('./bonecos.js'), root.Bonecos) : null);
+  const B = root.Bonecos || (typeof require === 'function' ? (require('./rostos.js'), require('./bonecos-mundo.js'), require('./bonecos.js'), root.Bonecos) : null);
 
-  const QUADRO = { w: 64, h: 80 };
+  const QUADRO = { w: 96, h: 130 };
+  // as poses estão em 64 x 80: E as leva para o quadro (TOPO: folga em cima, para cabelo e pulo)
+  const E = 1.5, TOPO = 10;
   const POSES = {
     parado: [0, 1, 2, 3], andar: [4, 5, 6, 7], agachado: 8, preparo: 9, subindo: 10, alto: 11, caindo: 12,
     defesa: 13, defesaBaixa: 14, socoPrep: 15, soco: 16, chutePrep: 17, chute: 18, socoBaixo: 19, rasteira: 20,
@@ -28,21 +32,23 @@
   const luz = (c, t) => misturar(c, LUZ, t);
   // 5 tons: brilho, claro, base, sombra, sombra funda
   const tons = (c) => [luz(c, 0.42), luz(c, 0.18), c, sombra(c, 0.3), sombra(c, 0.55)];
+  // a pele escurece para o quente, como nos retratos (com a sombra azulada da roupa ela fica cinza)
+  const vezes = (c, k) => [0, 1, 2].map((i) => Math.min(255, Math.round(c[i] * k[i]))).concat(255);
+  const tonsPele = (c) => [luz(c, 0.45), luz(c, 0.2), c, vezes(c, [0.87, 0.74, 0.66]), vezes(c, [0.68, 0.5, 0.42])];
   const CONTORNO = (B && B.CONTORNO) || [24, 20, 36, 255];
   const BRANCO = [246, 244, 238, 255], OLHO = [30, 22, 34, 255], BOCA = [128, 44, 50, 255], BOCA_ABERTA = [70, 22, 34, 255];
   const CINTO = [72, 50, 38, 255];
 
   function normalizar(v) {
     if (B && B.normalizar) return B.normalizar(v);
-    return Object.assign({ pele: '#f0c4a6', cabelo: 'curto', corCabelo: '#4a3426', barba: 'nenhuma', corBarba: '#4a3426', oculos: 'nenhum', chapeu: 'nenhum', corChapeu: '#d04848', roupa: 'camiseta', corRoupa: '#3a6ab0', corRoupa2: '#f4f0e8', corCalca: '#3e4a6c', corpo: 'normal', corrente: false, mecha: false }, v && typeof v === 'object' ? v : {});
+    return Object.assign({ pele: '#f0c4a6', cabelo: 'curto', corCabelo: '#4a3426', barba: 'nenhuma', corBarba: '#4a3426', oculos: 'nenhum', chapeu: 'nenhum', corChapeu: '#d04848', roupa: 'camiseta', corRoupa: '#3a6ab0', corRoupa2: '#f4f0e8', corCalca: '#3e4a6c', corpo: 'normal', corrente: false, mecha: false, rosto: 'pecas', calca: 'comprida', pes: 'sapato', tatuagem: false }, v && typeof v === 'object' ? v : {});
   }
 
   function cores(v) {
-    const pele = hex(v.pele);
     return {
-      pele: tons(pele), cab: tons(hex(v.corCabelo)), bar: tons(hex(v.corBarba)), rou: tons(hex(v.corRoupa)),
+      pele: tonsPele(hex(v.rosto !== 'pecas' && root.Rostos && root.Rostos[v.rosto] ? root.Rostos[v.rosto].pele : v.pele)), cab: tons(hex(v.corCabelo)), bar: tons(hex(v.corBarba)), rou: tons(hex(v.corRoupa)),
       rou2: tons(hex(v.corRoupa2)), cal: tons(hex(v.corCalca)), cha: tons(hex(v.corChapeu)),
-      sap: tons([52, 38, 32, 255]), bra: tons(BRANCO), ver: tons([170, 46, 54, 255]), cin: tons([184, 180, 176, 255]),
+      sap: tons([74, 50, 38, 255]), ten: tons([232, 230, 226, 255]), bra: tons(BRANCO), ver: tons([170, 46, 54, 255]), cin: tons([184, 180, 176, 255]),
       cor: tons([214, 196, 120, 255]), cinto: tons(CINTO),
     };
   }
@@ -60,10 +66,17 @@
   const L = norm([0.55, -0.85]); // luz: de cima e da frente
 
   // cola uma camada na outra: primeiro o contorno em volta da peça, depois a peça
-  function colar(q, c) {
+  // (jaTem: o rosto desenhado já traz contorno em quase toda a volta; só completa onde falta)
+  function colar(q, c, jaTem) {
+    const vale = (x, y) => {
+      if (!cheio(c, x, y)) return false;
+      if (!jaTem) return true;
+      const i = (y * c.w + x) * 4;
+      return Math.max(c.d[i], c.d[i + 1], c.d[i + 2]) > 44;
+    };
     for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) {
       if (cheio(c, x, y)) continue;
-      if (cheio(c, x + 1, y) || cheio(c, x - 1, y) || cheio(c, x, y + 1) || cheio(c, x, y - 1)) ponto(q, x, y, CONTORNO);
+      if (vale(x + 1, y) || vale(x - 1, y) || vale(x, y + 1) || vale(x, y - 1)) ponto(q, x, y, CONTORNO);
     }
     for (let i = 0; i < c.d.length; i += 4) if (c.d[i + 3]) { q.d[i] = c.d[i]; q.d[i + 1] = c.d[i + 1]; q.d[i + 2] = c.d[i + 2]; q.d[i + 3] = 255; }
   }
@@ -98,10 +111,10 @@
   }
   // tom de um tubo conforme a luz
   function tom(T, inf) {
-    if (inf.d > 0.72 && inf.e < 1.2 && inf.r >= 2.5) return T[0];
-    if (inf.d > 0.35 && inf.e < 1.6) return T[1];
-    if (inf.d < -0.6 && inf.e < 1.3) return T[4];
-    if (inf.d < -0.12) return T[3];
+    if (inf.d > 0.72 && inf.e < 1.4 && inf.r >= 4) return T[0];
+    if (inf.d > 0.3 && inf.e < 2.6) return T[1];
+    if (inf.d < -0.55 && inf.e < 1.9) return T[4];
+    if (inf.d < -0.12 && inf.e < inf.r * 0.72) return T[3];
     return T[2];
   }
 
@@ -316,19 +329,23 @@
     }
   }
 
-  // carimba a cabeça na camada, com o centro em c e girada de ang (radianos)
-  function carimbarCabeca(t, g, P, c, ang) {
-    const cos = Math.cos(ang || 0), sin = Math.sin(ang || 0);
-    if (!ang) {
-      for (const [k, l] of g) { const [x, y] = k.split(',').map(Number); ponto(t, Math.round(c[0]) + x - CENTRO[0], Math.round(c[1]) + y - CENTRO[1], corCabeca(l, P)); }
-      return;
+  // a cabeça pronta para carimbar: cor(x, y) e o ponto que encaixa no pescoço
+  const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  function cabecaDe(v, P, expr) {
+    const R = v.rosto !== 'pecas' && root.Rostos && root.Rostos[v.rosto];
+    if (R) {
+      const linhas = (R.caras[expr] || R.caras.normal).split('/'), pal = R.cores.split(' ').map((c) => hex('#' + c));
+      return { cor: (x, y) => (linhas[y] && linhas[y][x] && linhas[y][x] !== '.' ? pal[LETRAS.indexOf(linhas[y][x])] : null), nuca: R.nuca, raio: 40, pronto: true };
     }
-    const cx = Math.round(c[0]), cy = Math.round(c[1]);
-    for (let y = cy - 16; y <= cy + 16; y++) for (let x = cx - 16; x <= cx + 16; x++) {
+    const g = cabeca(v, expr); // por peças: cada pixel do molde vira 2 x 2
+    return { cor: (x, y) => { const l = g.get(Math.floor(x / 2) + ',' + Math.floor(y / 2)); return l ? corCabeca(l, P) : null; }, nuca: [CENTRO[0] * 2 - 2, CENTRO[1] * 2 + 11], raio: 44, pronto: false };
+  }
+  // carimba a cabeça na camada, com a nuca em c e girada de ang (radianos)
+  function carimbarCabeca(t, k, c, ang) {
+    const cos = Math.cos(ang || 0), sin = Math.sin(ang || 0), cx = Math.round(c[0]), cy = Math.round(c[1]);
+    for (let y = Math.max(0, cy - k.raio); y <= Math.min(t.h - 1, cy + k.raio); y++) for (let x = Math.max(0, cx - k.raio); x <= Math.min(t.w - 1, cx + k.raio); x++) {
       const dx = x - cx, dy = y - cy;
-      const lx = Math.round(dx * cos + dy * sin) + CENTRO[0], ly = Math.round(-dx * sin + dy * cos) + CENTRO[1];
-      const l = g.get(lx + ',' + ly);
-      if (l) ponto(t, x, y, corCabeca(l, P));
+      ponto(t, x, y, k.cor(Math.round(dx * cos + dy * sin) + k.nuca[0], Math.round(-dx * sin + dy * cos) + k.nuca[1]));
     }
   }
 
@@ -347,7 +364,7 @@
     const pe = [[[44, 74], [19, 74], 0], [[42, 70], [22, 74], -1], [[39, 74], [26, 71], 0], [[43, 74], [23, 72], -1]][k];
     return Object.assign({}, GUARDA, { pF: pe[0], pT: pe[1], q: mover(GUARDA.q, k === 2 ? 1 : 0, pe[2]), p: mover(GUARDA.p, k === 2 ? 1 : 0, pe[2]), mF: mover(GUARDA.mF, 0, pe[2]), mT: mover(GUARDA.mT, 0, pe[2]) });
   }
-  const AGACHA = { q: [30, 58], p: [35, 37], mF: [49, 38], mT: [44, 32], pF: [46, 74], pT: [17, 74], kF: [1, -1], kT: [0.7, -1], eF: [0, 1], eT: [-0.2, 1] };
+  const AGACHA = { q: [29, 58], p: [35, 37], mF: [49, 38], mT: [44, 32], pF: [43, 74], pT: [21, 74], kF: [1, -1], kT: [1, -0.4], eF: [0, 1], eT: [-0.2, 1] };
   const POSE = [
     respira(0), respira(1), respira(2), respira(3),
     anda(0), anda(1), anda(2), anda(3),
@@ -362,7 +379,7 @@
     { q: [34, 46], p: [39, 24], mF: [59, 26], mT: [46, 22], pF: [48, 74], pT: [20, 74], eT: [-0.2, 1], eF: [0, 1], expr: 'grito' },
     { q: [30, 46], p: [29, 23], mF: [41, 24], mT: [37, 19], pF: [38, 60], pT: [27, 74], kF: [1, -1], dF: [0.6, 0.8] },
     { q: [27, 45], p: [21, 25], mF: [32, 24], mT: [12, 31], pF: [55, 37], pT: [25, 74], kF: [0, -1], dF: [0.95, -0.3], eT: [0, 1], expr: 'grito' },
-    { q: [31, 58], p: [37, 38], mF: [58, 39], mT: [45, 33], pF: [47, 74], pT: [17, 74], kF: [1, -1], kT: [0.7, -1], expr: 'grito' },
+    { q: [30, 58], p: [37, 38], mF: [58, 39], mT: [45, 33], pF: [44, 74], pT: [20, 74], kF: [1, -1], kT: [1, -0.4], expr: 'grito' },
     { q: [24, 65], p: [30, 47], mF: [42, 47], mT: [42, 75], pF: [55, 75], pT: [17, 74], kF: [0, -1], kT: [0.5, -1], eT: [1, 0], aT: 'palma', expr: 'grito' },
     { q: [30, 40], p: [34, 18], mF: [55, 37], mT: [39, 13], pF: [38, 58], pT: [24, 62], kF: [1, -0.6], kT: [1, -0.3], dF: [0.7, 0.7], dT: [0.5, 0.9], expr: 'grito' },
     { q: [28, 38], p: [21, 19], mF: [31, 18], mT: [11, 24], pF: [52, 57], pT: [24, 56], kF: [0, -1], kT: [1, -0.3], dF: [0.9, 0.45], dT: [0.6, 0.8], eT: [0, 1], expr: 'grito' },
@@ -373,86 +390,127 @@
     { q: [32, 46], p: [37, 24], mF: [53, 28], mT: [50, 23], pF: [44, 74], pT: [20, 74], aF: 'palma', aT: 'palma' },
     { frenteAtras: true, q: [30, 46], p: [27, 24], mF: [24, 5], mT: [19, 8], pF: [43, 74], pT: [19, 74], eF: [1, -0.3], eT: [1, -0.3], dc: [-1, 1], expr: 'grito' },
     { q: [29, 46], p: [24, 25], mF: [35, 35], mT: [13, 28], pF: [41, 74], pT: [20, 74], dc: [-3, 1], expr: 'dor' },
-    { q: [28, 58], p: [24, 39], mF: [34, 46], mT: [16, 42], pF: [44, 74], pT: [16, 74], kF: [1, -1], kT: [0.7, -1], dc: [-2, 1], expr: 'dor' },
+    { q: [28, 58], p: [24, 39], mF: [34, 46], mT: [16, 42], pF: [42, 74], pT: [20, 74], kF: [1, -1], kT: [1, -0.4], dc: [-2, 1], expr: 'dor' },
     { q: [38, 41], p: [20, 36], mF: [25, 22], mT: [12, 49], pF: [58, 27], pT: [57, 40], kF: [0, -1], kT: [0, -1], dF: [0.3, -1], dT: [0.6, -0.8], eF: [1, 0], ang: -1.25, expr: 'dor' },
-    { q: [39, 71], p: [21, 71], mF: [35, 75], mT: [15, 77], pF: [59, 73], pT: [57, 76], kF: [0, -1], kT: [0, -1], dF: [0.3, -1], dT: [0.2, -1], eF: [0, 1], eT: [0, 1], ang: -Math.PI / 2, expr: 'dor' },
-    { q: [30, 60], p: [33, 40], mF: [43, 56], mT: [27, 56], pF: [43, 74], pT: [9, 75], kF: [1, -1], kT: [0, 1], dT: [-1, 0.2], expr: 'cansado' },
+    { q: [39, 69], p: [21, 68], mF: [36, 71], mT: [16, 73], pF: [58, 71], pT: [55, 73], kF: [0, -1], kT: [0, -1], dF: [0.3, -1], dT: [0.2, -1], eF: [0, 1], eT: [0, 1], ang: -Math.PI / 2, expr: 'dor' },
+    { q: [30, 60], p: [33, 40], mF: [43, 56], mT: [27, 56], pF: [43, 74], pT: [10, 72.5], kF: [1, -1], kT: [0, 1], dT: [-1, 0.2], expr: 'cansado' },
     { q: [31, 45], p: [32, 22], mF: [23, 3], mT: [23, 38], pF: [39, 74], pT: [22, 74], eF: [-1, 0], eT: [-1, 0], expr: 'feliz' },
     { q: [31, 46], p: [32, 23], mF: [24, 10], mT: [23, 39], pF: [39, 74], pT: [22, 74], eF: [-1, 0.6], eT: [-1, 0], expr: 'feliz' },
-    { q: [29, 64], p: [34, 46], mF: [43, 75], mT: [38, 74], pF: [18, 76], pT: [14, 76], kF: [1, 0.2], kT: [1, 0.2], dF: [-1, 0.3], dT: [-1, 0.3], aF: 'palma', aT: 'palma', dc: [3, 2], expr: 'cansado' },
+    { q: [29, 58], p: [34, 40], mF: [43, 72], mT: [39, 71], pF: [18, 73], pT: [14, 73], kF: [1, 0.2], kT: [1, 0.2], dF: [-1, 0.3], dT: [-1, 0.3], aF: 'palma', aT: 'palma', dc: [3, 2], expr: 'cansado' },
   ];
 
   // ---------------------------------------------------------------- partes do corpo
+  const PORTE = { magro: { rc: 10.2, rw: 7.8, b: -0.6, l: -0.5 }, normal: { rc: 11.6, rw: 8.8, b: 0, l: 0 }, largo: { rc: 13, rw: 11.8, b: 0.6, l: 0.7 } };
   function desenhar(v, P, pose) {
-    const largo = v.corpo === 'largo';
     const q = tela(QUADRO.w, QUADRO.h);
-    const up = norm([pose.p[0] - pose.q[0], pose.p[1] - pose.q[1]]);
+    const pt = (a) => [a[0] * E, a[1] * E + TOPO];
+    const M = PORTE[v.corpo] || PORTE.normal, rc = M.rc, rw = M.rw;
+    const quadril = pt(pose.q), peito = pt(pose.p);
+    const up = norm([peito[0] - quadril[0], peito[1] - quadril[1]]);
     const down = [-up[0], -up[1]], fwd = [-up[1], up[0]];
-    const rc = largo ? 11 : 9.2, rw = largo ? 8.8 : 6.6;
-    const ombroF = soma(soma(pose.p, down, 4), fwd, 0.5), ombroT = soma(soma(pose.p, down, 3.5), fwd, -2.5);
-    const quadrilF = soma(pose.q, fwd, 2), quadrilT = soma(pose.q, fwd, -2.2);
-    const cab = pose.c || soma(soma(soma(pose.p, up, 7.5), fwd, 1.5), pose.dc || [0, 0]);
+    // três quartos: o ombro de perto fica um pouco atrás e o de longe aparece na frente do peito
+    const ombroF = soma(soma(peito, down, 7), fwd, -2.5), ombroT = soma(soma(peito, down, 6), fwd, 6);
+    const quadrilF = soma(quadril, fwd, 1.5), quadrilT = soma(quadril, fwd, -1);
     const ang = pose.ang || 0;
+    const nuca = soma(soma(soma(peito, up, 1.5), fwd, 0.5), pose.dc || [0, 0], E);
 
+    const nua = v.roupa === 'semcamisa', bermuda = v.calca === 'bermuda';
     const longa = ['camisa', 'terno', 'moletom'].includes(v.roupa), curta = ['camiseta', 'listrada'].includes(v.roupa);
-    const listra = (s) => v.roupa === 'listrada' && Math.floor(s) % 5 < 2;
-    const escurecer = (fundo, c) => (fundo ? sombra(c, 0.28) : c);
+    const listra = (s) => v.roupa === 'listrada' && ((Math.floor(s) % 5) + 5) % 5 < 1;
+    const escurecer = (fundo, c) => (fundo ? vezes(c, [0.82, 0.76, 0.82]) : c);
+    const escura = (T) => [T[3], T[3], T[3], T[4], T[4]];
 
     function braco(ombro, mao, pref, tipo, fundo) {
-      const l1 = 12, l2 = 11;
-      const r = ik(ombro, mao, l1, l2, pref || [-0.2, 1]);
-      const c = r.c;
-      const k = largo ? 0.5 : 0;
+      const r = ik(ombro, mao, 18, 16.5, pref || [-0.2, 1]);
+      const c = r.c, k = M.b;
+      const dir = norm([c[0] - r.j[0], c[1] - r.j[1]]), lado = [-dir[1], dir[0]];
       const segs = [
-        { a: ombro, b: r.j, r0: 4.1 + k, r1: 3.1 + k, parte: 'sup' },
-        { a: r.j, b: c, r0: 3 + k, r1: 2.6 + k, parte: 'ant' },
+        { a: ombro, b: r.j, r0: 6.2 + k, r1: 4.5 + k, parte: 'sup' },
+        { a: r.j, b: soma(r.j, dir, 7), r0: 4.7 + k, r1: 4.7 + k, parte: 'ant', de: 0 },
+        { a: soma(r.j, dir, 7), b: c, r0: 4.7 + k, r1: 3.3 + k * 0.6, parte: 'ant', de: 7 },
       ];
-      const dir = norm([c[0] - r.j[0], c[1] - r.j[1]]);
-      if (tipo === 'palma') segs.push({ a: soma(c, dir, 0.5), b: soma(c, dir, 2.5), r0: 2.8, r1: 2.3, parte: 'mao' });
-      else segs.push({ a: soma(c, dir, 1.2), b: soma(c, dir, 1.6), r0: 3.5 + k * 0.6, r1: 3.5 + k * 0.6, parte: 'mao' });
+      if (tipo === 'palma') segs.push({ a: soma(c, dir, 1), b: soma(c, dir, 4), r0: 4, r1: 3.6, parte: 'mao' }, { a: soma(c, dir, 4), b: soma(c, dir, 8), r0: 3.2, r1: 2, parte: 'mao' }, { a: soma(c, dir, 2), b: soma(soma(c, dir, 4), lado, -5), r0: 2, r1: 1.5, parte: 'mao' });
+      else segs.push({ a: soma(c, dir, 1.6), b: soma(c, dir, 3), r0: 4.9, r1: 4.7, parte: 'mao' });
       const cam = tela(q.w, q.h);
       tubos(cam, segs, (inf) => {
+        const sp = inf.seg.parte, s = sp === 'ant' ? inf.seg.de + inf.s : inf.s;
         let T = P.pele;
-        const sp = inf.seg.parte;
-        if (sp === 'sup' && (longa || (curta && inf.s < 7))) T = listra(inf.s + 3) ? P.rou2 : P.rou;
+        if (sp === 'sup' && (longa || (curta && s < 11))) T = listra(s + 2) ? P.rou2 : P.rou;
+        if (sp === 'sup' && curta && s >= 10 && s < 11) T = escura(P.rou);
         if (sp === 'ant' && longa) {
           T = P.rou;
-          if (inf.u > 0.78) T = v.roupa === 'terno' || v.roupa === 'camisa' ? P.bra : v.roupa === 'moletom' ? [P.rou[3], P.rou[3], P.rou[3], P.rou[4], P.rou[4]] : P.rou;
+          if (v.roupa === 'camisa') T = s < 3 ? escura(P.rou) : s < 6 ? P.rou : P.pele; // manga dobrada no cotovelo
+          else if (s > 13) T = v.roupa === 'terno' ? P.bra : escura(P.rou);
         }
-        if (sp === 'sup' && curta && inf.s >= 6 && inf.s < 7) T = [P.rou[3], P.rou[3], P.rou[3], P.rou[4], P.rou[4]];
         let c2 = tom(T, inf);
-        // dobra no cotovelo e nós dos dedos
-        if (sp === 'mao' && tipo !== 'palma' && inf.e < 1.1 && inf.lat > 0.5 && inf.d < 0.3) c2 = P.pele[3];
+        if (T === P.pele) {
+          // músculo do ombro e do antebraço; nós dos dedos
+          if (sp === 'sup' && Math.abs(s - 9) < 0.7 && inf.d < 0.25 && inf.lat < 1) c2 = P.pele[3];
+          if (sp === 'ant' && Math.abs(inf.lat - 1) < 0.6 && s > 2 && s < 9) c2 = P.pele[3];
+          if (sp === 'mao' && tipo !== 'palma') {
+            const a1 = (inf.x - c[0]) * dir[0] + (inf.y - c[1]) * dir[1], l1 = (inf.x - c[0]) * lado[0] + (inf.y - c[1]) * lado[1];
+            if (a1 > 3.2 && Math.abs(((l1 + 20) % 3) - 1.5) < 0.55) c2 = P.pele[3]; // dedos fechados
+            if (Math.abs(a1 - 2.8) < 0.5 && l1 < 1) c2 = P.pele[3];
+          }
+          if (v.tatuagem && !fundo && sp === 'ant' && s > 1 && s < 13) { // desenhos no antebraço
+            const m = Math.sin(s * 1.5 + inf.lat * 0.9) + Math.sin(inf.lat * 1.8 - s * 0.6);
+            if (m > 0.55) c2 = misturar(c2, [44, 50, 62], 0.62);
+          }
+          if (v.corrente && !fundo && sp === 'ant' && s > 14) c2 = inf.lat > 0 ? P.cin[1] : P.cin[3]; // relógio
+        }
         return escurecer(fundo, c2);
       });
       return cam;
     }
 
-    function perna(quadril, pe, pref, dpe, fundo) {
-      const l1 = 17, l2 = 16;
-      const r = ik(quadril, pe, l1, l2, pref || [1, -0.15]);
-      const c = r.c, k = largo ? 0.6 : 0;
+    function perna(anca, pe, pref, dpe, fundo) {
+      const r = ik(anca, pe, 25.5, 24, pref || [1, -0.15]);
+      const c = r.c, k = M.l;
       const d = norm(dpe || [1, 0]), baixo = [-d[1], d[0]];
-      const sapA = soma(soma(c, d, -1), baixo, 2), sapB = soma(soma(c, d, 6), baixo, 2);
+      const dirC = norm([c[0] - r.j[0], c[1] - r.j[1]]), nuaP = bermuda;
+      const descalco = v.pes === 'descalco';
       const segs = [
-        { a: quadril, b: r.j, r0: 4.8 + k, r1: 3.9 + k, parte: 'coxa' },
-        { a: r.j, b: c, r0: 3.9 + k, r1: 3.1 + k, parte: 'canela' },
-        { a: sapA, b: sapB, r0: 2.6, r1: 2.3, parte: 'sapato' },
+        { a: anca, b: r.j, r0: 7.4 + k, r1: (nuaP ? 5.2 : 5.7) + k, parte: 'coxa' },
+        { a: r.j, b: soma(r.j, dirC, 9), r0: (nuaP ? 5 : 5.6) + k, r1: (nuaP ? 5.2 : 5.4) + k, parte: 'canela', de: 0 },
+        { a: soma(r.j, dirC, 9), b: c, r0: (nuaP ? 5.2 : 5.4) + k, r1: (nuaP ? 3.2 : 4.6) + k * 0.6, parte: 'canela', de: 9 },
       ];
+      if (descalco) segs.push({ a: soma(soma(c, d, -1), baixo, 2.6), b: soma(soma(c, d, 9), baixo, 3.8), r0: 3.3, r1: 2, parte: 'pe' });
+      else segs.push({ a: soma(soma(c, d, -1.5), baixo, 2.4), b: soma(soma(c, d, 9), baixo, 3), r0: 3.9, r1: 3, parte: 'pe' });
       const cam = tela(q.w, q.h);
+      const Tp = v.pes === 'tenis' ? P.ten : P.sap;
       tubos(cam, segs, (inf) => {
         const sp = inf.seg.parte;
-        if (sp === 'sapato') {
-          const lat = inf.lat; // + = para cima do pé
-          if (lat > -0.6 && lat < 0.6 && inf.u > 0.35 && inf.u < 0.7) return escurecer(fundo, P.sap[1]);
-          if (lat < -1.4) return escurecer(fundo, [30, 24, 26, 255]);
-          return escurecer(fundo, tom(P.sap, inf));
+        if (sp === 'pe') {
+          const f = (inf.x - c[0]) * d[0] + (inf.y - c[1]) * d[1], b = (inf.x - c[0]) * baixo[0] + (inf.y - c[1]) * baixo[1];
+          if (descalco) {
+            if (f > 7.5 && Math.floor(f) % 2 === 0 && b > 3) return escurecer(fundo, P.pele[4]); // dedos
+            return escurecer(fundo, b > 4.6 ? P.pele[3] : tom(P.pele, inf));
+          }
+          if (b > 4.4) return escurecer(fundo, v.pes === 'tenis' ? [250, 250, 250, 255] : [30, 24, 26, 255]); // sola
+          if (f > 1.5 && f < 7 && b < 2.4 && Math.floor(f) % 2 === 0) return escurecer(fundo, v.pes === 'tenis' ? P.cal[2] : P.sap[4]); // cadarço
+          if (v.pes === 'tenis' && Math.abs(f - b * 0.8 - 1) < 0.8) return escurecer(fundo, P.cal[2]); // risca do tênis
+          return escurecer(fundo, tom(Tp, inf));
+        }
+        const s = sp === 'canela' ? inf.seg.de + inf.s : inf.s;
+        if (nuaP && (sp === 'canela' || s > 19)) { // perna de fora
+          if (sp === 'canela' && v.pes === 'tenis' && s > 18) return escurecer(fundo, s < 19 ? P.rou2[2] : tom(P.bra, inf)); // meia
+          let c1 = tom(P.pele, inf);
+          if (sp === 'canela' && Math.hypot(inf.x - r.j[0] - dirC[0] * 1.5, inf.y - r.j[1] - dirC[1] * 1.5) < 5 && Math.abs(s - 4) < 0.6) c1 = P.pele[3]; // joelho
+          if (sp === 'canela' && s > 6 && s < 16 && Math.abs(inf.lat + 1) < 0.6) c1 = P.pele[3]; // panturrilha
+          return escurecer(fundo, c1);
         }
         let c2 = tom(P.cal, inf);
-        if (sp === 'canela' && inf.u > 0.88) c2 = P.cal[3];
-        if (sp === 'coxa' && inf.u > 0.86 && inf.d < 0.2) c2 = P.cal[4];
-        if (sp === 'canela' && inf.u < 0.12 && inf.d < 0) c2 = P.cal[4];
-        if (sp === 'coxa' && Math.abs(inf.u - 0.5) < 0.04 && inf.d < -0.1) c2 = P.cal[3];
+        if (nuaP) {
+          if (s > 17.5) c2 = P.rou2[fundo ? 3 : 2]; // barra da bermuda
+          else if (Math.abs(inf.lat) < 1.1) c2 = P.rou2[2]; // faixa do lado
+          return escurecer(fundo, c2);
+        }
+        if (sp === 'canela' && s > 21.5) c2 = P.cal[3]; // bainha
+        if (sp === 'coxa' && s > 21 && inf.d < 0.1 && Math.floor(s) % 2) c2 = P.cal[4]; // dobras atrás do joelho
+        if (sp === 'canela' && s < 3 && inf.d < 0) c2 = P.cal[4];
+        if (sp === 'coxa' && Math.abs(s - 9) < 0.6 && inf.d < -0.1) c2 = P.cal[3];
+        if (Math.abs(inf.lat) < 0.5 && inf.e > 2) c2 = P.cal[3]; // costura
+        if (sp === 'canela' && Math.abs(s - 15) < 0.6 && inf.lat > 0) c2 = P.cal[3];
         return escurecer(fundo, c2);
       });
       return cam;
@@ -460,76 +518,95 @@
 
     function tronco() {
       const cam = tela(q.w, q.h);
-      // capuz do moletom (atrás do pescoço)
-      if (v.roupa === 'moletom') {
-        tubos(cam, [{ a: soma(soma(pose.p, fwd, -4), up, 1), b: soma(soma(pose.p, fwd, -5), down, 5), r0: 3.6, r1: 3.2 }], (inf) => tom([P.rou[2], P.rou[3], P.rou[3], P.rou[4], P.rou[4]], inf));
+      if (v.roupa === 'moletom') { // capuz atrás do pescoço
+        tubos(cam, [{ a: soma(soma(peito, fwd, -6), up, 1.5), b: soma(soma(peito, fwd, -7.5), down, 7.5), r0: 5.4, r1: 4.8 }], (inf) => tom(escura(P.rou), inf));
       }
       // pescoço
-      const base = soma(cab, [-Math.sin(ang) * -5, Math.cos(ang) * 5]);
-      tubos(cam, [{ a: soma(base, [0, 0]), b: soma(pose.p, down, 2), r0: 3, r1: 3.3 }], (inf) => (inf.d > 0.3 ? P.pele[2] : inf.d < -0.4 ? P.pele[4] : P.pele[3]));
-      const A = soma(pose.p, down, rc * 0.72), Bq = soma(pose.q, down, 1.5);
-      const segs = [{ a: A, b: Bq, r0: rc, r1: rw }];
-      const len = Math.hypot(Bq[0] - A[0], Bq[1] - A[1]) + rw + rc * 0.9;
+      tubos(cam, [{ a: soma(nuca, [Math.sin(ang) * 4, -Math.cos(ang) * 4]), b: soma(soma(peito, down, 4), fwd, 1), r0: 5, r1: 5.8 }], (inf) => (inf.d > 0.45 && inf.e < 3 ? P.pele[2] : inf.d < -0.4 ? P.pele[4] : P.pele[3]));
+      const A = soma(soma(peito, down, rc * 0.8), fwd, 1), Bq = soma(quadril, down, 2.2);
+      const topo = rc * 0.92;
+      const len = Math.hypot(Bq[0] - A[0], Bq[1] - A[1]) + rw + topo;
+      // ombro de longe: alarga o peito para a frente (três quartos)
+      const segs = [{ a: A, b: Bq, r0: rc, r1: rw }, { a: soma(A, fwd, 0), b: soma(soma(A, fwd, 4), up, rc * 0.25), r0: rc * 0.8, r1: rc * 0.62 }];
+      const cx = 4.5; // o meio do peito aparece deslocado para a frente
       tubos(cam, segs, (inf) => {
-        // s: distância a partir do alto do tronco; lat > 0 = frente
-        const s = (inf.x - A[0]) * down[0] + (inf.y - A[1]) * down[1] + rc * 0.9;
-        const lat = (inf.x - A[0]) * fwd[0] + (inf.y - A[1]) * fwd[1];
-        const sTopo = s;
-        if (s > len - 2.5) return tom(P.cal, inf);
-        if (s > len - 4) return Math.abs(lat - rw + 2.5) < 0.8 ? P.cor[1] : tom(P.cinto, inf);
-        let T = P.rou;
-        const meio = rc * 0.9;
+        const s = (inf.x - A[0]) * down[0] + (inf.y - A[1]) * down[1] + topo; // a partir do alto do tronco
+        const lat = (inf.x - A[0]) * fwd[0] + (inf.y - A[1]) * fwd[1]; // + = frente
+        const m = lat - cx * (1 - Math.max(0, s - len * 0.4) / len); // distância do meio do corpo
+        const sem = nua ? 1.5 : 0;
+        if (s > len - 4 - sem) return Math.abs(m) < 1 && bermuda ? P.rou2[1] : tom(P.cal, inf);
+        if (s > len - 6 - sem) return bermuda ? P.rou2[2] : Math.abs(m) < 1.8 ? P.cor[1] : tom(P.cinto, inf);
+        let T = P.rou, c2 = null;
+        const gola = Math.hypot(m * 0.85, s + 0.5); // decote redondo
         switch (v.roupa) {
-          case 'listrada': if (Math.floor(s) % 5 < 2) T = P.rou2; break;
+          case 'semcamisa': {
+            T = P.pele; c2 = tom(T, inf);
+            const yp = len * 0.4; // linha de baixo do peitoral
+            if (Math.abs(m) < 0.55 && s > 6 && s < len - 9) c2 = P.pele[3]; // meio do peito e da barriga
+            if (Math.abs(s - yp + Math.abs(Math.abs(m) - 5) * 0.28) < 0.65 && Math.abs(m) > 1 && lat > -9) c2 = P.pele[3];
+            if (Math.abs(s - yp + 3.2) < 0.7 && (Math.abs(m + 6) < 0.8 || Math.abs(m - 5) < 0.6)) c2 = P.pele[4];
+            if (Math.abs(s - 4.5 - Math.abs(m) * 0.12) < 0.55 && Math.abs(m) > 2 && Math.abs(m) < 9) c2 = P.pele[3]; // clavícula
+            if (s > yp + 3 && s < len - 8 && Math.abs(m) < 5 && Math.abs(((s - yp) % 4.6) - 3.6) < 0.5) c2 = P.pele[3]; // abdômen
+            if (s > yp + 2 && s < len - 8 && Math.abs(m + 5.6) < 0.55) c2 = P.pele[3];
+            if (Math.abs(m) < 0.8 && Math.abs(s - len + 11) < 0.8) c2 = P.pele[4]; // umbigo
+            return c2;
+          }
+          case 'listrada': if (listra(s - Math.abs(m) * 0.06)) T = P.rou2; if (gola < 5.4) return P.rou[4]; break;
           case 'terno':
-            if (lat > meio - 3.2 && s < len * 0.62) T = P.bra;
-            if (lat > meio - 4.4 && lat <= meio - 3.2 && s < len * 0.7) return P.rou[4];
-            if (s < 3.2 && lat > meio - 4.2) return tom(P.ver, inf);
-            if (Math.abs(lat - (meio - 4.8)) < 0.7 && (Math.abs(s - len * 0.72) < 0.7 || Math.abs(s - len * 0.85) < 0.7)) return P.cor[2];
+            if (Math.abs(m) < 4.2 - s * 0.1 && s < len * 0.62) T = P.bra;
+            else if (Math.abs(m) < 5.8 - s * 0.1 && s < len * 0.7) return P.rou[4];
+            if (s < 5.5 && s > 1 && Math.abs(m) < 4.4 && Math.abs(m) > (Math.abs(s - 3) > 1.5 ? 2 : -1)) return tom(P.ver, inf);
+            if (Math.abs(m + 1.5) < 0.9 && (Math.abs(s - len * 0.7) < 0.9 || Math.abs(s - len * 0.8) < 0.9)) return P.cor[2];
             break;
           case 'camisa':
-            if (lat > meio - 3.4 && s < 3) T = P.bra;
-            if (Math.abs(lat - (meio - 1.8)) < 0.6 && Math.floor(s) % 5 === 0 && s > 4) return P.rou[4];
+            if (s < 7 && Math.abs(m) < 2.4 - s * 0.36) return P.pele[s < 3 ? 3 : 2]; // aberta no alto
+            if (s < 6.5 && Math.abs(m) < 6 - s * 0.35) return s > 5 || Math.abs(m) > 5.2 - s * 0.35 ? P.rou[4] : P.bra[Math.abs(m) < 3.6 - s * 0.3 ? 2 : 1]; // colarinho
+            if (Math.abs(m - 1.2) < 0.5 && s >= 6.5) return P.rou[3]; // vista dos botões
+            if (Math.abs(m) < 0.8 && Math.floor(s) % 7 === 3) return P.rou[4];
+            if (Math.abs(s - len * 0.42) < 0.5 && m < -4 && m > -10) return P.rou[3]; // bolso
+            if (s > len * 0.42 && s < len * 0.6 && (Math.abs(m + 4) < 0.5 || Math.abs(m + 10) < 0.5)) return P.rou[3];
             break;
           case 'moletom':
-            if (s > len - 8) T = [P.rou[3], P.rou[3], P.rou[3], P.rou[4], P.rou[4]];
-            else if (s > len * 0.55 && lat > 0 && (Math.abs(lat) < 0.7 || Math.abs(s - len * 0.55) < 0.7)) return P.rou[4];
-            if (Math.abs(lat - (meio - 1.6)) < 0.6 && s > 1 && s < 8) return P.bra[1];
+            if (s > len - 11) T = escura(P.rou);
+            else if (s > len * 0.55 && Math.abs(m) < 7 && (Math.abs(m) > 6 || Math.abs(s - len * 0.55) < 0.9)) return P.rou[4];
+            if (Math.abs(Math.abs(m) - 2.2) < 0.6 && s > 2 && s < 12) return P.bra[1];
             break;
-          case 'regata':
-            if (s < 2.2 && lat < meio - 3.4) T = P.pele;
-            if (s < 5 && lat < -1 && lat > -rc + 2.5) T = P.pele;
+          case 'regata': {
+            const decote = gola < 9.5, cava = s < 14 && m < -8.4 + Math.max(0, s - 8) * 0.5;
+            if (decote || cava) T = P.pele;
+            else if (gola < 11.3 || (s < 15.5 && m < -6.8 + Math.max(0, s - 8) * 0.5)) T = P.rou2; // viés
+            if (T === P.pele && Math.abs(s - 4.5) < 0.6 && Math.abs(m) > 1.5) return P.pele[3];
             break;
-          default:
-            if (s < 2.2 && lat > meio - 4.5) return P.rou[3];
+          }
+          default: if (gola < 5.4) return P.rou[4];
         }
-        let c2 = tom(T, inf);
-        // dobras do pano
-        if (T === P.rou && ((Math.abs(lat + 2) < 0.6 && s > len * 0.5 && s < len * 0.75) || (Math.abs(s - len * 0.72) < 0.5 && lat > -2 && lat < 3))) c2 = P.rou[3];
+        c2 = tom(T, inf);
+        if (T === P.rou) { // dobras do pano, que saem da axila e da cintura
+          const dobra = (a, b, h) => Math.abs(s - a - (lat - b) * h) < 0.62;
+          if ((dobra(len * 0.42, -6, 0.5) && lat > -9 && lat < -2) || (dobra(len * 0.62, 2, -0.45) && lat > 0 && lat < 8) || (dobra(len * 0.74, -4, 0.4) && lat > -7 && lat < 3)) c2 = P.rou[3];
+          if (dobra(len * 0.42 + 1.2, -6, 0.5) && lat > -8 && lat < -4 && c2 !== P.rou[3]) c2 = P.rou[1];
+        }
         return c2;
       });
-      // corrente
-      if (v.corrente) {
-        for (let i = 0; i <= 10; i++) {
-          const a = i / 10, x = pose.p[0] + fwd[0] * (-1 + a * 6.5) + down[0] * (1 + Math.sin(a * Math.PI) * 4 + a * 2), y = pose.p[1] + fwd[1] * (-1 + a * 6.5) + down[1] * (1 + Math.sin(a * Math.PI) * 4 + a * 2);
-          ponto(cam, Math.round(x), Math.round(y), i % 3 === 0 ? [255, 255, 236, 255] : P.cor[1]);
+      if (v.corrente) { // corrente prateada
+        for (let i = 0; i <= 18; i++) {
+          const a = i / 18, m = -5 + a * 12, h = 2.5 + Math.sin(a * Math.PI) * 6;
+          const o = soma(soma(peito, fwd, m), down, h);
+          ponto(cam, Math.round(o[0]), Math.round(o[1]), i % 2 ? [250, 252, 255, 255] : [150, 158, 174, 255]);
         }
       }
       return cam;
     }
 
-    function cabecaCam() {
-      const cam = tela(q.w, q.h);
-      carimbarCabeca(cam, cabeca(v, pose.expr || 'normal'), P, cab, ang);
-      return cam;
-    }
-
-    colar(q, braco(ombroT, pose.mT, pose.eT, pose.aT, true));
-    colar(q, perna(quadrilT, pose.pT, pose.kT, pose.dT, true));
+    const cab = cabecaDe(v, P, pose.expr || 'normal');
+    const porCabeca = () => { const cam = tela(q.w, q.h); carimbarCabeca(cam, cab, nuca, ang); colar(q, cam, cab.pronto); };
+    const mF = pt(pose.mF), mT = pt(pose.mT);
+    colar(q, braco(ombroT, mT, pose.eT, pose.aT, true));
+    colar(q, perna(quadrilT, pt(pose.pT), pose.kT, pose.dT, true));
     colar(q, tronco());
-    colar(q, perna(quadrilF, pose.pF, pose.kF, pose.dF, false));
-    if (pose.frenteAtras) { colar(q, braco(ombroF, pose.mF, pose.eF, pose.aF, false)); colar(q, cabecaCam()); }
-    else { colar(q, cabecaCam()); colar(q, braco(ombroF, pose.mF, pose.eF, pose.aF, false)); }
+    colar(q, perna(quadrilF, pt(pose.pF), pose.kF, pose.dF, false));
+    if (pose.frenteAtras) { colar(q, braco(ombroF, mF, pose.eF, pose.aF, false)); porCabeca(); }
+    else { porCabeca(); colar(q, braco(ombroF, mF, pose.eF, pose.aF, false)); }
     return q;
   }
 
@@ -562,7 +639,7 @@
     return o;
   }
 
-  // cria a textura (spritesheet de 64 x 80) com o nome chave
+  // cria a textura (spritesheet de 96 x 130) com o nome chave
   function registrar(scene, chave, visual) {
     const f = folha(visual);
     const cv = document.createElement('canvas');

@@ -5,7 +5,7 @@
 marido({
   esposa: 'Nick', // aparece no título, para o grupo dela escolher o lado
   nome: 'Bruno', time: 1, foto: 'fotos/bruno.png', premio: 'tocha', premioReal: 'Uma dança com o Bruno!',
-  visual: {"pele": "#f0c4a6", "cabelo": "curto", "corCabelo": "#5a3e2e", "barba": "curta", "corBarba": "#6a4a36", "oculos": "quadrado", "chapeu": "nenhum", "corChapeu": "#d04848", "roupa": "camiseta", "corRoupa": "#3a6ab0", "corRoupa2": "#f4f0e8", "corCalca": "#3a425c", "corpo": "largo", "corrente": false, "mecha": false}, // boneco por peças: edite pela página editor/
+  visual: {"rosto": "bruno", "pele": "#fbb582", "cabelo": "volumoso", "corCabelo": "#6a4438", "barba": "cavanhaque", "corBarba": "#30201c", "oculos": "nenhum", "chapeu": "nenhum", "corChapeu": "#d04848", "roupa": "camiseta", "corRoupa": "#cc6248", "corRoupa2": "#f4f0e8", "calca": "comprida", "corCalca": "#50505f", "pes": "tenis", "corpo": "magro", "corrente": false, "mecha": false, "tatuagem": false}, // boneco por peças: edite pela página editor/
   // desculpas que ele usa como "ataque" na luta (se não tiver, usa a lista geral lá embaixo)
   // frases que a Nick vive falando: vão para o botão que faz a esposa falar
   frasesDaEsposa: [

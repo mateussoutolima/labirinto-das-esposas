@@ -22,9 +22,9 @@
     return meus.concat(outros, [{ tipo: 'noiva', t, nome: `Noiva do ${NOMET(t)}` }]);
   }
   function boneco(scene, op) {
-    if (op.tipo === 'noiva') return { tex: 'noivas', base: op.t * 10 };
+    if (op.tipo === 'noiva') return { tex: 'noivas', base: op.t * 10, esc: 1 };
     const look = G.groomLook(scene, op.idx);
-    return { tex: look.walkTex, base: look.base };
+    return { tex: look.walkTex, base: look.base, esc: look.esc };
   }
   const mesmo = (a, b) => a.tipo === 'marido' && b.tipo === 'marido' && a.idx === b.idx;
   const maniaDe = (op) => (op.tipo === 'marido' ? R.maniaDe(CONFIG.noivos[op.idx].nome) : null);
@@ -73,7 +73,7 @@
         const c = this.cols[t];
         const op = this.ops[t][this.idx[t]];
         const b = boneco(this, op);
-        c.spr.setTexture(b.tex, b.base);
+        c.spr.setTexture(b.tex, b.base).setScale(Math.round(7 * b.esc)); // inteira: pixels iguais
         c.nome.setText(op.nome);
         const m = maniaDe(op);
         c.mania.setText(m ? (m.tipo === 'esquece' ? 'Mania: vive esquecendo a lista...' : 'Mania: não resiste a um gatinho...') : '');
@@ -147,7 +147,7 @@
         const op = data.quem[t];
         const b = boneco(this, op);
         const [cx, cy] = ent[R.LARGADA[t]];
-        const spr = this.add.sprite(cx * T + 8, cy * T + 8, b.tex, b.base + 1).setDepth(10);
+        const spr = this.add.sprite(cx * T + 8, cy * T + 8, b.tex, b.base + 1).setDepth(10).setScale(b.esc);
         const marca = this.add.triangle(0, 0, 0, 0, 8, 0, 4, 5, corInt(t)).setDepth(12);
         const mania = maniaDe(op);
         return {

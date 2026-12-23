@@ -89,7 +89,12 @@
     let scale = 3.4;
     if (scene.textures.exists(portrait)) scale = 3.4 * 32 / (scene.textures.get(portrait).getSourceImage().width || 32); // retratos maiores ficam do mesmo tamanho na tela
     if (scene.textures.exists('noivoimg_' + idx)) { portrait = 'noivoimg_' + idx; scale = 2.3; }
-    return { walkTex, base, portrait, scale };
+    // rosto desenhado: o retrato dele (64 x 64) vale mais que a foto reduzida
+    const R = n.visual && window.Rostos && window.Rostos[n.visual.rosto];
+    if (R) { portrait = 'noivo_' + b; scale = 2; }
+    // esc: leva o boneco do mapa (16 ou 24 px por quadro) para o tamanho de um de 16
+    const q = scene.textures.exists(walkTex) ? scene.textures.getFrame(walkTex, base) : null;
+    return { walkTex, base, portrait, scale, desenhado: !!R, esc: 16 / ((q && q.width) || 16) };
   }
 
   // Quem pausou: o time cujo Start acabou de apertar. Esc do teclado, o botão do celular ou os dois

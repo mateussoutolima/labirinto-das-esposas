@@ -1,24 +1,31 @@
 // Bonecos por peças: o visual de cada marido (visual: {...} no arquivo dele em maridos/) vira o
 // boneco andando (160 x 16, 10 quadros) e o retrato (48 x 48), desenhados na hora, pixel a pixel.
+// Com visual.rosto, os dois vêm prontos: o retrato de src/rostos.js (64 x 64) e o boneco de
+// src/bonecos-mundo.js (24 x 24); cabelo, barba, óculos e chapéu do visual não mudam o rosto.
 // Usado pelo jogo (Bonecos.registrar, no Boot) e pela página de edição (editor/index.html).
 //
 // Quadros do boneco andando: 0 frente, 1 costas, 2 lado, 3 frente, 4-5 andando de frente,
 // 6-7 andando de costas, 8-9 andando de lado (o lado olha para a direita; o jogo espelha).
 (function (root) {
   // ---------------------------------------------------------------- opções (a página usa os nomes)
+  // rosto desenhado a partir do retrato (src/rostos.js); 'pecas' monta com cabelo, barba, óculos e chapéu
+  const NOMES_ROSTO = { nego: 'Nego', bruno: 'Bruno', jureg: 'Jureg', castelo: 'Castelo', kitcao: 'Kitcao', sulei: 'Sulei', braulio: 'Braulio' };
   const OPCOES = {
+    rosto: Object.assign({ pecas: 'Montado por peças' }, ...Object.keys(root.Rostos || {}).map((k) => ({ [k]: 'Desenhado: ' + (NOMES_ROSTO[k] || k) }))),
     cabelo: { curto: 'Curto', ondulado: 'Ondulado', cacheado: 'Cacheado', volumoso: 'Volumoso', liso: 'Liso com franja', medio: 'Médio (até o queixo)', raspado: 'Raspado', careca: 'Careca' },
     barba: { nenhuma: 'Sem barba', bigode: 'Bigode', cavanhaque: 'Cavanhaque', curta: 'Barba curta', cheia: 'Barba cheia' },
     oculos: { nenhum: 'Sem óculos', quadrado: 'Quadrado', redondo: 'Redondo', escuro: 'Óculos escuros' },
     chapeu: { nenhum: 'Sem chapéu', bone: 'Boné', gorro: 'Gorro', palha: 'Chapéu de palha', bandana: 'Bandana' },
-    roupa: { camiseta: 'Camiseta', listrada: 'Camiseta listrada', camisa: 'Camisa social', terno: 'Terno e gravata-borboleta', moletom: 'Moletom', regata: 'Regata' },
-    corpo: { normal: 'Normal', largo: 'Largo' },
+    roupa: { camiseta: 'Camiseta', listrada: 'Camiseta listrada', camisa: 'Camisa social', terno: 'Terno e gravata-borboleta', moletom: 'Moletom', regata: 'Regata', semcamisa: 'Sem camisa' },
+    calca: { comprida: 'Calça comprida', bermuda: 'Bermuda' },
+    pes: { sapato: 'Sapato', tenis: 'Tênis', descalco: 'Descalço' },
+    corpo: { magro: 'Magro', normal: 'Normal', largo: 'Largo' },
   };
   const PELES = ['#fbe0c8', '#f0c4a6', '#e2aa82', '#c68c62', '#9a6440', '#6e4428'];
   const PADRAO = {
     pele: '#f0c4a6', cabelo: 'curto', corCabelo: '#4a3426', barba: 'nenhuma', corBarba: '#4a3426',
     oculos: 'nenhum', chapeu: 'nenhum', corChapeu: '#d04848', roupa: 'camiseta', corRoupa: '#3a6ab0',
-    corRoupa2: '#f4f0e8', corCalca: '#3e4a6c', corpo: 'normal', corrente: false, mecha: false,
+    corRoupa2: '#f4f0e8', corCalca: '#3e4a6c', corpo: 'normal', corrente: false, mecha: false, tatuagem: false, rosto: 'pecas', calca: 'comprida', pes: 'sapato',
   };
   const CORES = ['pele', 'corCabelo', 'corBarba', 'corChapeu', 'corRoupa', 'corRoupa2', 'corCalca'];
 
@@ -28,7 +35,7 @@
     if (!v || typeof v !== 'object') return o;
     for (const k of CORES) if (typeof v[k] === 'string' && /^#[0-9a-f]{6}$/i.test(v[k])) o[k] = v[k].toLowerCase();
     for (const k of Object.keys(OPCOES)) if (OPCOES[k][v[k]]) o[k] = v[k];
-    for (const k of ['corrente', 'mecha']) if (typeof v[k] === 'boolean') o[k] = v[k];
+    for (const k of ['corrente', 'mecha', 'tatuagem']) if (typeof v[k] === 'boolean') o[k] = v[k];
     return o;
   }
 
@@ -239,6 +246,7 @@
   }
   function mundoTela(visual) {
     const v = normalizar(visual), P = paleta(v);
+    if (root.BonecosMundo && BonecosMundo.tem(v)) return BonecosMundo.folha(v, CONTORNO); // desenhado à mão, 24 x 24
     const frente = quadro(v, 'F', 0), costas = quadro(v, 'B', 0), lado = quadro(v, 'S', 0);
     const quadros = [frente, costas, lado, frente, quadro(v, 'F', 1), quadro(v, 'F', 2), quadro(v, 'B', 1), quadro(v, 'B', 2), quadro(v, 'S', 1), quadro(v, 'S', 2)];
     const t = tela(160, 16);
@@ -282,8 +290,16 @@
   }
   const naCara = (x, y) => { const dx = (x - 23.5) / 11, dy = (y - 24) / 14.5; return dx * dx + dy * dy <= 1; };
 
+  // o busto desenhado a partir do retrato (64 x 64)
+  function retratoPronto(R) {
+    const linhas = R.retrato.split('/'), pal = R.cores.split(' ').map((c) => hex('#' + c)), t = tela(64, 64);
+    const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    linhas.forEach((l, y) => { for (let x = 0; x < l.length; x++) if (l[x] !== '.') ponto(t, x, y, pal[L.indexOf(l[x])]); });
+    return t;
+  }
   function retratoTela(visual) {
     const v = normalizar(visual), P = paleta(v);
+    if (root.Rostos && root.Rostos[v.rosto]) return retratoPronto(root.Rostos[v.rosto]);
     const t = tela(48, 48);
     const H = P.H, K = P.k, pele = P.s, peleD = P.S;
     // roupa
@@ -378,6 +394,8 @@
     return cv;
   }
   const mundo = (visual, escala) => canvasDe(mundoTela(visual), escala);
+  // tamanho do quadro do boneco andando: 16 (por peças) ou 24 (rosto desenhado)
+  const quadroDe = (visual) => { const l = root.BonecosMundo && BonecosMundo.tem(normalizar(visual)) ? BonecosMundo.LADO : 16; return { frameWidth: l, frameHeight: l }; };
   const retrato = (visual, escala) => canvasDe(retratoTela(visual), escala);
 
   // No Boot do jogo: cria as texturas de quem tem visual e aponta o boneco para elas.
@@ -386,11 +404,11 @@
       if (!n.visual) return;
       const id = 'v' + i;
       for (const k of ['noivo_' + id, 'noivo_' + id + '_mundo']) if (scene.textures.exists(k)) scene.textures.remove(k);
-      scene.textures.addSpriteSheet('noivo_' + id + '_mundo', mundo(n.visual), { frameWidth: 16, frameHeight: 16 });
+      scene.textures.addSpriteSheet('noivo_' + id + '_mundo', mundo(n.visual), quadroDe(n.visual));
       scene.textures.addCanvas('noivo_' + id, retrato(n.visual));
       n.boneco = id;
     });
   }
 
-  root.Bonecos = { OPCOES, PELES, PADRAO, normalizar, mundo, retrato, registrar, paleta, CONTORNO, pixels: { mundo: mundoTela, retrato: retratoTela } };
+  root.Bonecos = { OPCOES, PELES, PADRAO, normalizar, mundo, quadroDe, retrato, registrar, paleta, CONTORNO, pixels: { mundo: mundoTela, retrato: retratoTela } };
 })(typeof window !== 'undefined' ? window : globalThis);
