@@ -521,7 +521,8 @@
     // ---------------------------------------------------------------- desenho
     desenhar() {
       const est = this.est;
-      const tremor = est.parada > 0 ? (Math.floor(this.time.now / 33) % 2 ? 3 : -3) : 0;
+      // no K.O. a pausa de impacto não corre mais: treme só no impacto, não a queda inteira
+      const tremor = est.parada > 0 && (est.fase === 'luta' || (est.fase === 'fimRound' && est.faseQ < 14)) ? (Math.floor(this.time.now / 33) % 2 ? 3 : -3) : 0;
       est.lutadores.forEach((f, t) => {
         const o = this.spr[t];
         const pz = R.pose(est, f);

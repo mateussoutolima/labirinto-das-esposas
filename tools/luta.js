@@ -15,7 +15,7 @@ const N = Number(process.argv.slice(2).find((a) => /^\d+$/.test(a))) || 300;
 const fmt = (s) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 // ---------------------------------------------------------------- tabela de quadros
-if (!process.argv.some((a) => a.startsWith('--parte='))) {
+if (!process.argv.some((a) => a.startsWith('--parte=') || a.startsWith('--so='))) {
 console.log('Golpes (quadros a 60 por segundo; vantagem = quadros livres antes do rival)\n');
 console.log('golpe       preparo ativo recup  dano  no acerto  na defesa  nível');
 for (const [nome, g] of Object.entries(R.GOLPES)) {
@@ -54,12 +54,12 @@ function robo(t, hab, rng) {
   function assinar(f, o, dx) {
     const seq = (...ds) => ds.flatMap((d) => [ent(d), ent(d)]);
     switch (f.assina) {
-      case 'surfe': return dx > 190 && dx < 520 ? [...segura('bt', 38), ent('f'), ent('f', { b: true }), ent('f', { b: true }), ...espera(24)] : null;
+      case 'surfe': return dx > 190 && dx < 520 ? [...segura('bt', 52), ent('f'), ent('f', { b: true }), ent('f', { b: true }), ...espera(24)] : null;
       // carrega defendendo e solta se o rival não estiver na defesa; quem joga pior solta de qualquer jeito
       case 'mortal': { const solta = quer(1 - hab), vai = (est) => { const x = est.lutadores[1 - t]; return solta || !(x.estado === 'defendendo' || x.dir === 4 || x.dir === 1) ? ent('c', { b: true }) : ent('bt'); };
         return dx < 250 ? [...segura('bt', 38), vai, vai, ...espera(24)] : null; }
       case 'espuma': return dx > 100 && dx < 270 ? [...seq('t', 'bt', 'b', 'bf', 'f'), ent('f', { a: true }), ent('f', { a: true }), ...espera(24)] : null;
-      case 'martelo': return dx < 170 ? [0, 1, 2, 3].flatMap(() => [ent('', { a: true }), ent('', { a: true }), ent(''), ent(''), ent('')]).concat(espera(24)) : null;
+      case 'martelo': return dx < 170 ? [0, 1, 2, 3, 4, 5].flatMap(() => [ent('', { a: true }), ent('', { a: true }), ent(''), ent(''), ent('')]).concat(espera(24)) : null;
       case 'cortada': return dx > 130 && dx < 430 ? [...seq('b', 'bf', 'f'), ent('f', { b: true }), ent('f', { b: true }), ...espera(20)] : null;
       case 'ciclo': return dx < 210 ? [...segura('f', Math.max(0, Math.ceil((dx - 120) / 3.4))), ...seq('f', 'bf', 'b', 'bt', 't'), ent('t', { a: true }), ent('t', { a: true }), ...espera(24)] : null;
       case 'sumico': return dx > 130 && dx < 560 ? [...seq('f', 'b', 'bf'), ent('bf', { b: true }), ent('bf', { b: true }), ...espera(30)] : null;
@@ -192,7 +192,7 @@ function lutar(rng, habs, assinaturas) {
 
 
 // ---------------------------------------------------------------- golpes próprios
-// 1) os comandos, com dedos de gente: cada direção dura de 2 a 9 quadros, o botão atrasa até 5;
+// 1) os comandos, com dedos de gente: cada direção dura de 2 a 9 quadros, o botão vem até 3 quadros antes da última seta ou 5 depois;
 // 2) cada confronto de golpes próprios entre robôs iguais de três habilidades (metas: a média de cada um entre 45% e 55%, nenhum confronto pior que 65 x 35)
 const PARTE = (process.argv.find((a) => a.startsWith('--parte=')) || '').slice(8);
 const HABS = [0.35, 0.6, 0.85]; // de quem quase não joga a quem joga bem
@@ -223,18 +223,25 @@ async function golpesProprios(M) {
     const lado = t ? -1 : 1, fila = dirs.flatMap(([d, n]) => Array.from({ length: n }, () => entrada(d, lado)));
     const ult = dirs.length ? dirs[dirs.length - 1][0] : 5;
     for (let i = 0; i < atraso; i++) fila.push(entrada(ult, lado));
-    for (let v = 0; v < (vezes || 1); v++) fila.push(...Array.from({ length: 3 }, () => entrada(ult, lado, { [botao]: true })), ...Array.from({ length: vezes ? 6 : 12 }, () => entrada(ult, lado)));
+    if (atraso < 0 && dirs.length > 1) { // o botão veio antes da última seta
+      const n = dirs[dirs.length - 1][1]; fila.length -= n;
+      const cedo = Math.min(-atraso, fila.length), ini = fila.length - cedo;
+      for (let i = 0; i < 8; i++) { if (i < cedo) fila[ini + i][botao] = true; else fila.push(entrada(ult, lado, i < 5 ? { [botao]: true } : {})); }
+      fila.push(...Array.from({ length: 10 }, () => entrada(ult, lado))); vezes = 0;
+    }
+    if (atraso >= 0) for (let v = 0; v < (vezes || 1); v++) fila.push(...Array.from({ length: 3 }, () => entrada(ult, lado, { [botao]: true })), ...Array.from({ length: vezes ? 4 : 12 }, () => entrada(ult, lado)));
     for (const e of fila) { const par = [{}, {}]; par[t] = e; for (const x of R.passo(est, par)) if (x.tipo === 'especial' && x.t === t) return x.golpe; }
     return null;
   };
   const q = (a, b) => a + Math.floor(rng() * (b - a + 1)), p = (d) => [d, q(2, 9)];
   const CASOS = [ // assinatura, golpe esperado, direções, botão, apertos
-    ['surfe', 'surfe', () => [[4, q(40, 90)], ...(rng() < 0.5 ? [[5, q(1, 5)]] : []), p(6)], 'b'],
-    ['surfe', 'surfe', () => [[1, q(40, 90)], p(6)], 'b'],
+    ['surfe', 'surfe', () => [[4, q(54, 90)], ...(rng() < 0.5 ? [[5, q(1, 5)]] : []), p(6)], 'b'],
+    ['surfe', 'surfe', () => [[1, q(54, 90)], p(6)], 'b'],
     ['espuma', 'espuma', () => [p(4), p(1), p(2), p(3), p(6)], 'a'],
     ['espuma', 'espuma', () => [p(4), p(2), p(6)], 'a'],
     ['espuma', 'projetil', () => [[4, q(40, 90)], p(2), p(3), p(6)], 'a'], // defendia e soltou a meia-lua
-    ['martelo', 'martelo', () => [], 'a', 5],
+    ['martelo', 'martelo', () => [], 'a', 8],
+    ['martelo', null, () => [], 'a', 5],
     ['martelo', 'projetil', () => [p(2), p(3), p(6)], 'a'],
     ['mortal', 'mortal', () => [[2, q(40, 90)], [8, q(1, 5)]], 'b'],
     ['mortal', 'mortal', () => [[1, q(40, 90)], [7, q(1, 5)]], 'b'],
@@ -245,10 +252,12 @@ async function golpesProprios(M) {
     ['sumico', 'sumico', () => [p(6), p(2), p(3)], 'b'],
     ['voadora', 'voadora', () => [p(2), p(3), p(6)], 'b'],
     // só andando (a última seta segurada há muito tempo) e chutando: tem de sair o chute
-    ['surfe', null, () => [[4, 40], [6, q(40, 400)]], 'b'],
+    ['surfe', null, () => [[4, 60], [6, q(40, 400)]], 'b'],
     ['cortada', null, () => [p(2), p(3), [6, q(40, 400)]], 'b'],
     ['voadora', null, () => [p(2), p(3), [6, q(40, 400)]], 'b'],
     ['sumico', null, () => [p(6), p(2), [3, q(40, 400)]], 'b'],
+    ...['surfe', 'martelo'].flatMap((a) => [[a, null, () => [p(2), [5, 4], [6, q(40, 300)]], 'a'], [a, null, () => [[1, q(20, 40)], [6, q(40, 300)]], 'a'],
+      [a, null, () => [p(2), p(1), [4, q(40, 300)]], 'b'], [a, null, () => [p(6), p(2), [3, q(40, 300)]], 'a']]),
     // os comuns continuam saindo para todos
     ...['surfe', 'espuma', 'martelo', 'mortal', 'cortada', 'ciclo', 'sumico', 'voadora'].flatMap((a) => [
       [a, 'projetil', () => [p(2), p(3), p(6)], 'a'], [a, 'subida', () => [p(6), p(2), p(3)], 'a'], [a, 'investida', () => [p(2), p(1), p(4)], 'b'],
@@ -263,7 +272,7 @@ async function golpesProprios(M) {
     const roda = (n, e) => { for (let i = 0; i < n; i++) { const par = [{}, {}]; par[t] = e; for (const x of R.passo(est, par)) if (x.tipo === 'especial') saiu.push(x.golpe); } };
     while (est.fase !== 'luta') R.passo(est, [{}, {}]);
     const lado = est.lutadores[t].lado;
-    roda(50, atras); est.lutadores[1 - t].x = est.lutadores[t].x - lado * 120; roda(4, atras);
+    roda(60, atras); est.lutadores[1 - t].x = est.lutadores[t].x - lado * 120; roda(4, atras);
     const virou = est.lutadores[t].lado !== lado; roda(3, { ...atras, b: true }); roda(6, atras);
     const bom = virou && !saiu.length;
     if (!bom) falhas++;
@@ -282,10 +291,10 @@ async function golpesProprios(M) {
   }
   for (const [a, quer, dirs, botao, vezes] of CASOS) {
     let ok = 0; const outros = {};
-    for (let k = 0; k < 200; k++) { const r = sai(a, dirs(), botao, vezes ? 0 : q(0, 5), k % 2, vezes); if (r === quer) ok++; else outros[r] = (outros[r] || 0) + 1; }
+    for (let k = 0; k < 200; k++) { const r = sai(a, dirs(), botao, vezes ? 0 : quer ? q(-3, 5) : q(0, 5), k % 2, vezes); if (r === quer) ok++; else outros[r] = (outros[r] || 0) + 1; }
     const bom = ok >= 190;
     if (!bom) falhas++;
-    if (!bom || quer === a || (quer === null && k0++ < 4)) console.log(`  ${bom ? 'ok   ' : 'FALHA'} ${a}: ${quer || 'nenhum especial'} em ${(ok / 2).toFixed(0)}%${bom ? '' : ' ' + JSON.stringify(outros)}`);
+    if (!bom || quer === a || (quer === null && k0++ < 13)) console.log(`  ${bom ? 'ok   ' : 'FALHA'} ${a}: ${quer || 'nenhum especial'} em ${(ok / 2).toFixed(0)}%${bom ? '' : ' ' + JSON.stringify(outros)}`);
   }
   const ids = IDS, quem = Object.keys(R.ASSINATURAS).concat('(marido novo)');
   console.log(`\nGolpes próprios, ${M} lutas por confronto e habilidade (${HABS.join(', ')}): % de vitórias de quem está na linha`);
@@ -313,7 +322,7 @@ async function golpesProprios(M) {
 function repetir(t, tipo, assina) {
   let fila = [], q = 0;
   const FR = { 1: 'bt', 2: 'b', 3: 'bf', 4: 't', 5: '', 6: 'f', 8: 'c' };
-  const SEQ = { surfe: [[4, 38], [6, 2]], mortal: [[1, 38], [8, 1]], espuma: [[4, 3], [2, 3], [6, 2]], cortada: [[2, 3], [3, 3], [6, 2]], voadora: [[2, 3], [3, 3], [6, 2]], ciclo: [[6, 8], [2, 3], [4, 2]], sumico: [[6, 3], [2, 3], [3, 2]] };
+  const SEQ = { surfe: [[4, 52], [6, 2]], mortal: [[1, 38], [8, 1]], espuma: [[4, 3], [2, 3], [6, 2]], cortada: [[2, 3], [3, 3], [6, 2]], voadora: [[2, 3], [3, 3], [6, 2]], ciclo: [[6, 8], [2, 3], [4, 2]], sumico: [[6, 3], [2, 3], [3, 2]] };
   return (est) => {
     q++;
     const f = est.lutadores[t], conv = (d, x) => { const r = FR[d], fr = f.lado > 0 ? 'right' : 'left', tr = f.lado > 0 ? 'left' : 'right'; return Object.assign({ [fr]: r.includes('f'), [tr]: r.includes('t'), down: r.includes('b'), up: r.includes('c') }, x); };
@@ -326,10 +335,12 @@ function repetir(t, tipo, assina) {
     return conv(...fila.shift());
   };
 }
+const SO = (process.argv.find((a) => a.startsWith('--so=')) || '').slice(5);
+let LISTA = SO ? [SO] : IDS;
 function repeticoes(M) {
   let falhas = 0;
-  console.log(`\nRepetir uma coisa só contra o robô (${M} partidas por caso; robôs ${HABS.join(' / ')}): % de vitórias`);
-  for (const id of IDS) {
+  if (!SO) console.log(`\nRepetir uma coisa só contra o robô (${M} partidas por caso; robôs ${HABS.join(' / ')}): % de vitórias`);
+  for (const id of LISTA) {
     const l = ['A andando', 'só o golpe'].map((tipo) => HABS.map((hab) => {
       let v = 0;
       for (let k = 0; k < M; k++) {
@@ -343,9 +354,50 @@ function repeticoes(M) {
     if (ruim) falhas++;
     console.log(`  ${ruim ? 'FALHA' : 'ok   '} ${id.padEnd(8)} A andando ${l[0].map((x) => x.toFixed(0)).join(' / ')}   só o golpe ${l[1].map((x) => x.toFixed(0)).join(' / ')}`);
   }
+  return falhas + novatos(M * 2);
+}
+// dois convidados que quase não jogam: chegam perto e batem num botão só, às vezes defendem, pulam ou param
+function novato(t, hz, pA, pDef) {
+  let modo = 'bate', fim = 0, q = 0, per = 9, bt = 'a', prox = 0, ate = 0;
+  return (est) => {
+    q++;
+    const f = est.lutadores[t], o = est.lutadores[1 - t], fr = f.lado > 0 ? 'right' : 'left', tr = f.lado > 0 ? 'left' : 'right';
+    if (q > fim) {
+      const x = rng();
+      modo = x < pDef ? 'defende' : x < pDef + 0.1 ? 'pula' : x < pDef + 0.18 ? 'especial' : x < pDef + 0.25 ? 'para' : 'bate';
+      fim = q + (modo === 'bate' ? 60 : 25) + Math.floor(rng() * 40); per = 60 / (hz[0] + rng() * (hz[1] - hz[0])); bt = rng() < pA ? 'a' : 'b';
+    }
+    if (q >= prox) { prox = q + per * (0.8 + 0.4 * rng()); ate = q + per / 2; }
+    if (modo === 'bate') return { [fr]: Math.abs(f.x - o.x) > 120 || rng() < 0.2, [bt]: q < ate };
+    if (modo === 'defende') return { [tr]: true };
+    if (modo === 'pula') return { [fr]: true, up: q % 45 < 4, b: q % 45 > 20 && q % 45 < 25 };
+    return modo === 'especial' ? { esp: q % 30 < 4, [fr]: rng() < 0.3 } : {};
+  };
+}
+function novatos(M) {
+  const PERFIS = [[[6, 8], 0.65, 0.15], [[4, 6], 0.65, 0.15], [[5, 7], 0.35, 0.3]];
+  let falhas = 0;
+  if (!SO) console.log(`\nNovato contra novato (${M} lutas por caso; quem bate rápido / devagar / mais com B): % de vitórias de quem tem o golpe`);
+  for (const id of LISTA) {
+    const l = PERFIS.map((p) => { let v = 0, val = 0; for (let k = 0; k < M; k++) { const lado = k % 2, outro = IDS.filter((x) => x !== id)[k % (IDS.length - 1)], est = R.nova({ rng, assinaturas: lado ? [outro, id] : [id, outro] }), b = [novato(0, ...p), novato(1, ...p)]; while (est.fase !== 'fim' && est.q < 30000) R.passo(est, [b[0](est), b[1](est)]); if (est.vencedor != null) { val++; if (est.vencedor === lado) v++; } } return 100 * v / val; });
+    const ruim = Math.max(...l) > 70 + 50 / Math.sqrt(M);
+    if (ruim) falhas++;
+    console.log(`  ${ruim ? 'FALHA' : 'ok   '} ${id.padEnd(8)} ${l.map((x) => x.toFixed(0)).join(' / ')}`);
+  }
   return falhas;
 }
-if (process.argv.includes('--repetir')) process.exit(repeticoes(Math.min(N, 60)) ? 1 : 0);
+if (process.argv.includes('--repetir')) {
+  if (SO) { semente = 500 + IDS.indexOf(SO) * 97; process.exit(repeticoes(N) ? 1 : 0); }
+  // um processo por golpe, no máximo metade dos núcleos de cada vez; cada um devolve uma linha de cada tabela
+  LISTA = []; repeticoes(N);
+  const linhas = {}, fila = IDS.slice(); let falhas = 0;
+  const trabalha = async () => { while (fila.length) { const id = fila.shift(); await new Promise((ok) => require('child_process').execFile(process.execPath, [__filename, '--repetir', String(N), '--so=' + id], (er, out) => { if (er) falhas++; linhas[id] = out.trim().split('\n'); ok(); })); } };
+  Promise.all(Array.from({ length: Math.max(1, Math.floor(require('os').cpus().length / 2)) }, trabalha)).then(() => {
+    for (const k of [0, 1]) { console.log(k ? 'novato contra novato:' : 'contra o robô:'); for (const id of IDS) console.log('  ' + String(linhas[id][k]).trim()); }
+    process.exit(falhas ? 1 : 0);
+  });
+  return;
+}
 if (SO_GOLPES) {
   if (PARTE) console.log(JSON.stringify(confrontos(N, PARTE))); else golpesProprios(N).then((f) => process.exit(f ? 1 : 0));
   return;
@@ -396,7 +448,7 @@ function roteiro(t, tipo, rng) {
 }
 for (const tipo of ['esmaga', 'retranca', 'especial', 'pula']) {
   let v = 0, dur = 0;
-  const M = Math.max(40, Math.floor(N / 4)), por = {};
+  const M = Math.max(40, Math.floor(N / 4));
   for (let k = 0; k < M; k++) {
     const lado = k % 2;
     const minha = IDS[(k >> 1) % IDS.length], ass = lado ? [sorteia(), minha] : [minha, sorteia()];
@@ -404,11 +456,10 @@ for (const tipo of ['esmaga', 'retranca', 'especial', 'pula']) {
     const bots = [];
     bots[lado] = roteiro(lado, tipo, rng); bots[1 - lado] = robo(1 - lado, 0.6, rng);
     while (est.fase !== 'fim' && est.q < 60 * 60 * 12) R.passo(est, [bots[0](est), bots[1](est)]);
-    por[minha] = por[minha] || [0, 0]; por[minha][1]++;
-    if (est.vencedor === lado) { v++; por[minha][0]++; }
+    if (est.vencedor === lado) v++;
     dur += est.q / 60;
   }
-  console.log(`Só ${tipo.padEnd(9)} contra o robô: vence ${(v / M * 100).toFixed(0)}% (partida média ${fmt(dur / M)})` + (tipo === 'esmaga' ? '; por golpe: ' + Object.entries(por).map(([g, [a, b]]) => `${g} ${(100 * a / b).toFixed(0)}%`).join(', ') : ''));
+  console.log(`Só ${tipo.padEnd(9)} contra o robô: vence ${(v / M * 100).toFixed(0)}% (partida média ${fmt(dur / M)})`);
 }
 
 // ---------------------------------------------------------------- caça ao combo infinito
@@ -444,7 +495,7 @@ for (let s = 1; s <= E && quebras.length < 5; s++) {
   const r = mulberry(s);
   // entradas seguradas por alguns quadros, como gente (às vezes A + B juntos, meias-luas sem querer)
   // e, de vez em quando, um comando de golpe próprio inteiro (as direções são da tela, então vale para um lado)
-  const CMDS = [[['left', 40], ['right', 3, 'b']], [['right', 40], ['left', 3, 'b']], [['down', 40], ['up', 3, 'b']], [['left', 4], ['down', 4], ['right', 3, 'a']], [['right', 4], ['down', 4], ['left', 3, 'a']],
+  const CMDS = [[['left', 54], ['right', 3, 'b']], [['right', 54], ['left', 3, 'b']], [['down', 40], ['up', 3, 'b']], [['left', 4], ['down', 4], ['right', 3, 'a']], [['right', 4], ['down', 4], ['left', 3, 'a']],
     [['down', 4], ['down right', 4], ['right', 3, 'b']], [['down', 4], ['down left', 4], ['left', 3, 'b']], [['right', 4], ['down', 4], ['down right', 3, 'b']], [['left', 4], ['down', 4], ['down left', 3, 'b']],
     [['', 3, 'a'], ['', 4], ['', 3, 'a'], ['', 4], ['', 3, 'a'], ['', 4], ['', 3, 'a'], ['', 4], ['', 3, 'a']]];
   const gera = () => { let cur = {}, resto = 0, fila = []; return () => {

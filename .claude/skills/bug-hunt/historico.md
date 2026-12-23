@@ -3,6 +3,31 @@
 A entrada mais nova vem primeiro. Descreva bugs pelo mecanismo: nada de perguntas, respostas, falas
 ou surpresas (o repositório é público).
 
+## 23/12/2026: maridos redesenhados, praia, formação dos times e golpes próprios
+
+Escopo: tudo o que a branch `visual/maridos-retratos` mudou desde a `main` (041b2e9). Cada etapa passou por
+um revisor adversarial; no fim, dois revisores percorreram o catálogo e a tela foi conferida no navegador
+(todos os modos, os golpes na praia, e `tools/macaco.js` no arquivo da festa por `file://`, sem erros).
+
+### Achados e correções
+| Gravidade | Onde | O que acontecia | Correção |
+|---|---|---|---|
+| bloqueador | Labirinto depois do torneio | `scene.start` sem dados repetia a tela de times do torneio | passar `{}`; a varredura acusa (C9) |
+| crítico | Ringue | o golpe de botão repetido vencia 100% só andando e apertando A | recuperação, empurrão, 6 toques em 0,7 s, recarga (R7) |
+| maior | todas as telas | travas do `create` nasciam vencidas: B seguidos acabavam com o torneio (já na `main`) | relógio acertado no START (C10) |
+| maior | Ringue | especiais saíam para quem só andava ou defendia (os comuns, já na `main`) | `RECENTE` em todos os comandos (R8) |
+| maior | Ringue | equilíbrio só valia para robôs médios; golpe repetido vencia entre novatos | três habilidades, `--repetir` e novato contra novato (R9) |
+| menor | Ringue | botão adiantado perdia o golpe; janela curta do mortal; corpo agachado em golpe em pé; quem caía no K.O. tremia a queda toda; borda preta no tremor; aviso ilegível na escolha | corrigidos |
+| menor | formação dos times | trios espelhados repetidos, desfazer a escolha do rival, cursores longe do COMEÇAR!, textos | corrigidos |
+
+### Pistas em aberto
+- A escalação não avisa quando times escolhidos à mão ficam desiguais só na chance medida (regra e texto: decisão do usuário).
+- Controle que desconecta na escolha de um marido por vez: por leitura não trava; conferir no ensaio.
+
+### Testes novos
+`tools/times.js`, `tools/forca.js`, `tools/luta.js --golpes` e `--repetir`, o relógio em `tools/entrada.js` e a
+cena sem dados em `tools/varredura.js`.
+
 ## 21/12/2026: leva de correções e equilíbrio (depois do primeiro bug hunt)
 
 Pedido: corrigir tudo o que o primeiro bug hunt achou e propôs, com referências de como outros jogos

@@ -226,9 +226,9 @@ clássico dos jogos de luta. Só sai pelo comando (o botão Especial não o faz)
 
 | Golpe | Comando | Como é |
 |---|---|---|
-| surfe | carga: segure ← (0,6 s), → + B | atravessa a tela e derruba; na defesa, fica exposto |
+| surfe | carga: segure ← (0,8 s), → + B | atravessa a tela e derruba; na defesa, fica exposto |
 | espuma | ← ↙ ↓ ↘ → + A | jato parado e comprido, 3 acertos |
-| martelo | A repetido (4 vezes em 0,8 s) | 5 acertos curtos, avançando devagar |
+| martelo | A bem rápido (6 vezes em 0,7 s); recarga de 3 s | 5 acertos curtos, avançando devagar |
 | mortal | carga: segure ↓ (0,6 s), ↑ + B | chute para cima; o melhor contra quem pula |
 | cortada | ↓ ↘ → + B | bola por cima: só em pé defende |
 | ciclo | → ↘ ↓ ↙ ← + A, colado | agarrão que não dá para defender nem escapar; pule ou bata antes |
@@ -239,7 +239,9 @@ As diagonais podem ficar de fora, e as setas da tela viram quando o lutador troc
 espuma tem de ser curto: quem estava defendendo e faz ↓↘→ solta o projétil. O mortal ainda sai no
 comecinho do pulo, porque o ↑ vem junto com o B. O botão tem de vir até 22 quadros depois da última seta
 (`RECENTE`): quem só está andando e chuta quer o chute. Para repetir o martelo é preciso bater de novo
-depois que ele acaba (os apertos durante o golpe não contam).
+depois que ele acaba (os apertos durante o golpe não contam) e esperar a recarga. Isso vale também para os
+especiais de todos: seta segurada há muito tempo é alguém andando, não um comando. O botão pode vir até 3
+quadros antes da última seta: o soco ou chute que mal começou vira o especial.
 
 Os comandos de meia-lua dão o dano cheio; o botão Especial dá 20% menos (como o "modern" dos
 jogos atuais): quem não sabe fazer o comando joga, quem sabe ganha um pouco. Pelo botão, o projétil
@@ -288,9 +290,10 @@ quase nunca. `node tools/luta.js --golpes [lutas]` confere os golpes próprios: 
 gente (rápidos, lentos, sem as diagonais, dos dois lados) e cada confronto, com robôs fracos, médios e bons
 (0,35, 0,6 e 0,85). Metas: a média de cada marido entre 45% e 55%, nenhum confronto pior que 65 x 35, e em
 cada habilidade a média a até 10 pontos de 50% (15 entre os robôs muito bons, onde o mortal rende menos e
-o ciclo, mais). Hoje, com 200 lutas por confronto e habilidade: médias de 46,7% a 52,1%, pior confronto
+o ciclo, mais). Hoje, com 100 lutas por confronto e habilidade: médias de 45% a 52%, pior confronto
 62 x 38. `node tools/luta.js --repetir [lutas]` confere quem só repete um golpe, ou só anda apertando A:
-ninguém pode passar de ~75% contra nenhum dos robôs (sem isso, o martelo já venceu 100% assim).
+ninguém pode passar de ~75% contra nenhum dos robôs (sem isso, o martelo já venceu 100% assim). Ele também
+põe dois novatos frente a frente, batendo num botão só: ter um golpe próprio não pode dar mais de ~70%.
 
 **Referências.** A dinâmica segue o que os jogos de luta fazem (quadros de preparo, ativos e
 recuperação; atordoamento maior no acerto que na defesa; pausa de impacto; dano decrescente; botão
