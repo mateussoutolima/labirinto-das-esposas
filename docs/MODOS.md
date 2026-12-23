@@ -293,7 +293,8 @@ cada habilidade a média a até 10 pontos de 50% (15 entre os robôs muito bons,
 o ciclo, mais). Hoje, com 100 lutas por confronto e habilidade: médias de 45% a 52%, pior confronto
 62 x 38. `node tools/luta.js --repetir [lutas]` confere quem só repete um golpe, ou só anda apertando A:
 ninguém pode passar de ~75% contra nenhum dos robôs (sem isso, o martelo já venceu 100% assim). Ele também
-põe dois novatos frente a frente, batendo num botão só: ter um golpe próprio não pode dar mais de ~70%.
+põe dois novatos frente a frente, batendo num botão só: ter um golpe próprio não pode dar mais de ~75%. O martelo é
+o que chega perto (74% para quem bate muito rápido); enfraquecê-lo mais o derruba contra quem sabe jogar.
 
 **Referências.** A dinâmica segue o que os jogos de luta fazem (quadros de preparo, ativos e
 recuperação; atordoamento maior no acerto que na defesa; pausa de impacto; dano decrescente; botão

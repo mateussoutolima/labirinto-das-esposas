@@ -343,7 +343,7 @@
     // o botão veio um nada antes da última seta (→ + B com o B adiantado): o soco ou chute que mal começou vira o especial
     if (f.estado === 'golpe' && f.golpe && normal(f.golpe.nome) && f.gq <= KARA && !f.noAr && f.karaBotao && f.hist[f.hist.length - 1].q >= est.q - f.gq) {
       const esp = especialDoComando(f, f.karaBotao, est.q);
-      if (esp && esp !== 'martelo' && !(GOLPES[esp].lanca && est.proj.some((pr) => pr.dono === f.t))) { consumir('a', 'b'); comecarGolpe(est, f, esp, false, ev); return; }
+      if (esp && esp !== 'martelo' && !(esp === 'ciclo' && ['atordoado', 'defendendo'].includes(o.estado)) && !(GOLPES[esp].lanca && est.proj.some((pr) => pr.dono === f.t))) { consumir('a', 'b'); comecarGolpe(est, f, esp, false, ev); return; }
     }
     const cancelar = podeCancelar(f);
     // ↑ + B: o pulo sai no ↑, então o mortal ainda vale no comecinho dele
@@ -507,7 +507,11 @@
       return;
     }
     if (g.vy) { // golpe para cima: sobe nos ativos e cai na recuperação
-      if (f.gq === g.ini + 1) { f.vy = g.vy; f.vx = g.vx * f.lado; f.noAr = true; }
+      if (f.gq === g.ini + 1) {
+        // saindo do comecinho de um pulo (o mortal), só o impulso que falta para a altura de sempre: senão passa por cima de todos
+        const falta = Math.max(0, g.vy * g.vy / (2 * MOV.gravidade) - (CHAO - f.y));
+        f.vy = f.noAr ? -Math.sqrt(2 * MOV.gravidade * falta) : g.vy; f.vx = g.vx * f.lado; f.noAr = true;
+      }
       if (f.noAr) {
         f.x += f.vx; f.y += f.vy; f.vy += MOV.gravidade;
         if (f.y >= CHAO && f.gq > g.ini + 1) { f.y = CHAO; f.vy = 0; f.vx = 0; f.noAr = false; ev.push({ tipo: 'poeira', t: f.t, x: f.x, y: CHAO }); }

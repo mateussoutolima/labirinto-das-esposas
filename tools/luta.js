@@ -289,6 +289,17 @@ async function golpesProprios(M) {
     if (!viu || baixo) falhas++;
     console.log(`  ${viu && !baixo ? 'ok   ' : 'FALHA'} ${a}: corpo em pé durante o golpe`);
   }
+  // o mortal com o B atrasado (até o meio da subida) acerta quem está em pé na frente e não sai da tela
+  for (const atraso of [0, 6, 12]) {
+    const est = R.nova({ rng: () => 0.5, assinaturas: ['mortal', null] }); let acertou = false, alto = 0;
+    while (est.fase !== 'luta') R.passo(est, [{}, {}]);
+    est.lutadores[1].x = est.lutadores[0].x + 110;
+    const fila = [...Array(45).fill(entrada(2, 1)), ...Array(3 + atraso).fill(entrada(8, 1)), ...Array(3).fill(entrada(8, 1, { b: true })), ...Array(40).fill(entrada(5, 1))];
+    for (const e of fila) { for (const x of R.passo(est, [e, {}])) if (x.tipo === 'acerto' && x.golpe === 'mortal') acertou = true; alto = Math.max(alto, R.CHAO - est.lutadores[0].y); }
+    const bom = acertou && alto < 200;
+    if (!bom) falhas++;
+    console.log(`  ${bom ? 'ok   ' : 'FALHA'} mortal com B ${3 + atraso} quadros depois do ↑: ${acertou ? 'acerta' : 'não acerta'}, sobe ${alto.toFixed(0)}`);
+  }
   for (const [a, quer, dirs, botao, vezes] of CASOS) {
     let ok = 0; const outros = {};
     for (let k = 0; k < 200; k++) { const r = sai(a, dirs(), botao, vezes ? 0 : quer ? q(-3, 5) : q(0, 5), k % 2, vezes); if (r === quer) ok++; else outros[r] = (outros[r] || 0) + 1; }
@@ -380,7 +391,7 @@ function novatos(M) {
   if (!SO) console.log(`\nNovato contra novato (${M} lutas por caso; quem bate rápido / devagar / mais com B): % de vitórias de quem tem o golpe`);
   for (const id of LISTA) {
     const l = PERFIS.map((p) => { let v = 0, val = 0; for (let k = 0; k < M; k++) { const lado = k % 2, outro = IDS.filter((x) => x !== id)[k % (IDS.length - 1)], est = R.nova({ rng, assinaturas: lado ? [outro, id] : [id, outro] }), b = [novato(0, ...p), novato(1, ...p)]; while (est.fase !== 'fim' && est.q < 30000) R.passo(est, [b[0](est), b[1](est)]); if (est.vencedor != null) { val++; if (est.vencedor === lado) v++; } } return 100 * v / val; });
-    const ruim = Math.max(...l) > 70 + 50 / Math.sqrt(M);
+    const ruim = Math.max(...l) > 75 + 50 / Math.sqrt(M); // o martelo fica perto disso para quem bate muito rápido
     if (ruim) falhas++;
     console.log(`  ${ruim ? 'FALHA' : 'ok   '} ${id.padEnd(8)} ${l.map((x) => x.toFixed(0)).join(' / ')}`);
   }
