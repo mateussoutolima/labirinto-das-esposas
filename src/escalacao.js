@@ -32,15 +32,23 @@
       const noivos = CONFIG.noivos.map((n, k) => Object.assign({}, n, { time: e[k] }));
       return Maze.estimativa(noivos, [0, 1], CONFIG.regras);
     },
+    // chance de vitória do Time A (%) quando a medida das simulações diz que a divisão é desigual; senão, null
+    desigual(e) {
+      const v = window.Times ? Times.medida(e) : null;
+      return v != null && Math.abs(v - 50) >= AVISO_CHANCE ? v : null;
+    },
     // a troca entre um marido só do Time A e um só do Time B que mais aproxima o trabalho dos dois
     // (mantém o número de maridos); null se nenhuma ajuda de verdade
     sugestao(e) {
       const dif = (x) => { const t = this.trabalho(x); return Math.abs(t[0] - t[1]); };
+      const longe = (x) => { const v = window.Times ? Times.medida(x) : null; return v == null ? -1 : Math.abs(v - 50); }; // -1: sem medida
+      const v0 = longe(e) < 0 ? AVISO_CHANCE : longe(e);
       let melhor = null, d0 = dif(e);
       for (let i = 0; i < e.length; i++) for (let j = 0; j < e.length; j++) {
         if (e[i] !== 1 || e[j] !== 2) continue;
         const x = e.slice(); x[i] = 2; x[j] = 1;
         const d = dif(x);
+        if (longe(x) > v0) continue; // igualar o tempo não pode afastar a chance de vitória de 50%
         if (d < d0 - 30) { d0 = d; melhor = [i, j]; }
       }
       return melhor;
@@ -49,6 +57,8 @@
   // diferença de trabalho (s) a partir da qual a tela avisa: o erro da estimativa na diferença
   // entre os times fica em ~35 s; sem o handicap das ajudas, 1,3 min a mais dava 77% x 23% no simulador
   const AVISO_S = 45;
+  // e pontos de chance de vitória longe de 50% (o sorteio parelho usa divisões até 5; a medida erra uns 3)
+  const AVISO_CHANCE = 10;
 
   // retrato em pixel art do marido (o boneco dele)
   function retrato(scene, idx, largura) {
@@ -167,6 +177,11 @@
       if (this.msg.text && !this.avisoEquilibrio) return this.desenhar();
       let aviso = '';
       if (a && b && Math.abs(a - b) > 1) aviso = 'Um time está com bem mais maridos: a partida dele fica mais longa.';
+      // a chance medida já conta o tempo e as ajudas: vale antes do aviso de trabalho
+      else if (Escalacao.desigual(this.esc) != null) {
+        const v = Escalacao.desigual(this.esc), t = v > 50 ? 0 : 1;
+        aviso = `Times desiguais: ${NOME(t)} venceria umas ${Math.round((t ? 100 - v : v) / 10)} em cada 10 partidas. Y: sortear times parelhos.`;
+      }
       else if (a && b && Math.abs(trab[0] - trab[1]) >= AVISO_S) {
         const t = trab[0] > trab[1] ? 0 : 1, dif = Math.abs(minutos[0] - minutos[1]);
         const sug = Escalacao.sugestao(this.esc);

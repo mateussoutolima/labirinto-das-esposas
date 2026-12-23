@@ -18,10 +18,10 @@ um revisor adversarial; no fim, dois revisores percorreram o catálogo e a tela 
 | maior | Ringue | especiais saíam para quem só andava ou defendia (os comuns, já na `main`) | `RECENTE` em todos os comandos (R8) |
 | maior | Ringue | equilíbrio só valia para robôs médios; golpe repetido vencia entre novatos | três habilidades, `--repetir` e novato contra novato (R9) |
 | menor | Ringue | botão adiantado perdia o golpe; janela curta do mortal; corpo agachado em golpe em pé; quem caía no K.O. tremia a queda toda; borda preta no tremor; aviso ilegível na escolha | corrigidos |
+| menor | escalação | não avisava de times desiguais só na chance medida | aviso a partir de 60 x 40, com a sugestão de sortear |
 | menor | formação dos times | trios espelhados repetidos, desfazer a escolha do rival, cursores longe do COMEÇAR!, textos | corrigidos |
 
 ### Pistas em aberto
-- A escalação não avisa quando times escolhidos à mão ficam desiguais só na chance medida (regra e texto: decisão do usuário).
 - Controle que desconecta na escolha de um marido por vez: por leitura não trava; conferir no ensaio.
 
 ### Testes novos

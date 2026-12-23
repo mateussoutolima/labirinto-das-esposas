@@ -13,6 +13,7 @@ Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é p
   simulação) ou um marido por vez. Com número ímpar, no Torneio quem sobra é o coringa dos dois times.
 - **Golpes próprios no Ringue:** um por marido, com comando de jogo de luta (carga, meia-volta, botão
   repetido...). O comando aparece na escolha, embaixo do nome e na pausa.
+- **Escalação:** avisa quando a chance medida é de 60 x 40 ou pior e sugere sortear (Y).
 - Cada etapa passou por um revisor adversarial, e no fim um bug hunt da branch inteira
   (`.claude/skills/bug-hunt/historico.md`). O mais importante: as travas contra aperto acidental ao abrir
   uma tela nunca tinham funcionado, em nenhum modo.
@@ -20,8 +21,6 @@ Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é p
 ### Falta
 - [ ] No ensaio, com os controles: os comandos dos golpes no direcional e no analógico, principalmente os de
   carga e a meia-volta.
-- [ ] Decidir: a escalação avisa quando os times escolhidos à mão ficam desiguais na chance medida? Hoje ela
-  só olha a quantidade de maridos e o tempo de trabalho.
 - [ ] `tools/forca.js` de novo se mudarem jornadas, obstáculos, regras ou ajudas.
 
 ## 21/12/2026 (leva de correções e equilíbrio)

@@ -101,4 +101,20 @@ for (const ruim of [[1, 1, 1, 1, 1, 2, 0], [1, 1, 1, 1, 2, 2, 0], [null, null, 1
   const s = new c.TimesScene(); s.create({ torneio: ['duelo'] }); s.time.now = 1000;
   s.itens[2].faz(); conf(s.tela === 'pronto' && c.Times.fecham(s.e), `times da festa ${ruim.map((v) => (v == null ? 'ambos' : v)).join(',')}: sorteia outros`);
 }
+// a escalação avisa quando a chance medida é desigual (60 x 40 ou pior), dizendo o time certo, e o Y resolve
+{
+  const c = pagina(), s = new c.EscalacaoScene(); s.create({}); s.time.now = 1000;
+  const mostra = (e) => { s.esc = e.slice(); s.msg.setText(''); s.atualizar(); return s.msg.text; };
+  let certos = 0, total = 0, sobra = 0, ruins = 0;
+  for (const e of c.Times.divisoes()) {
+    const v = c.Times.medida(e), m = mostra(e), quer = v != null && Math.abs(v - 50) >= 10;
+    if (quer) { total++; if (m.startsWith('Times desiguais: ' + c.CONFIG.times[v > 50 ? 0 : 1].nome) && m.includes(`umas ${Math.round(Math.max(v, 100 - v) / 10)} em cada 10`) && m.includes('Y: sortear')) certos++; s.sortear(); if (s.msg.text.startsWith('Times desiguais')) sobra++; }
+    else if (m.startsWith('Times desiguais')) sobra++;
+    const sug = quer ? null : c.Escalacao.sugestao(e);
+    if (sug) { const x = e.slice(); x[sug[0]] = 2; x[sug[1]] = 1; if (Math.abs(c.Times.medida(x) - 50) > Math.abs(v - 50)) ruins++; }
+  }
+  conf(total > 0 && certos === total && !sobra, `escalação: avisa nas ${total} divisões desiguais, com o time certo, e o Y tira o aviso`);
+  conf(!ruins, 'escalação: a troca sugerida para igualar o tempo não piora a chance de vitória');
+  mostra(c.Times.divisoes().find((e) => Math.abs(c.Times.medida(e) - 50) >= 10)); s.trocar(0, 0); conf(!s.msg.text.startsWith('Times desiguais'), 'escalação: o aviso some ao mudar para uma divisão sem medida');
+}
 process.exit(falhas ? 1 : 0);

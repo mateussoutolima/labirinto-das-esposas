@@ -185,7 +185,8 @@ com ajuda de uma IA. Ao adicionar sons ou imagens de terceiros, registre a licen
 - **Tamanho automático:** com `tamanhoLabirinto: 0`, `Maze.tamanhoPara` calcula o tamanho pela
   escalação (o time com mais maridos e itens de busca decide, porque a planta é a mesma para os dois),
   e `Maze.fatorAjudas` adia as ajudas quando há mais de 3 maridos por time. `Maze.estimativa` faz a
-  conta do trabalho de cada time (a escalação mostra e sugere a troca que equilibra), e o time mais
+  conta do trabalho de cada time (a escalação mostra e sugere a troca que equilibra; se a chance medida for de 60 x 40
+  ou pior, ela avisa e sugere sortear), e o time mais
   carregado recebe as ajudas antes (`Maze.AJUDA`); na última ajuda os maridos que faltam vêm um por vez
   e só para quem não está na frente (`Maze.naFrente`). Os maridos laterais ficam longe
   uns dos outros a pé (`ESPACO` em `src/maze.js`): antes, caíam em salas vizinhas e achar um era achar
