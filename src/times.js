@@ -19,21 +19,24 @@
   const PESO = { mania: 2, duelo: 0.5 };
   const SEG_POR_PONTO = 9; // sem a medida: segundos de trabalho a mais que valem um ponto
   // o sorteio usa as divisões com nota até LIMITE e diferença de trabalho até SEGUNDOS (a partir daí a
-  // escalação avisa que os times estão desiguais); se forem poucas, as MINIMO melhores, para dois
-  // sorteios seguidos não darem sempre no mesmo
-  const LIMITE = 5, SEGUNDOS = 45, MINIMO = 8;
+  // escalação avisa que os times estão desiguais); se forem poucas, os MINIMO melhores
+  // agrupamentos (cada um vale para os dois lados), para os sorteios seguidos não darem sempre no mesmo
+  const LIMITE = 5, SEGUNDOS = 45, MINIMO = 5;
 
   const Times = {
     porTime() { return Math.floor(CONFIG.noivos.length / 2); },
     vazia() { return CONFIG.noivos.map(() => 0); },
     deTime(e, t) { return e.map((v, k) => (v === t + 1 || v == null ? k : -1)).filter((k) => k >= 0); },
     coringas(e) { return e.map((v, k) => (v === 0 ? k : -1)).filter((k) => k >= 0); },
+    espelho(e) { return e.map((x) => (x === 1 ? 2 : x === 2 ? 1 : x)); }, // os mesmos times, trocados de lado
+    // os times servem para o Torneio? O Duelo pede um trio de cada um, sem contar com quem os dois podem usar
+    fecham(e) { const m = Math.min(3, this.porTime()); return [1, 2].every((t) => e.filter((v) => v === t).length >= m); },
     // vitórias do Time A (%) nesta divisão, no Labirinto simulado (tools/forca.js); null = não medida.
     // Só o tempo das jornadas não basta: divisões com o mesmo trabalho iam de 39% a 61%
     medida(e) {
       const M = window.TimesMedida;
       if (!M || M.nomes.join() !== CONFIG.noivos.map((n) => n.nome).join()) return null;
-      const v = M.vitorias[e.join('')], w = M.vitorias[e.map((x) => (x === 1 ? 2 : x === 2 ? 1 : 0)).join('')];
+      const v = M.vitorias[e.join('')], w = M.vitorias[this.espelho(e).join('')];
       return v != null ? v : w != null ? 100 - w : null;
     },
     trabalhoAMais(e) { const t = Escalacao.trabalho(e); return Math.abs(t[0] - t[1]); },
@@ -66,8 +69,9 @@
       // com diferença de trabalho grande, a nota piora: só entra se faltarem opções
       const notas = this.divisoes().map((e) => ({ e, n: this.nota(e, torneio) + (this.trabalhoAMais(e) >= SEGUNDOS ? 100 : 0) })).sort((a, b) => a.n - b.n);
       let boas = notas.filter((x) => x.n <= LIMITE);
-      if (boas.length < MINIMO) boas = notas.slice(0, MINIMO);
-      const outras = atual ? boas.filter((x) => x.e.join() !== atual.join()) : boas;
+      if (boas.length < MINIMO * 2) boas = notas.slice(0, MINIMO * 2);
+      // nem a mesma divisão, nem os mesmos trios só trocados de lado
+      const outras = atual ? boas.filter((x) => x.e.join() !== atual.join() && x.e.join() !== this.espelho(atual).join()) : boas;
       const lista = outras.length ? outras : boas;
       return lista[Math.floor((rng || Math.random)() * lista.length)].e.slice();
     },
@@ -143,7 +147,7 @@
     escalacao(e) {
       this.leaving = true;
       if (e) Escalacao.ultimo = e.slice();
-      this.scene.start('escalacao');
+      this.scene.start('escalacao', { pronta: !!e }); // já dividida: o A começa a partida, em vez de trocar um marido
     }
 
     // ---------------------------------------------------------------- um por vez
@@ -152,6 +156,11 @@
       this.picks = [[], []];
       this.historico = [];
       this.cur = [0, 0];
+      this.telaEscolha();
+      this.msg.setText(`Sorteio: ${NOME(this.primeiro)} começa!`);
+      this.atualizar();
+    }
+    telaEscolha() {
       this.limpar('escolha');
       this.banner = this.por(txt(this, W / 2, 72, '', 30, '#ffffff').setOrigin(0.5));
       const n = CONFIG.noivos.length, cols = Math.min(n > 6 ? 4 : 3, n), cw = 166, ch = 176, gx = 12, gy = 14;
@@ -175,9 +184,7 @@
         return { x, objs: [] };
       });
       this.msg = this.por(txt(this, W / 2, 494, '', 24, '#fff27a').setOrigin(0.5));
-      this.por(txt(this, W / 2, 522, 'Direcional: marido   •   A: escolher   •   B: desfazer', 22, '#8a80a8').setOrigin(0.5));
-      this.msg.setText(`Sorteio: ${NOME(this.primeiro)} começa!`);
-      this.atualizar();
+      this.por(txt(this, W / 2, 522, 'Direcional: marido   •   A: escolher   •   B: desfazer a sua última escolha', 22, '#8a80a8').setOrigin(0.5));
     }
     // de quem é a vez (null = acabou): um marido por vez, alternando desde o time sorteado
     vez() {
@@ -196,7 +203,7 @@
       if (this.vez() == null) {
         const e = Times.vazia();
         this.picks.forEach((p, tt) => p.forEach((k) => { e[k] = tt + 1; }));
-        if (this.seq) this.pronto(e); else this.escalacao(e);
+        if (this.seq) { this.pronto(e); this.daEscolha = true; } else this.escalacao(e);
         return;
       }
       // o cursor que ficou em cima de alguém já escolhido vai para o próximo livre
@@ -204,9 +211,12 @@
       for (const tt of [0, 1]) if (this.dono(this.cur[tt]) >= 0) this.cur[tt] = livre;
       this.atualizar();
     }
-    desfazer() {
-      const t = this.historico.pop();
-      if (t == null) { this.menu(); return; }
+    // B do time t: cada um só desfaz a sua última escolha, e só enquanto o outro não escolheu depois
+    desfazer(t) {
+      const ult = this.historico[this.historico.length - 1];
+      if (ult == null) { this.menu(); return; }
+      if (ult !== t) { this.msg.setText(`A última escolha foi do ${NOME(ult)}: só ele pode desfazer.`); return; }
+      this.historico.pop();
       this.cur[t] = this.picks[t].pop();
       this.msg.setText('');
       this.atualizar();
@@ -232,20 +242,20 @@
     }
 
     // ---------------------------------------------------------------- times prontos (só no torneio)
-    pronto(e, sorteado) {
-      const [a, b] = Escalacao.contar(e);
-      if (!a || !b) { this.sorteio(); return; } // times da festa incompletos nos arquivos: sorteia
+    pronto(e, sorteado, aviso) {
+      if (!Times.fecham(e)) { this.pronto(Times.sortear(true, null), true, 'Os times da festa não dão um trio para cada lado: sorteamos outros.'); return; }
+      this.daEscolha = false;
       this.e = e.slice();
       this.sorteado = !!sorteado;
       this.limpar('pronto');
-      this.por(txt(this, W / 2, 72, 'Os times valem até o fim do torneio', 28, '#ffffff').setOrigin(0.5));
+      this.por(txt(this, W / 2, 72, aviso || 'Os times valem até o fim do torneio', 28, aviso ? '#fff27a' : '#ffffff').setOrigin(0.5));
       [0, 1].forEach((t) => {
         const x = t === 0 ? W * 0.25 : W * 0.75, meus = Times.deTime(e, t), passo = Math.min(92, 290 / meus.length);
         this.por(this.add.rectangle(x, 262, 400, 330, 0x2a2140).setStrokeStyle(4, corInt(t)));
         this.por(txt(this, x, 116, NOME(t).toUpperCase(), 18, COR(t), { pixel: true, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5));
         meus.forEach((i, k) => {
           const y = 140 + passo * (k + 0.5), r = Escalacao.retrato(this, i, passo > 70 ? 64 : 48);
-          this.por(this.add.image(x - 120, y, r.key).setScale(r.scale));
+          this.por(this.add.image(x - 120, y, r.key).setScale(r.scale * Math.min(1, passo / 50)));
           this.por(txt(this, x - 60, y, CONFIG.noivos[i].nome.toUpperCase(), 14, '#ffffff', { pixel: true }).setOrigin(0, 0.5));
         });
       });
@@ -269,6 +279,7 @@
         return;
       }
       if (this.tela === 'pronto') {
+        if (B && this.daEscolha) { this.telaEscolha(); this.desfazer(this.historico[this.historico.length - 1]); return; } // só a última escolha, não tudo
         if (B) { this.menu(); return; }
         if (this.sorteado && (Input.anyJustDown('y') || Input.keyTapped('KeyY'))) { this.sorteio(); return; }
         if (A) { this.leaving = true; Torneio.comecar(this.seq, this.e); this.scene.start('torneio-placar'); }
@@ -277,7 +288,7 @@
       // escolha: só mexe quem está na vez
       if (Input.keyTapped('Escape')) { this.menu(); return; }
       const t = this.vez(), inp = Input.teams[t], n = this.cards.length, cols = this.colunas;
-      if (inp.justDown('b')) { this.desfazer(); return; }
+      for (const tt of [t, 1 - t]) if (Input.teams[tt].justDown('b')) { this.desfazer(tt); return; }
       let i = this.cur[t];
       if (inp.menu('left', time) && i % cols > 0) i--;
       else if (inp.menu('right', time) && i % cols < cols - 1 && i + 1 < n) i++;

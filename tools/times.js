@@ -45,12 +45,12 @@ for (const menos of [0, 1, 3]) {
     for (let i = 0; i < N; i++) {
       const e = c.Times.sortear(torneio, ant);
       if (conta(e, 1) !== k || conta(e, 2) !== k || conta(e, 0) !== n - 2 * k) ruim++;
-      if (ant && ant.join() === e.join()) repete++;
+      if (ant && (ant.join() === e.join() || c.Times.espelho(ant).join() === e.join())) repete++;
       vistos.set(e.join(), 1); notas.push(c.Times.nota(e, torneio)); e.forEach((v, j) => { if (v === 0) sobra.add(j); }); ant = e;
     }
     const todas = c.Times.divisoes().map((e) => c.Times.nota(e, torneio));
     const nome = `${n} maridos, ${torneio ? 'torneio' : 'labirinto'}`;
-    conf(!ruim && !repete, `${nome}: sempre ${k} x ${k}, sem repetir a divisão anterior`);
+    conf(!ruim && !repete, `${nome}: sempre ${k} x ${k}, sem repetir os trios anteriores, nem de lado trocado`);
     conf(vistos.size >= Math.min(8, todas.length) && med(notas) <= med(todas), `${nome}: ${vistos.size} divisões possíveis; nota mediana ${med(notas).toFixed(1)}, pior ${Math.max(...notas).toFixed(1)} pontos (ao acaso: ${med(todas).toFixed(1)} e ${Math.max(...todas).toFixed(1)})${c.Times.medida(ant) == null ? ' [sem medida: pelo trabalho]' : ''}`);
     if (n % 2 && n > 4) conf(sobra.size >= 2, `${nome}: quem sobra varia (${[...sobra].map((j) => c.CONFIG.noivos[j].nome).join(', ')})`);
   }
@@ -70,7 +70,9 @@ function escolhe(c, dados) {
   aperta({ [1 - t0 + 'a']: 1 });
   conf(s.picks[0].length + s.picks[1].length === 0, 'quem não está na vez não escolhe');
   aperta({ [t0 + 'a']: 1 }); aperta({ [1 - t0 + 'b']: 1 });
-  conf(s.picks[t0].length === 0 && s.vez() === t0, 'B desfaz a última escolha e devolve a vez');
+  conf(s.picks[t0].length === 1 && s.vez() === 1 - t0, 'B do outro time não desfaz a escolha do rival');
+  aperta({ [t0 + 'b']: 1 });
+  conf(s.picks[t0].length === 0 && s.vez() === t0, 'B de quem escolheu desfaz e devolve a vez');
   while (!s.started && ordem.length < 20) { const t = s.vez(); ordem.push(t); aperta({ [t + 'a']: 1 }); }
   const e = c.Escalacao.ultimo;
   conf(ordem.every((t, i) => t === (t0 + i) % 2) && ordem.length === 6, `um marido por vez, alternando (${ordem.map((t) => 'AB'[t]).join(' ')})`);
@@ -82,6 +84,7 @@ function escolhe(c, dados) {
   const { s, aperta } = escolhe(c, m.started[1]);
   for (let i = 0; i < 6; i++) aperta({ [s.vez() + 'a']: 1 });
   conf(s.tela === 'pronto' && !s.started, 'torneio: mostra os times antes de começar');
+  { const ult = s.historico[5]; aperta({ '0b': 1 }); conf(s.tela === 'escolha' && s.historico.length === 5 && s.vez() === ult, 'torneio: B nos times prontos volta só a última escolha'); aperta({ [ult + 'a']: 1 }); }
   aperta({ '1a': 1 });
   const T = c.Torneio, [a, b] = [T.maridos(0), T.maridos(1)], comuns = a.filter((k) => b.includes(k));
   conf(T.ativo && s.started[0] === 'torneio-placar' && a.length === 4 && b.length === 4 && comuns.length === 1, 'torneio: cada time tem os seus 3 e o coringa');
@@ -91,5 +94,11 @@ function escolhe(c, dados) {
   const o = JSON.parse(aba.get('noivas-torneio')); o.times = [1, 1]; aba.set('noivas-torneio', JSON.stringify(o));
   const c3 = pagina(); conf(c3.Torneio.retomar() && c3.Torneio.times === null && c3.Torneio.maridos(0) === null, 'times guardados que não batem com os maridos são ignorados');
   c2.Torneio.encerrar(); conf(c2.Torneio.maridos(0) === null, 'fora do torneio, qualquer marido vale');
+}
+// times da festa que não dão um trio para cada lado travariam o Duelo: a tela sorteia outros
+for (const ruim of [[1, 1, 1, 1, 1, 2, 0], [1, 1, 1, 1, 2, 2, 0], [null, null, 1, 1, 2, 2, 0], [0, 0, 0, 0, 0, 0, 0]]) {
+  const c = pagina(); c.CONFIG.noivos.forEach((n, k) => { n.time = ruim[k]; });
+  const s = new c.TimesScene(); s.create({ torneio: ['duelo'] }); s.time.now = 1000;
+  s.itens[2].faz(); conf(s.tela === 'pronto' && c.Times.fecham(s.e), `times da festa ${ruim.map((v) => (v == null ? 'ambos' : v)).join(',')}: sorteia outros`);
 }
 process.exit(falhas ? 1 : 0);

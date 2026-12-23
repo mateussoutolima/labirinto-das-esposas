@@ -60,6 +60,11 @@ for (const f of [...src, 'config.js', ...lista('maridos', '.js')]) {
   for (const m of t.matchAll(/\bASSET\(\s*['"]([^'"]+)['"]\s*\)/g)) if (!assets.has(m[1])) erro(`${f}: ASSET('${m[1]}') não existe em assets/`);
   t.split('\n').forEach((l, n) => { if (/['"`]assets\//.test(l) && !/\/\//.test(l.split(/['"`]assets\//)[0])) erro(`${f}:${n + 1}: caminho 'assets/...' direto (use window.ASSET; no arquivo da festa não existe pasta)`); });
 }
+// cena com create(data) aberta sem dados: o Phaser repete os da última vez (o Labirinto avulso caía na
+// formação de times do torneio anterior)
+const comDados = new Set();
+for (const f of src) for (const m of ler(f).matchAll(/super\('([\w-]+)'\);\s*\}(?:(?!super\()[\s\S])*?\n    create\((\w*)\)/g)) if (m[2]) comDados.add(m[1]);
+for (const f of src) ler(f).split('\n').forEach((l, n) => { for (const m of l.matchAll(/\.start\('([\w-]+)'\)/g)) if (comDados.has(m[1])) erro(`${f}:${n + 1}: start('${m[1]}') sem dados (o Phaser repete os da última vez; passe {})`); });
 // modos: instruções e gancho do torneio
 const instr = ler('src/instrucoes.js');
 for (const f of src) {

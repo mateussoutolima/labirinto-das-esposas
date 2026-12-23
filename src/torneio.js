@@ -52,7 +52,7 @@
       const o = lerGuardado();
       if (!o) return false;
       const n = (CONFIG.noivos || []).length;
-      this.times = Array.isArray(o.times) && o.times.length === n && o.times.every((v) => [0, 1, 2, null].includes(v)) && [1, 2].every((t) => o.times.some((v) => v === t || v === null)) ? o.times.slice() : null;
+      this.times = Array.isArray(o.times) && o.times.length === n && o.times.every((v) => [0, 1, 2, null].includes(v)) && Times.fecham(o.times) ? o.times.slice() : null;
       this.ativo = true; this.jogos = o.jogos.slice(); this.resultados = o.resultados.slice();
       this.atual = Math.min(o.atual | 0, this.resultados.length); this.vistos = Array.isArray(o.vistos) ? o.vistos.slice() : [];
       if (window.Input && typeof o.trocado === 'boolean') Input.swapped = o.trocado;
@@ -228,6 +228,8 @@
       if (Torneio.times) {
         [0, 1].forEach((t) => txt(this, t === 0 ? W * 0.27 : W * 0.73, 248, Torneio.times.map((v, k) => (v === t + 1 || v == null ? CONFIG.noivos[k].nome : '')).filter(Boolean).join(', '), 20, '#d0c8e8').setOrigin(0.5));
       }
+      const coringas = Torneio.times ? Times.coringas(Torneio.times).map((k) => CONFIG.noivos[k].nome) : [];
+      if (coringas.length) txt(this, W / 2, 248, `Coringa: ${coringas.join(', ')}`, 20, '#fff27a').setOrigin(0.5);
       txt(this, W / 2, 214, 'x', 30, '#8a80a8', { pixel: true }).setOrigin(0.5, 0);
       // a lista das partidas
       // até 5 partidas numa coluna; mais que isso, em 2 ou 3 colunas, para não invadir o "CAMPEÃ!"/"EMPATE!"

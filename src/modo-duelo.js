@@ -94,9 +94,13 @@
       this.msg.setText('');
       this.atualizar();
     }
-    desfazer() {
-      const t = this.historico.pop();
-      if (t == null) { this.voltar(); return; }
+    // cada time só desfaz a sua última escolha (com os trios prontos, qualquer um: t = undefined)
+    desfazer(t) {
+      const ult = this.historico[this.historico.length - 1];
+      if (ult == null) { this.voltar(); return; }
+      if (t == null) t = ult;
+      if (ult !== t) { this.msg.setText(`A última escolha foi do ${NOME(ult)}: só ele pode desfazer.`); return; }
+      this.historico.pop();
       const i = this.picks[t].pop();
       this.cur[t] = i;
       this.msg.setText('');
@@ -157,7 +161,7 @@
         return;
       }
       const inp = Input.teams[t];
-      if (inp.justDown('b')) { this.desfazer(); return; }
+      for (const tt of [t, 1 - t]) if (Input.teams[tt].justDown('b')) { this.desfazer(tt); return; }
       const n = this.cards.length, cols = Math.min(n > 6 ? 4 : 3, n);
       let i = this.cur[t];
       if (inp.menu('left', time) && i % cols > 0) i--;

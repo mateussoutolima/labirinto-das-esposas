@@ -17,7 +17,8 @@ for (const m of html.matchAll(/<script src="(config\.js|maridos\/[^"]+|src\/maze
 const { CONFIG, Maze } = ctx, nomes = CONFIG.noivos.map((n) => n.nome), n = nomes.length, k = Math.floor(n / 2);
 // o que muda o resultado: jornadas, obstáculos, regras e ajudas (o visual não conta)
 const assinatura = () => {
-  const s = JSON.stringify([CONFIG.noivos.map((x) => [x.nome, x.aventura, x.obstaculo, x.premio, x.premioReal]), CONFIG.regras, CONFIG.magos, CONFIG.perguntas, Maze.AJUDA]);
+  const s = JSON.stringify([CONFIG.noivos.map((x) => [x.nome, x.aventura, x.obstaculo, x.premio, x.premioReal]), CONFIG.regras, CONFIG.magos, CONFIG.perguntas, Maze.AJUDA])
+    + fs.readFileSync(path.join(RAIZ, 'src', 'maze.js'), 'utf8').replace(/\/\/.*$/gm, '').replace(/\s+/g, ''); // e o gerador
   let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
   return h.toString(16);
 };

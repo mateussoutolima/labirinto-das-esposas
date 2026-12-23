@@ -2,7 +2,7 @@
 // de cada marido na ordem de CONFIG.noivos (0 = fora). O espelho (times trocados) vale 100 menos isso.
 window.TimesMedida = {
   nomes: ["Nego","Bruno","Jureg","Castelo","Kitcao","Sulei","Braulio"],
-  assinatura: '4066034d',
+  assinatura: '468df51',
   vitorias: {
     '0111222': 40, '0112122': 35, '0112212': 32, '0112221': 47, '0121122': 73, '0121212': 71, '0121221': 66, '0122112': 54,
     '0122121': 60, '0122211': 74, '1011222': 43, '1012122': 33, '1012212': 45, '1012221': 50, '1021122': 73, '1021212': 78,

@@ -65,7 +65,8 @@
 
   class Escalar extends Phaser.Scene {
     constructor() { super('escalacao'); }
-    create() {
+    // data.pronta: os times acabaram de ser sorteados ou escolhidos
+    create(data) {
       // a cena é reaproveitada: todo o estado é refeito aqui
       this.cameras.main.setBackgroundColor('#1a1426');
       const g = this.add.graphics();
@@ -78,11 +79,11 @@
       const n = CONFIG.noivos.length;
       this.n = n;
       this.cols = Math.min(4, Math.max(1, n));
-      this.cur = [0, Math.min(n - 1, this.cols - 1)];
+      this.cur = data && data.pronta ? [n, n] : [0, Math.min(n - 1, this.cols - 1)]; // n = no botão COMEÇAR!
       this.ultimaColuna = [null, null]; // coluna de onde cada cursor desceu até o botão
 
       txt(this, W / 2, 30, 'ESCALAÇÃO DOS MARIDOS', 20, '#ffd6e6', { pixel: true, stroke: '#702040', strokeThickness: 7 }).setOrigin(0.5);
-      txt(this, W / 2, 64, 'Onde fica cada marido? Aperte A no marido para trocar o time dele', 26, '#ffffff').setOrigin(0.5);
+      txt(this, W / 2, 64, data && data.pronta ? 'Times prontos! Para mudar, aperte A em cima de um marido' : 'Onde fica cada marido? Aperte A no marido para trocar o time dele', 26, '#ffffff').setOrigin(0.5);
       this.contagem = [0, 1].map((t) => txt(this, t === 0 ? W * 0.25 : W * 0.75, 98, '', 26, COR(t), { stroke: '#000', strokeThickness: 4 }).setOrigin(0.5));
 
       // cartões: até 4 por linha
@@ -97,6 +98,7 @@
         const img = this.add.image(x - 52, y + 4, r.key).setScale(r.scale);
         const nome = txt(this, x + 30, y - 30, noivo.nome.toUpperCase(), 11, '#ffd6e6', { pixel: true }).setOrigin(0.5);
         const esposa = txt(this, x + 30, y - 8, noivo.esposa ? '♥ ' + noivo.esposa : '', 22, '#d0c8e8').setOrigin(0.5);
+        for (const o of [nome, esposa]) if (o.width > 124) o.setScale(124 / o.width); // nome comprido cabe no cartão
         const tag = txt(this, x + 30, y + 26, '', 11, '#1a1426', { pixel: true, padding: { x: 6, y: 4 } }).setOrigin(0.5);
         bg.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.trocar(null, i));
         return { bg, img, nome, esposa, tag, x, y, w: cw, h: bg.height };
@@ -144,7 +146,7 @@
     voltar() {
       this.leaving = true;
       Escalacao.ultimo = this.esc.slice();
-      this.scene.start('times');
+      this.scene.start('times', {}); // sem os dados, o Phaser repetiria os do último torneio
     }
     // Y: outra divisão parelha ao acaso
     sortear() {

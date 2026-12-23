@@ -299,9 +299,9 @@
         const x = i === 0 ? W * 0.27 : W * 0.73;
         const spr = this.add.sprite(x, 290, 'noivas', i * 10).setScale(6).play(`b${i}_down`);
         txt(this, x, 370, t.nome, 16, t.cor, { pixel: true, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
-        // as esposas de cada time, para cada grupo pegar o lado com os próprios maridos
-        const esc = (window.Torneio && Torneio.ativo && Torneio.times) || Escalacao.atual(); // a última escalação (ou a dos arquivos dos maridos)
-        const esposas = CONFIG.noivos.filter((n, k) => n.esposa && Maze.groomInTeam({ time: esc[k] }, i)).map((n) => n.esposa);
+        // no torneio, as esposas de cada time (fora dele, os times ainda vão ser formados)
+        const esc = window.Torneio && Torneio.ativo && Torneio.times;
+        const esposas = !esc ? [] : CONFIG.noivos.filter((n, k) => n.esposa && Maze.groomInTeam({ time: esc[k] }, i)).map((n) => n.esposa);
         txt(this, x, 400, esposas.join('  •  '), 32, '#ffffff', { align: 'center', wordWrap: { width: W / 2 - 30 }, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
         this['padTxt' + i] = txt(this, x, 422, '', 24, '#d0c8e8', { align: 'center' }).setOrigin(0.5, 0);
         return spr;
@@ -371,7 +371,7 @@
       this.goTimer = null;
       // na TV, antes da partida formam-se os times (o celular e o teste pulam); no torneio, já estão formados
       if (window.Torneio && Torneio.ativo && Torneio.times) { startMatch(this, Torneio.times.slice()); return; }
-      if (!G.SOLO && !window.TESTAR) { this.scene.start('times'); return; }
+      if (!G.SOLO && !window.TESTAR) { this.scene.start('times', {}); return; } // {}: sem os dados, o Phaser repetiria os do último torneio
       startMatch(this);
     }
   }
