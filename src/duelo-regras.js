@@ -19,51 +19,54 @@
   const DURACAO = 2;
 
   // tipo: certeiro | forte | efeito | especial (molde; serve para o equilíbrio e para a tela)
-  // anim: como o golpe aparece na tela (src/modo-duelo.js)
+  // anim: como o golpe aparece na tela (src/modo-duelo.js); item/itens: o desenho dele, usado também nos
+  // especiais do Ringue (src/modo-luta.js); sinal: um texto no lugar do desenho; de: de onde sai o raio
   const GOLPES = {
     Nego: [
       { nome: 'FUSCA AZUL!', tipo: 'certeiro', dano: [24, 28], acerto: 1, anim: 'soco', item: 'duelo_fusca', desc: 'soquinho no ombro' },
       { nome: 'GRAVATA BUMERANGUE', tipo: 'forte', dano: [36, 42], acerto: 0.75, anim: 'bumerangue', item: 'duelo_gravata', desc: 'a gravata gira e volta' },
       { nome: 'TOALHA MOLHADA', tipo: 'efeito', dano: [12, 16], acerto: 0.9, efeito: 'molhado', anim: 'cobre', item: 'toalha', desc: 'deixa o rival molhado' },
-      { nome: 'SORRISÃO', tipo: 'especial', cura: 35, usos: 2, anim: 'brilho', desc: 'brilho nos dentes: cura' },
+      { nome: 'SORRISÃO', tipo: 'especial', cura: 35, usos: 2, anim: 'brilho', dentes: true, desc: 'brilho nos dentes: cura' },
     ],
     Bruno: [
-      { nome: 'REFLEXO DOS ÓCULOS', tipo: 'certeiro', dano: [24, 28], acerto: 1, anim: 'raio', cor: 0xfff27a, desc: 'raio de luz' },
+      { nome: 'REFLEXO DOS ÓCULOS', tipo: 'certeiro', dano: [24, 28], acerto: 1, anim: 'raio', de: 'olhos', item: 'duelo_oculos', cor: 0xfff27a, desc: 'raio de luz' },
       { nome: 'PILHA DE LOUÇA', tipo: 'forte', dano: [36, 42], acerto: 0.75, anim: 'chuva', item: 'louca', desc: 'pratos caem do alto' },
-      { nome: 'É O TDAH!', tipo: 'efeito', dano: [12, 16], acerto: 0.9, efeito: 'confuso', anim: 'espiral', desc: 'deixa o rival confuso' },
-      { nome: 'JÁ IA LAVAR!', tipo: 'especial', escudo: true, usos: 2, anim: 'escudo', desc: 'o próximo golpe não pega' },
+      { nome: 'É O TDAH!', tipo: 'efeito', dano: [12, 16], acerto: 0.9, efeito: 'confuso', anim: 'espiral', sinal: '?!', desc: 'deixa o rival confuso' },
+      { nome: 'JÁ IA LAVAR!', tipo: 'especial', escudo: true, usos: 2, anim: 'escudo', item: 'louca', desc: 'o próximo golpe não pega' },
     ],
     Jureg: [
-      { nome: 'JÁ FAÇO!', tipo: 'certeiro', dano: [24, 28], acerto: 1, anim: 'investida', desc: 'empurrão rápido' },
+      { nome: 'JÁ FAÇO!', tipo: 'certeiro', dano: [24, 28], acerto: 1, anim: 'investida', item: 'duelo_capacete', desc: 'empurrão rápido' },
       { nome: 'ATAQUE DOS PITOTOS', tipo: 'forte', golpes: 3, dano: [13, 15], acerto: 0.8, anim: 'bando', itens: ['gato_preto', 'gato_laranja', 'gato_cinza'], desc: 'três gatos, um golpe cada' },
       { nome: '5 MINUTINHOS', tipo: 'efeito', carga: { dano: [48, 54], acerto: 1, meioEscudo: true }, anim: 'relogio', item: 'duelo_relogio', desc: 'carrega e, na vez seguinte, bate forte (o escudo só segura metade)' },
       { nome: 'SÓ MAIS UM CHOCOLATE', tipo: 'especial', cura: 35, usos: 2, anim: 'come', item: 'duelo_chocolate', desc: 'come um chocolate: cura' },
     ],
     Kitcao: [
-      { nome: 'CAMISA NEON', tipo: 'certeiro', dano: [24, 28], acerto: 1, anim: 'raio', cor: 0xb8ff3a, desc: 'ofusca e acerta' },
+      { nome: 'CAMISA NEON', tipo: 'certeiro', dano: [24, 28], acerto: 1, anim: 'raio', de: 'peito', item: 'duelo_camisa_neon', cor: 0xb8ff3a, desc: 'ofusca e acerta' },
       { nome: 'SHIVA E BUDA', tipo: 'forte', golpes: 2, dano: [18, 21], acerto: 0.8, anim: 'bando', itens: ['shiva', 'buda'], desc: 'dois cachorros, um golpe cada' },
-      { nome: 'FAÇO COM CALMA', tipo: 'efeito', dano: [12, 16], acerto: 0.9, efeito: 'sono', anim: 'zzz', desc: 'deixa o rival com sono' },
+      { nome: 'FAÇO COM CALMA', tipo: 'efeito', dano: [12, 16], acerto: 0.9, efeito: 'sono', anim: 'zzz', sinal: 'Zzz', desc: 'deixa o rival com sono' },
       { nome: 'HOME OFFICE', tipo: 'especial', escudo: true, usos: 2, anim: 'escudo', item: 'duelo_notebook', desc: 'entra em reunião: o próximo golpe não pega' },
     ],
     Sulei: [
       { nome: 'PANELA DE MASTERCHEF', tipo: 'certeiro', dano: [24, 28], acerto: 1, anim: 'arremesso', item: 'duelo_panela', desc: 'panelada certeira' },
       { nome: 'RASANTE DE KITE', tipo: 'forte', dano: [36, 42], acerto: 0.75, anim: 'rasante', item: 'duelo_pipa', desc: 'a pipa desce em rasante' },
-      { nome: 'HÃ? FALA DE NOVO', tipo: 'efeito', dano: [12, 16], acerto: 0.9, contra: true, anim: 'onda', desc: 'devolve metade do próximo golpe' },
+      { nome: 'HÃ? FALA DE NOVO', tipo: 'efeito', dano: [12, 16], acerto: 0.9, contra: true, anim: 'onda', sinal: 'HÃ?', desc: 'devolve metade do próximo golpe' },
       { nome: 'PIZZA DO SULEI', tipo: 'especial', cura: 35, usos: 2, anim: 'come', item: 'duelo_pizza', desc: 'uma fatia de pizza: cura' },
     ],
     Castelo: [
       { nome: 'ACHEI QUE ERA TOALHA', tipo: 'certeiro', dano: [24, 28], acerto: 1, anim: 'arremesso', item: 'pano', desc: 'pano voando' },
       { nome: 'CENTRIFUGAÇÃO', tipo: 'forte', dano: [36, 42], acerto: 0.75, anim: 'gira', desc: 'gira o rival' },
-      { nome: 'ROUPA ENCARDIDA', tipo: 'efeito', dano: [12, 16], acerto: 0.9, efeito: 'encardido', anim: 'mancha', desc: 'o rival bate mais fraco' },
-      { nome: 'MAS FICOU LIMPINHO', tipo: 'especial', cura: 35, limpa: true, usos: 2, anim: 'brilho', desc: 'limpa os efeitos e cura' },
+      { nome: 'ROUPA ENCARDIDA', tipo: 'efeito', dano: [12, 16], acerto: 0.9, efeito: 'encardido', anim: 'mancha', item: 'pano', desc: 'o rival bate mais fraco' },
+      { nome: 'MAS FICOU LIMPINHO', tipo: 'especial', cura: 35, limpa: true, usos: 2, anim: 'brilho', item: 'merc_sabao', desc: 'limpa os efeitos e cura' },
     ],
     Braulio: [
       { nome: 'SKATEEE!', tipo: 'certeiro', dano: [24, 28], acerto: 1, anim: 'soco', item: 'duelo_skate', desc: 'o skate atravessa a arena' },
       { nome: 'COMBO DE MAGIC', tipo: 'forte', dano: [36, 42], acerto: 0.72, anim: 'bando', itens: ['duelo_carta_vermelha', 'duelo_carta_azul', 'duelo_carta_verde'], desc: 'três cartas num golpe só' },
-      { nome: 'TÁ DORMINDO AINDA?', tipo: 'efeito', dano: [12, 16], acerto: 0.9, efeito: 'sono', anim: 'zzz', desc: 'deixa o rival com sono' },
+      { nome: 'TÁ DORMINDO AINDA?', tipo: 'efeito', dano: [12, 16], acerto: 0.9, efeito: 'sono', anim: 'zzz', sinal: 'Zzz', desc: 'deixa o rival com sono' },
       { nome: 'RAMEN QUENTINHO', tipo: 'especial', cura: 35, usos: 2, anim: 'come', item: 'duelo_ramen', desc: 'uma tigela de ramen: cura' },
     ],
   };
+  // o que cada um levanta quando vence no Ringue (saiu do retrato ou da história dele)
+  const TROFEUS = { Nego: 'duelo_prancha', Bruno: 'duelo_garrafa', Jureg: 'duelo_capacete', Castelo: 'duelo_carta_azul', Kitcao: 'duelo_volei', Sulei: 'duelo_pipa', Braulio: 'duelo_skate' };
   // marido sem golpes próprios (uma vaga nova): golpes genéricos, nos mesmos moldes
   const GENERICOS = [
     { nome: 'SÓ MAIS UMA PARTIDA!', tipo: 'certeiro', dano: [24, 28], acerto: 1, anim: 'investida', desc: 'empurrão rápido' },
@@ -288,7 +291,7 @@
     if (d.vencedor == null) d.vez = 1 - lado;
   }
 
-  const api = { VIDA, podeUsar, motivo, EFEITOS, GOLPES, GENERICOS, MOD, golpesDe, novoDuelo, ativo, vivos, inicioDaVez, usarGolpe, trocar, entrar };
+  const api = { VIDA, podeUsar, motivo, EFEITOS, GOLPES, GENERICOS, TROFEUS, MOD, golpesDe, novoDuelo, ativo, vivos, inicioDaVez, usarGolpe, trocar, entrar };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DueloRegras = api;
 })(typeof window !== 'undefined' ? window : globalThis);

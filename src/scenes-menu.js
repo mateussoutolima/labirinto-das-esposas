@@ -124,7 +124,7 @@
         if (exists(`noivo_${b}.png`)) this.load.image(`noivo_${b}`, A(`noivo_${b}.png`));
       }
       // + os itens dos golpes do Duelo (src/duelo-regras.js)
-      const duelo = window.DueloRegras ? Object.values(DueloRegras.GOLPES).concat([DueloRegras.GENERICOS]).flat().flatMap((g) => [g.item, ...(g.itens || [])]) : [];
+      const duelo = window.DueloRegras ? Object.values(DueloRegras.GOLPES).concat([DueloRegras.GENERICOS]).flat().flatMap((g) => [g.item, ...(g.itens || [])]).concat(Object.values(DueloRegras.TROFEUS)) : [];
       // + os produtos do Mercado e os gatos do Jureg (src/mercado-regras.js)
       if (window.MercadoRegras) {
         for (const ps of Object.values(MercadoRegras.PRODUTOS)) for (const [id] of ps) duelo.push('merc_' + id);
@@ -140,8 +140,9 @@
       for (const n of ['musica_titulo', 'musica_labirinto', 'musica_batalha', 'jingle_encontro', 'musica_festa', 'sfx_golpe', 'sfx_passo', 'sfx_magia', 'sfx_fuga']) this.load.audio(n, A(n + '.mp3'));
       // Ringue dos Maridos: cenários (320 x 180, aparecem 3x maiores), efeitos e sons (tools/luta_itens.py).
       // As folhas de quadros entram como imagem; src/modo-luta.js corta os quadros.
-      for (const n of ['festa', 'praia', 'mercado', 'churrasco', 'cozinha']) if (exists(`luta_cenario_${n}.png`)) this.load.image(`luta_cenario_${n}`, A(`luta_cenario_${n}.png`));
-      for (const n of ['luta_cenarios_mini', 'luta_torcida', 'luta_faisca', 'luta_defesa', 'luta_poeira', 'luta_aura']) if (exists(n + '.png')) this.load.image(n + '_img', A(n + '.png'));
+      for (const n of ['festa', 'praia', 'mercado', 'churrasco', 'cozinha', 'areia']) if (exists(`luta_cenario_${n}.png`)) this.load.image(`luta_cenario_${n}`, A(`luta_cenario_${n}.png`));
+      for (const n of ['luta_cenarios_mini', 'luta_torcida', 'luta_faisca', 'luta_defesa', 'luta_poeira', 'luta_aura', 'luta_energia', 'luta_onda', 'luta_espuma']) if (exists(n + '.png')) this.load.image(n + '_img', A(n + '.png'));
+      if (exists('luta_martelo.png')) this.load.image('luta_martelo', A('luta_martelo.png'));
       for (const n of ['sfx_soco', 'sfx_chute', 'sfx_defesa', 'sfx_whoosh', 'sfx_especial', 'sfx_ko', 'sfx_round']) if (exists(n + '.mp3')) this.load.audio(n, A(n + '.mp3'));
       CONFIG.noivos.forEach((n, i) => { if (n.foto) this.load.image('foto_' + i, window.PHOTO ? window.PHOTO(n.foto) : n.foto); });
       this.load.on('loaderror', (f) => console.warn('Não carregou:', f.key, f.url && String(f.url).slice(0, 80)));
@@ -299,9 +300,9 @@
         const x = i === 0 ? W * 0.27 : W * 0.73;
         const spr = this.add.sprite(x, 290, 'noivas', i * 10).setScale(6).play(`b${i}_down`);
         txt(this, x, 370, t.nome, 16, t.cor, { pixel: true, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
-        // as esposas de cada time, para cada grupo pegar o lado com os próprios maridos
-        const esc = Escalacao.atual(); // a última escalação (ou a dos arquivos dos maridos)
-        const esposas = CONFIG.noivos.filter((n, k) => n.esposa && Maze.groomInTeam({ time: esc[k] }, i)).map((n) => n.esposa);
+        // no torneio, as esposas de cada time (fora dele, os times ainda vão ser formados)
+        const esc = window.Torneio && Torneio.ativo && Torneio.times;
+        const esposas = !esc ? [] : CONFIG.noivos.filter((n, k) => n.esposa && Maze.groomInTeam({ time: esc[k] }, i)).map((n) => n.esposa);
         txt(this, x, 400, esposas.join('  •  '), 32, '#ffffff', { align: 'center', wordWrap: { width: W / 2 - 30 }, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
         this['padTxt' + i] = txt(this, x, 422, '', 24, '#d0c8e8', { align: 'center' }).setOrigin(0.5, 0);
         return spr;
@@ -369,8 +370,9 @@
       if (this.going) return;
       this.going = true;
       this.goTimer = null;
-      // na TV, antes da partida os times escolhem onde fica cada marido (o celular e o teste pulam)
-      if (!G.SOLO && !window.TESTAR) { this.scene.start('escalacao'); return; }
+      // na TV, antes da partida formam-se os times (o celular e o teste pulam); no torneio, já estão formados
+      if (window.Torneio && Torneio.ativo && Torneio.times) { startMatch(this, Torneio.times.slice()); return; }
+      if (!G.SOLO && !window.TESTAR) { this.scene.start('times', {}); return; } // {}: sem os dados, o Phaser repetiria os do último torneio
       startMatch(this);
     }
   }
@@ -479,7 +481,7 @@
       label('E OS MARIDOS');
       CONFIG.noivos.forEach((n, i) => {
         const look = G.groomLook(this, i);
-        put(this.add.image(cx, 0, look.portrait).setScale(look.scale * 0.8).setOrigin(0.5, 0), 98);
+        put(this.add.image(cx, 0, look.portrait).setScale(look.scale * 0.8).setOrigin(0.5, 0), 108);
         big(n.nome, '#ffffff', 16, 30);
         line('como ele mesmo', 64);
       });

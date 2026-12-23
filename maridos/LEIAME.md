@@ -43,8 +43,8 @@ marido({
 });
 ```
 
-O `time` é só o ponto de partida: na TV, antes de cada partida, os times escolhem na tela de
-escalação onde fica cada marido (Time A, Time B, os dois ou fora). Com `time: 0`, o marido começa
+O `time` é só o ponto de partida: na TV, antes de cada partida, os times são sorteados,
+escolhidos um marido por vez ou arrumados à mão na tela de escalação (Time A, Time B, os dois ou fora). Com `time: 0`, o marido começa
 fora e só entra se alguém o escalar; no celular ele fica fora.
 
 Cada marido rende **1 a 2 minutos** de jogo: umas 3 a 6 perguntas, falas curtas e, se quiser, uma

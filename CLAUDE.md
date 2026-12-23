@@ -40,19 +40,24 @@ acrescente uma entrada nele.
 - **Mercado:** `node tools/mercado.js [partidas]` mede o tempo das compras, quanto as manias atrasam e se as listas dos dois times (uma para cada, sem produto em comum) dão o mesmo trabalho.
 - **Corrida de Kite:** `node tools/kite.js [corridas] [voltas]` confere o mapa e mede a corrida com dois
   robôs (duração, vantagem de lado, cortes, águas-vivas).
-- **Ringue dos Maridos:** `node tools/luta.js [lutas]` mostra a tabela de quadros dos golpes e faz
+- **Ringue dos Maridos:** `node tools/luta.js --golpes [lutas]` confere os golpes próprios (comandos e equilíbrio) e
+  `--repetir [lutas]`, que repetir um golpe só não vence sempre;
+  `node tools/luta.js [lutas]` mostra a tabela de quadros dos golpes e faz
   robôs lutarem com as regras reais (duração dos rounds, vantagem de lado, maior combo).
 - **Duração:** `node tools/duracao.js [tamanhos...] [--times=1,1,2,...]` simula partidas com o
   `config.js`, os maridos e o `src/maze.js` reais, com o resultado de cada time; `--times` simula outra
   escalação (o time de cada marido, na ordem do `index.html`; 12 = os dois, 0 = fora). Com 3 maridos por
   time, a meta é ~17 a 20 min (o teste real passou de 20 e agradou); os tempos de pessoa (`HUMANO`)
   são palpites e o simulador tende a subestimar.
+- **Times:** `node tools/times.js [sorteios]` confere a formação dos times (sorteio, um por vez, coringa,
+  torneio) e avisa quando a medida do sorteio ficou velha. `node tools/forca.js` a refaz
+  (`src/times-medida.js`, uns 12 minutos): rode ao mudar jornadas, obstáculos, regras ou ajudas.
 - **Regerar imagens e sons:** `tools/make_assets.py` gera os assets a partir de `fonte_assets/` e
   sobrescreve os arquivos em `assets/`. Os outros scripts geram peças isoladas: `esposas.py` faz as noivas,
   `duelo_itens.py` faz os itens dos golpes do Duelo, `kite_itens.py` as peças da Corrida de Kite, `mercado_itens.py` os produtos do Mercado,
   `obstaculos.py`, `obstaculo_matheus.py`, `magic_braulio.py`, `gatos_jureg.py`, `cachorros_kitcao.py` e `desafio_sulei.py` fazem obstáculos e
-  itens de busca, `festa.py` a batida padrão da festa, `luta_itens.py` os cenários, a torcida, os efeitos e os sons do Ringue
-  e `vinheta.py` a vinheta de encontro. Eles precisam de Pillow e, para áudio, de `ffmpeg`.
+  itens de busca, `festa.py` a batida padrão da festa, `luta_itens.py` os cenários, a torcida, os efeitos e os sons do Ringue,
+  `rostos.py` os rostos dos maridos (`src/rostos.js`, a partir dos retratos de `fotos/`) e `vinheta.py` a vinheta de encontro. Eles precisam de Pillow e, para áudio, de `ffmpeg`.
 - **Caçar bugs:** a skill `bug-hunt` (`.claude/skills/bug-hunt/`) guia a revisão adversarial com um
   catálogo de falhas de jogos parecidos. `node tools/varredura.js [--sim]` confere montagem, cheiros de
   bug e (com `--sim`) todos os simuladores; `node tools/sementes.js [n]` joga milhares de labirintos e
@@ -106,17 +111,25 @@ acrescente uma entrada nele.
   zoom 3) e o painel (`mercado-hud`, lista, avisos, pausa e fim). Ao mexer, rode `node tools/mercado.js`.
 - **Ringue dos Maridos:** luta de videogame em tempo real, um contra um, na tela inteira. Mesma divisão:
   `src/luta-regras.js` (60 quadros por segundo; `passo(est, entradas)` devolve eventos; golpes, defesa,
-  agarrão, combos, rounds), `src/lutadores.js` (os maridos desenhados de lado, 64 x 80, a partir do
-  `visual`; `Lutadores.POSES` dá o quadro de cada pose) e `src/modo-luta.js` (cenas `luta`, a escolha
+  agarrão, combos, rounds), `src/lutadores.js` (os maridos desenhados de lado, 104 x 130, a partir do
+  `visual`, ou de sunga no cenário com `sunga: true`; `Lutadores.POSES` dá o quadro de cada pose) e `src/modo-luta.js` (cenas `luta`, a escolha
   do lutador e do cenário, e `luta-ringue`). Os cenários, a torcida, as faíscas e os sons saem de
-  `tools/luta_itens.py`; os especiais pegam nome e desenho dos golpes do Duelo. Todos os lutadores têm
-  os mesmos números. Ao mexer nas regras, rode `node tools/luta.js`.
+  `tools/luta_itens.py`; os especiais pegam nome e desenho dos golpes do Duelo. Todos têm
+  os mesmos números, menos no golpe próprio de cada marido (`ASSINATURAS`, com comando de jogo de luta; a tela
+  os mostra na escolha, embaixo do nome e na pausa). Ao mexer nas regras, rode `node tools/luta.js` e
+  `node tools/luta.js --golpes` e `--repetir`.
 - **Torneio:** `src/torneio.js` (cenas `torneio`, que escolhe quantas partidas de cada modo, e
   `torneio-placar`). Cada modo chama `Torneio.vitoria(id, time)` quando alguém vence e, com
   `Torneio.ativo`, oferece só "Ver o placar do torneio" (no Labirinto, o vencedor vai do placar direto
   para lá, sem créditos nem a música deles). Um modo novo precisa dos dois ganchos. Durante o torneio,
   o B/Esc e o "Voltar aos modos" de cada modo levam a `Torneio.volta()` (o placar), para um aperto sem
   querer não acabar com ele; só sair pelo placar (ou chegar à cena `modos`) encerra o torneio.
+- **Formação dos times:** `src/times.js` (cena `times`) vem depois do título do Labirinto e da montagem do
+  Torneio. Oferece o sorteio parelho (`Times.sortear`: ao acaso entre as divisões com nota baixa, pela
+  chance de vitória medida em `src/times-medida.js`), a escolha de um marido por vez, e arrumar à mão (a
+  escalação) ou os times da festa (no Torneio). Com número ímpar, quem sobra fica fora do Labirinto; no
+  Torneio ele é o coringa, que os dois times podem usar nos outros jogos. No Torneio os times ficam em
+  `Torneio.times`, e cada modo só oferece os maridos de `Torneio.maridos(t)`; um modo novo precisa respeitar isso.
 - **Pausa:** no Labirinto, Start (+), Esc ou o botão Início do celular abrem a cena `pausa` (`Scenes.Pause`), que
   congela os dois times e oferece continuar ou voltar ao título. Ao continuar, `Match.startAt` anda
   o tempo da pausa, para o relógio e as ajudas não contarem esse tempo. Duelo, Kite e Mercado têm o
@@ -154,7 +167,7 @@ com ajuda de uma IA. Ao adicionar sons ou imagens de terceiros, registre a licen
   editar arquivos compartilhados. Cada marido trabalha na sua worktree ou branch (`jornada/<nome>`)
   e mexe só no seu arquivo; veja `maridos/LEIAME.md`.
 - `time: 1|2` coloca o marido só no labirinto daquele time; sem `time`, ele aparece nos dois. `time: 0` o deixa fora
-  por padrão. Isso é só o padrão: na TV, depois do título, a tela de escalação (`src/escalacao.js`,
+  por padrão. Isso é só o padrão: na TV, depois da formação dos times (`src/times.js`), a tela de escalação (`src/escalacao.js`,
   cena `escalacao`) deixa os times pôr cada marido no Time A, no Time B, nos dois ou fora, e lembra a
   escolha entre as partidas (`Escalacao.ultimo`). A partida guarda a escolha em `Match.escalacao` e
   gera os labirintos com ela; `Maze.groomInTeam` e `Maze.timeDe` interpretam o valor. O celular e o
@@ -172,7 +185,8 @@ com ajuda de uma IA. Ao adicionar sons ou imagens de terceiros, registre a licen
 - **Tamanho automático:** com `tamanhoLabirinto: 0`, `Maze.tamanhoPara` calcula o tamanho pela
   escalação (o time com mais maridos e itens de busca decide, porque a planta é a mesma para os dois),
   e `Maze.fatorAjudas` adia as ajudas quando há mais de 3 maridos por time. `Maze.estimativa` faz a
-  conta do trabalho de cada time (a escalação mostra e sugere a troca que equilibra), e o time mais
+  conta do trabalho de cada time (a escalação mostra e sugere a troca que equilibra; se a chance medida for de 60 x 40
+  ou pior, ela avisa e sugere sortear), e o time mais
   carregado recebe as ajudas antes (`Maze.AJUDA`); na última ajuda os maridos que faltam vêm um por vez
   e só para quem não está na frente (`Maze.naFrente`). Os maridos laterais ficam longe
   uns dos outros a pé (`ESPACO` em `src/maze.js`): antes, caíam em salas vizinhas e achar um era achar
@@ -180,6 +194,9 @@ com ajuda de uma IA. Ao adicionar sons ou imagens de terceiros, registre a licen
   da festa) e olhe o tempo de **cada** time, não só o do vencedor.
 - Ao mexer no gerador, gere milhares de sementes e confira: todos os maridos, obstáculos e itens
   presentes, e sempre há solução.
+- Rostos: `visual.rosto: 'nome'` usa o rosto desenhado do marido em todos os modos: retrato e cabeça do
+  lutador em `src/rostos.js` (gerado por `tools/rostos.py`; não edite à mão) e boneco do mapa, 24 x 24, em
+  `src/bonecos-mundo.js` (desenhado à mão). Os bonecos têm tamanhos diferentes: use `G.groomLook().esc`.
 - Bonecos: `visual: {...}` (uma linha só no arquivo do marido) é desenhado por peças em `src/bonecos.js`
   (cabelo, barba, óculos, chapéu, roupa, cores) e vira as texturas `noivo_v<i>` no `Boot`; edite pela página
   `editor/`. Sem `visual`, vale `boneco: 1..6` (prontos) ou `boneco: 'nome'` (`assets/noivo_nome.png`).

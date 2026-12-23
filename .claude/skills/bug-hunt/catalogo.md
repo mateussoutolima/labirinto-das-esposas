@@ -26,6 +26,8 @@ O risco número 1 deste jogo: voltar ao título não recria as cenas (CLAUDE.md)
 | C6 | Dado compartilhado mutado (cópia rasa do `CONFIG`, de golpes, listas, `buscar`) | `Object.assign({}, n)`, `{...cfg}` seguidos de mexer em subobjeto | V, L | MT 6 |
 | C7 | Tela inicial não lê o estado (barra cheia com vida parcial, SUPER que passa de round, placar) | HUD de cada modo no `create` | N, L | MT 5 |
 | C8 | Vazamento de memória por partida: texturas geradas (`noivo_v<i>`, lutadores), sons, tweens infinitos | `generateTexture`, `sound.add`, `repeat: -1` | N (`Macaco.comparar` depois de 3-5 ciclos) | TEC 11-15 |
+| C9 | `scene.start(chave)` sem dados: o Phaser repete os últimos dados daquela cena (o Labirinto avulso abria a tela do torneio anterior) | todo `scene.start` de cena com `create(data)`: passar `{}` | V | hunt 23/12 |
+| C10 | `this.time.now` no `create` é o da última vez em que a cena rodou: travas e prazos nascem vencidos. O `src/main.js` acerta o relógio no START; não tirar | `src/main.js`, todo `this.since` | S (`entrada.js`), N (`since - game.loop.now` ao abrir) | hunt 23/12 |
 
 ## 2. Entrada (teclado compartilhado, controles, toque)
 | ID | Falha | Onde olhar aqui | Conferir | Ref. |
@@ -124,6 +126,9 @@ O risco número 1 deste jogo: voltar ao título não recria as cenas (CLAUDE.md)
 | R4 | Troca de lado no meio do comando; atravessar o rival no canto | lado, empurrão | S | TR 14-15 |
 | R5 | Meia-lua difícil no teclado ou especial sem querer | buffer, `cmdOk` | S, E | TR 13 |
 | R6 | Retranca vence no tempo | relógio, dano na defesa | S (`luta.js` "só retranca") | TR 19 |
+| R7 | Um golpe repetido vence sozinho (vantagem na defesa contada pelo primeiro acerto, e não pelo último) | `GOLPES` com `golpes`/`ativo` longo | S (`luta.js --repetir`) | hunt 23/12 |
+| R8 | Comando que sai para quem só anda ou defende (última direção segurada, rival que troca de lado) | `achou`, `carregou`, `RECENTE` | S (`luta.js --golpes`) | hunt 23/12 |
+| R9 | Equilíbrio que só vale para uma habilidade de robô | `confrontos` | S (`luta.js --golpes`, três habilidades) | hunt 23/12 |
 
 ## 10. Áudio
 | ID | Falha | Onde olhar aqui | Conferir | Ref. |

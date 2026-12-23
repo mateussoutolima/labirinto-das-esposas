@@ -357,7 +357,7 @@
       // noivo (foto ou desenho)
       const look = G.groomLook(this, groomIdx);
       // com foto: o marido recortado e grande, apoiado no chão; sem foto: o desenho
-      const corpo = 'noivocorpo_' + groomIdx;
+      const corpo = look.desenhado ? look.portrait : 'noivocorpo_' + groomIdx;
       const temCorpo = this.textures.exists(corpo);
       const escala = temCorpo ? Math.min(180 / this.textures.get(corpo).getSourceImage().height, 220 / this.textures.get(corpo).getSourceImage().width) : look.scale + 0.1;
       const gs = this.add.image(HALF + 120, temCorpo ? 130 : 150, temCorpo ? corpo : look.portrait).setScale(escala).setData('scale', escala);

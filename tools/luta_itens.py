@@ -1,14 +1,18 @@
 """Cenário, efeitos e sons do Ringue dos Maridos.
 
-Rodar:  python3 tools/luta_itens.py
+Rodar:  python3 tools/luta_itens.py          (ou só alguns:  python3 tools/luta_itens.py energia onda)
 Gera em assets/:
-  luta_cenario_<nome>.png  5 cenários de 320x180 (o jogo amplia 3x para 960x540; os pés ficam em y=157):
-                           festa, praia, mercado, churrasco e cozinha
-  luta_cenarios_mini.png   as 5 miniaturas de 80x45 lado a lado, para a escolha do cenário
+  luta_cenario_<nome>.png  6 cenários de 320x180 (o jogo amplia 3x para 960x540; os pés ficam em y=157):
+                           festa, praia, mercado, churrasco, cozinha e areia
+  luta_cenarios_mini.png   as 6 miniaturas de 80x45 lado a lado, para a escolha do cenário
   luta_torcida.png         2 quadros de 320x56, convidados torcendo (base em y=150 na festa, praia e churrasco)
   luta_faisca.png   4 quadros de 32x32, faísca de golpe
   luta_defesa.png   4 quadros de 32x32, brilho azul de defesa
   luta_poeira.png   4 quadros de 32x16, poeira de queda e corrida
+  luta_energia.png  4 quadros de 32x32, a bola de energia em volta do projétil (voando para a direita)
+  luta_onda.png     4 quadros de 64x40, a onda do golpe de prancha (indo para a direita)
+  luta_espuma.png   4 quadros de 16x16, bolha de espuma, do miolo ao estouro
+  luta_martelo.png  16x16, o martelo
   luta_aura.png     4 quadros de 64x80, aura dourada do SUPER (atrás do lutador)
   sfx_soco, sfx_chute, sfx_defesa, sfx_whoosh, sfx_especial, sfx_ko, sfx_round (.mp3)
 Precisa de Pillow e ffmpeg. Tudo é desenhado e sintetizado aqui, sem arquivos de terceiros.
@@ -946,11 +950,154 @@ def cozinha():
     salva(im, "cozinha")
 
 
+# ---------------------------------------------------------------- praia de dia, na areia (todos de sunga)
+def areia():
+    W, H = 320, 180
+    rnd = random.Random(33)
+    im = Image.new("RGBA", (W, H))
+    ceu(im, [(46, 134, 214), (84, 172, 232), (142, 208, 240), (206, 236, 244)], 86)
+    d = ImageDraw.Draw(im)
+    px = im.load()
+    for y in range(8, 34):  # sol alto, à esquerda
+        for x in range(56, 84):
+            r = math.hypot(x - 70, y - 21)
+            if r <= 9:
+                px[x, y] = (255, 246, 190, 255)
+            elif r <= 12 and (x + y) % 2:
+                px[x, y] = (255, 236, 160, 255)
+    for (x, y, l) in [(120, 30, 40), (214, 20, 54), (286, 44, 30), (20, 52, 28)]:
+        nuvem(d, x, y, l, (252, 254, 255), (196, 222, 240))
+    # morros ao longe
+    d.polygon([(196, 86), (206, 74), (214, 58), (222, 50), (231, 52), (239, 66), (247, 78), (252, 86)], fill=(86, 128, 140))
+    d.polygon([(222, 50), (231, 52), (239, 66), (247, 78), (252, 86), (232, 86), (228, 66)], fill=(68, 108, 124))
+    d.polygon([(236, 86), (254, 72), (274, 68), (296, 74), (320, 66), (320, 86)], fill=(98, 148, 130))
+    d.polygon([(268, 86), (290, 78), (320, 72), (320, 86)], fill=(78, 126, 112))
+    # mar: fundo escuro, raso verde claro, com cristas de onda
+    for y in range(86, 127):
+        for x in range(W):
+            c = degrade([(28, 104, 176), (32, 136, 192), (54, 176, 196), (122, 214, 204)], (y - 86) / 38, x, y)
+            if (x + (y * 29) % 37) % 31 < 2 + (y - 86) // 12:
+                c = escurece(c, 1.22)
+            px[x, y] = c + (255,)
+    for (y0, fase, amp) in [(98, 0.0, 1.4), (108, 1.7, 2.0)]:
+        for x in range(W):
+            y = int(y0 + amp * math.sin(x / 17 + fase))
+            if (x + y0) % 53 < 40:
+                px[x, y] = (244, 252, 250, 255)
+                px[x, y + 1] = (170, 226, 224, 255)
+    # veleiro, prancha de stand-up e boias
+    d.polygon([(150, 88), (150, 70), (161, 87)], fill=(250, 250, 246))
+    d.polygon([(148, 88), (148, 74), (141, 87)], fill=(240, 100, 80))
+    d.polygon([(139, 89), (163, 89), (159, 93), (143, 93)], fill=(120, 70, 50))
+    for x in range(12, 126, 14):
+        d.point([(x, 103), (x + 1, 103)], fill=(250, 130, 50))
+    # espuma da beira e areia molhada
+    for x in range(W):
+        yb = int(122 + 2.2 * math.sin(x / 23) + 1.2 * math.sin(x / 7))
+        for y in range(yb, 134):
+            k = (y - yb) / max(1, 134 - yb)
+            px[x, y] = ((250, 254, 250) if y < yb + 2 else degrade([(176, 158, 120), (212, 186, 136), (236, 210, 156)], k, x, y)) + (255,)
+    # areia seca, com grãos e ondulações (mais largas perto da câmera)
+    for y in range(134, H):
+        for x in range(W):
+            c = degrade([(240, 214, 160), (246, 222, 168), (236, 206, 148)], (y - 134) / (H - 134), x, y)
+            onda = math.sin(x / (9 + (y - 134) * 0.35) + y * 0.9 + 1.4 * math.sin(x / 31))
+            if onda > 0.93:
+                c = escurece(c, 0.93)
+            px[x, y] = c + (255,)
+    for _ in range(420):
+        x, y = rnd.randrange(W), rnd.randrange(135, H)
+        px[x, y] = rnd.choice([(214, 182, 126), (255, 240, 200), (206, 172, 120)]) + (255,)
+
+    def guarda_sol(x, base, r, a, b, inclina=0):
+        d.line([(x, base), (x + inclina, base - r - 14)], fill=(236, 232, 224), width=2)
+        d.line([(x + 1, base), (x + inclina + 1, base - r - 14)], fill=(170, 164, 160))
+        cx, cy = x + inclina, base - r - 6
+        for i in range(8):
+            d.pieslice([cx - r, cy - r * 0.62, cx + r, cy + r * 0.62], 180 + i * 22.5, 180 + (i + 1) * 22.5, fill=a if i % 2 else b)
+        for i in range(-r, r + 1):  # babado
+            if (i // 3) % 2:
+                d.point((cx + i, cy + 1), fill=a if ((i + r) * 4 // r) % 2 else b)
+        d.ellipse([x - r + 2, base - 2, x + r - 2, base + 3], fill=(206, 176, 124))
+
+    def cadeira(x, y, cor, lado):
+        d.line([(x, y), (x + 7 * lado, y - 11)], fill=(240, 240, 236), width=1)
+        d.polygon([(x + 1 * lado, y - 3), (x + 7 * lado, y - 13), (x + 9 * lado, y - 12), (x + 3 * lado, y - 2)], fill=cor)
+        d.polygon([(x + 1 * lado, y - 3), (x - 9 * lado, y - 4), (x - 9 * lado, y - 2), (x + 2 * lado, y - 1)], fill=escurece(cor, 0.82))
+        d.line([(x - 8 * lado, y - 2), (x - 6 * lado, y + 2)], fill=(240, 240, 236))
+        d.line([(x + 2 * lado, y - 1), (x, y + 2)], fill=(240, 240, 236))
+
+    # barraca de coco, à direita
+    d.rectangle([254, 108, 312, 142], fill=(196, 138, 84))
+    for y in range(112, 142, 5):
+        d.line([(254, y), (312, y)], fill=(164, 110, 66))
+    d.rectangle([258, 112, 308, 124], fill=(70, 48, 44))
+    for i, x in enumerate(range(261, 306, 9)):  # cocos no balcão
+        d.ellipse([x, 118, x + 6, 124], fill=(70, 156, 74) if i % 3 else (92, 180, 88))
+        d.point((x + 2, 119), fill=(170, 224, 140))
+    d.rectangle([252, 124, 314, 127], fill=(230, 180, 116))
+    for i in range(8):  # toldo listrado
+        d.polygon([(250 + i * 8, 108), (258 + i * 8, 108), (256 + i * 7, 97), (249 + i * 7 + 3, 97)], fill=(250, 246, 236) if i % 2 else (226, 74, 66))
+        d.pieslice([250 + i * 8, 104, 258 + i * 8, 112], 0, 180, fill=(250, 246, 236) if i % 2 else (226, 74, 66))
+    d.rectangle([264, 86, 302, 96], fill=(250, 214, 90))
+    escreve(d, 275, 89, "COCO", (110, 64, 40))
+    # rede de vôlei ao fundo
+    for x in (92, 178):
+        d.rectangle([x, 100, x + 1, 138], fill=(236, 232, 224))
+        d.line([(x + 1, 101), (x + 1, 138)], fill=(150, 146, 150))
+    for y in range(103, 116, 3):
+        d.line([(93, y), (178, y)], fill=(70, 92, 120))
+    for x in range(95, 178, 4):
+        d.line([(x, 103), (x, 115)], fill=(70, 92, 120))
+    d.rectangle([93, 101, 178, 102], fill=(250, 220, 70))
+    d.rectangle([93, 115, 178, 116], fill=(250, 220, 70))
+    # guarda-sóis, cadeiras, isopor, toalha, castelo e bola
+    guarda_sol(30, 140, 25, (232, 72, 72), (252, 246, 232), 3)
+    guarda_sol(222, 138, 20, (40, 120, 200), (252, 220, 90), -2)
+    cadeira(46, 141, (60, 170, 190), 1)
+    cadeira(17, 142, (244, 150, 50), -1)
+    cadeira(236, 139, (232, 90, 130), 1)
+    d.rectangle([60, 135, 72, 142], fill=(66, 130, 210))
+    d.rectangle([59, 132, 73, 135], fill=(246, 248, 250))
+    d.polygon([(102, 140), (128, 140), (124, 144), (96, 144)], fill=(250, 170, 60))
+    for i in range(0, 26, 6):
+        d.line([(103 + i, 140), (98 + i, 144)], fill=(230, 90, 70))
+    d.rectangle([190, 132, 206, 141], fill=(224, 190, 130))
+    for x in (188, 196, 204):
+        d.rectangle([x, 127, x + 4, 141], fill=(232, 200, 142))
+        d.point([(x, 126), (x + 2, 126), (x + 4, 126)], fill=(232, 200, 142))
+        d.line([(x + 4, 127), (x + 4, 141)], fill=(200, 162, 106))
+    d.rectangle([197, 136, 199, 141], fill=(170, 130, 84))
+    d.line([(198, 126), (198, 118)], fill=(120, 84, 60))
+    d.polygon([(199, 118), (205, 120), (199, 122)], fill=(232, 72, 72))
+    d.ellipse([140, 135, 148, 143], fill=(250, 246, 236))
+    d.pieslice([140, 135, 148, 143], 200, 290, fill=(60, 110, 210))
+    d.pieslice([140, 135, 148, 143], 20, 110, fill=(250, 200, 50))
+    # a arena: fita azul na areia, em perspectiva, com bandeirinhas nos cantos
+    fita, fita2 = (36, 104, 196), (120, 178, 236)
+    d.line([(38, 147), (282, 147)], fill=fita)
+    d.line([(38, 148), (282, 148)], fill=fita2)
+    d.line([(38, 147), (6, 172)], fill=fita, width=2)
+    d.line([(282, 147), (314, 172)], fill=fita, width=2)
+    d.line([(6, 172), (314, 172)], fill=fita, width=2)
+    d.line([(6, 174), (314, 174)], fill=(206, 172, 120))
+    for x, lado in ((38, 1), (282, -1)):
+        d.line([(x, 148), (x, 134)], fill=(250, 250, 246))
+        d.polygon([(x, 134), (x + 8 * lado, 137), (x, 140)], fill=(250, 90, 70))
+    for _ in range(26):  # pegadas
+        x, y = rnd.randrange(30, 290), rnd.randrange(151, 170)
+        d.ellipse([x, y, x + 4, y + 1], fill=(216, 184, 128))
+        d.point((x + 5, y), fill=(216, 184, 128))
+    for (x, y) in [(20, 176), (250, 177), (300, 163), (12, 160)]:  # conchas e estrela-do-mar
+        d.point([(x, y), (x + 1, y), (x, y - 1)], fill=(250, 170, 150))
+    salva(im, "areia")
+
+
 def miniaturas():
-    """As 5 miniaturas lado a lado (80x45 cada, borda escura) para a escolha do cenário."""
+    """As 6 miniaturas lado a lado (80x45 cada, borda escura) para a escolha do cenário."""
     tor = Image.open(os.path.join(OUT, "luta_torcida.png")).convert("RGBA").crop((0, 0, 320, 56))
-    folha = Image.new("RGB", (400, 45))
-    for i, nome in enumerate(["festa", "praia", "mercado", "churrasco", "cozinha"]):
+    folha = Image.new("RGB", (480, 45))
+    for i, nome in enumerate(["festa", "praia", "mercado", "churrasco", "cozinha", "areia"]):
         im = CENARIOS[nome].convert("RGBA")
         if nome in COM_TORCIDA:
             im.alpha_composite(tor, (0, TORCIDA_Y - 56))
@@ -1083,6 +1230,91 @@ def aura():
     tira(frames, AW, AH).save(os.path.join(OUT, "luta_aura.png"), optimize=True)
 
 
+def energia():
+    """Bola azul com cauda, no espírito dos projéteis de jogo de luta."""
+    frames = []
+    for k in range(4):
+        im = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        for cor, r, cauda in (((30, 90, 220, 190), 13, 1), ((70, 170, 255, 220), 10, 0), ((190, 240, 255, 235), 7, -1)):
+            pts = []
+            for i in range(9):  # cauda de chama para trás, tremendo
+                x = 18 - r * 0.6 - (r + 1) * (0.55 if i % 2 else 0.05) + math.sin(k * 1.57 + i) * 1.2
+                pts.append((x if i not in (0, 8) else 18, 16 - r + i * r / 4))
+            d.polygon(pts, fill=cor)
+            d.ellipse([18 - r, 16 - r, 18 + r, 16 + r], fill=cor)
+        for i in range(5):
+            a = i * 1.26 + k * 0.8
+            d.point((round(18 + 12 * math.cos(a)), round(16 + 12 * math.sin(a))), fill=(235, 252, 255, 255))
+        frames.append(im)
+    tira(frames, 32, 32).save(os.path.join(OUT, "luta_energia.png"), optimize=True)
+
+
+def onda():
+    OW, OH = 64, 40
+    frames = []
+    for k in range(4):
+        im = Image.new("RGBA", (OW, OH), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        def topo(x):  # sobe para a frente e quebra
+            t = x / (OW - 1)
+            return OH - 4 - 24 * t ** 1.7 - 2.2 * math.sin(x * 0.45 + k * 1.57)
+        for x in range(OW - 10):
+            y = round(topo(x))
+            for yy in range(y, OH):
+                f = (yy - y) / max(1, OH - y)
+                c = (190, 244, 250) if f < 0.08 else (92, 206, 226) if f < 0.3 else (44, 150, 204) if f < 0.65 else (26, 98, 170)
+                if f > 0.12 and (x + yy * 2 + k * 3) % 13 == 0:
+                    c = (150, 230, 240)
+                d.point((x, yy), fill=c + (255,))
+        d.ellipse([OW - 32, 2, OW - 2, 32], fill=(44, 150, 204, 255))  # a crista...
+        d.ellipse([OW - 30, 4, OW - 8, 28], fill=(92, 206, 226, 255))
+        d.ellipse([OW - 27, 8, OW - 6, 32], fill=(26, 98, 170, 255))
+        d.ellipse([OW - 22, 10, OW + 8, 40], fill=(0, 0, 0, 0))  # ...aberta para a frente: o tubo
+        d.rectangle([OW - 34, OH - 7, OW - 4, OH - 1], fill=(26, 98, 170, 255))
+        rnd = random.Random(40 + k)
+        for i in range(16):  # espuma na crista e no pé
+            a = math.pi * (1.15 + i / 18)
+            x, y, r = OW - 17 + 14 * math.cos(a), 17 + 14 * math.sin(a), rnd.choice((1, 2, 2, 3))
+            d.ellipse([x - r, y - r, x + r, y + r], fill=(248, 254, 255, 255))
+        for i in range(12):
+            x, r = rnd.randint(0, OW - 4), rnd.choice((1, 2, 2))
+            d.ellipse([x - r, OH - 4 - r, x + r, OH - 4 + r], fill=(236, 250, 255, 255))
+        frames.append(im)
+    tira(frames, OW, OH).save(os.path.join(OUT, "luta_onda.png"), optimize=True)
+
+
+def espuma():
+    frames = []
+    for k in range(4):
+        im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        if k < 3:
+            r = [3, 5, 7][k]
+            d.ellipse([8 - r, 8 - r, 7 + r, 7 + r], fill=(232, 214, 160, 255))
+            d.ellipse([8 - r, 8 - r, 6 + r, 6 + r], fill=(255, 250, 232, 255))
+            d.ellipse([8 - r + 1, 8 - r + 1, 8 - r + 1 + r // 2, 8 - r + 1 + r // 2], fill=(255, 255, 255, 255))
+        else:
+            for i in range(7):
+                a = i * 0.9
+                x, y = 8 + 6 * math.cos(a), 8 + 6 * math.sin(a)
+                d.ellipse([x - 1, y - 1, x + 1, y + 1], fill=(255, 250, 232, 220))
+        frames.append(im)
+    tira(frames, 16, 16).save(os.path.join(OUT, "luta_espuma.png"), optimize=True)
+
+
+def martelo():
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rectangle([7, 6, 8, 14], fill=(176, 112, 60, 255))
+    d.line([(7, 6), (7, 14)], fill=(214, 150, 90, 255))
+    d.rectangle([3, 2, 12, 6], fill=(120, 130, 146, 255))
+    d.line([(3, 2), (12, 2)], fill=(214, 222, 232, 255))
+    d.line([(3, 6), (12, 6)], fill=(82, 90, 106, 255))
+    d.line([(3, 2), (3, 6)], fill=(168, 178, 192, 255))
+    M.outline(im).save(os.path.join(OUT, "luta_martelo.png"), optimize=True)
+
+
 # ---------------------------------------------------------------- sons
 RATE = 44100
 
@@ -1204,14 +1436,21 @@ def sons():
     grava("sfx_round", soma(*sinais), vol=0.85)
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and len(__import__("sys").argv) > 1:
+    for nome in __import__("sys").argv[1:]:
+        globals()[nome]()
+elif __name__ == "__main__":
     torcida()
-    for f in (festa, praia, mercado, churrasco, cozinha):
+    for f in (festa, praia, mercado, churrasco, cozinha, areia):
         f()
     miniaturas()
     faisca()
     defesa()
     poeira()
     aura()
+    energia()
+    onda()
+    espuma()
+    martelo()
     sons()
     print("ok")

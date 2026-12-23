@@ -5,7 +5,7 @@
 marido({
   esposa: 'Isa', // aparece no título, para o grupo dela escolher o lado
   nome: 'Nego', time: 1, foto: 'fotos/mateus-lima.png', premio: 'tocha',
-  visual: {"pele": "#e2aa82", "cabelo": "cacheado", "corCabelo": "#342420", "barba": "cheia", "corBarba": "#4e382e", "oculos": "nenhum", "chapeu": "nenhum", "corChapeu": "#d04848", "roupa": "terno", "corRoupa": "#2e2e40", "corRoupa2": "#f4f0e8", "corCalca": "#222230", "corpo": "normal", "corrente": false, "mecha": false}, // boneco por peças: edite pela página editor/
+  visual: {"rosto": "nego", "pele": "#e99d6e", "cabelo": "cacheado", "corCabelo": "#281614", "barba": "curta", "corBarba": "#684232", "oculos": "nenhum", "chapeu": "nenhum", "corChapeu": "#d04848", "roupa": "semcamisa", "corRoupa": "#2e2e40", "corRoupa2": "#fbefe4", "calca": "bermuda", "corCalca": "#0b9c8e", "pes": "descalco", "corpo": "normal", "corrente": false, "mecha": false, "tatuagem": false}, // boneco por peças: edite pela página editor/
   premioReal: 'Um sushi por conta do Nego!',
   desculpas: ['Você deixou a toalha no meu banheiro!', 'Você trouxe as coisas?', 'FUSCA AZUL!'],
   frasesDaEsposa: ['Tu usou minha toalha de novo, Mateus?!', 'Põe o fone de ouvido!', 'Cadê o controle, Mateus?', 'Ah, tá bom!'],

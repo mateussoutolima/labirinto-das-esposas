@@ -32,15 +32,23 @@
       const noivos = CONFIG.noivos.map((n, k) => Object.assign({}, n, { time: e[k] }));
       return Maze.estimativa(noivos, [0, 1], CONFIG.regras);
     },
+    // chance de vitória do Time A (%) quando a medida das simulações diz que a divisão é desigual; senão, null
+    desigual(e) {
+      const v = window.Times ? Times.medida(e) : null;
+      return v != null && Math.abs(v - 50) >= AVISO_CHANCE ? v : null;
+    },
     // a troca entre um marido só do Time A e um só do Time B que mais aproxima o trabalho dos dois
     // (mantém o número de maridos); null se nenhuma ajuda de verdade
     sugestao(e) {
       const dif = (x) => { const t = this.trabalho(x); return Math.abs(t[0] - t[1]); };
+      const longe = (x) => { const v = window.Times ? Times.medida(x) : null; return v == null ? -1 : Math.abs(v - 50); }; // -1: sem medida
+      const v0 = longe(e) < 0 ? AVISO_CHANCE : longe(e);
       let melhor = null, d0 = dif(e);
       for (let i = 0; i < e.length; i++) for (let j = 0; j < e.length; j++) {
         if (e[i] !== 1 || e[j] !== 2) continue;
         const x = e.slice(); x[i] = 2; x[j] = 1;
         const d = dif(x);
+        if (longe(x) > v0) continue; // igualar o tempo não pode afastar a chance de vitória de 50%
         if (d < d0 - 30) { d0 = d; melhor = [i, j]; }
       }
       return melhor;
@@ -49,6 +57,8 @@
   // diferença de trabalho (s) a partir da qual a tela avisa: o erro da estimativa na diferença
   // entre os times fica em ~35 s; sem o handicap das ajudas, 1,3 min a mais dava 77% x 23% no simulador
   const AVISO_S = 45;
+  // e pontos de chance de vitória longe de 50% (o sorteio parelho usa divisões até 5; a medida erra uns 3)
+  const AVISO_CHANCE = 10;
 
   // retrato em pixel art do marido (o boneco dele)
   function retrato(scene, idx, largura) {
@@ -61,9 +71,12 @@
     return { key, scale: largura / w };
   }
 
+  Escalacao.retrato = retrato;
+
   class Escalar extends Phaser.Scene {
     constructor() { super('escalacao'); }
-    create() {
+    // data.pronta: os times acabaram de ser sorteados ou escolhidos
+    create(data) {
       // a cena é reaproveitada: todo o estado é refeito aqui
       this.cameras.main.setBackgroundColor('#1a1426');
       const g = this.add.graphics();
@@ -76,11 +89,11 @@
       const n = CONFIG.noivos.length;
       this.n = n;
       this.cols = Math.min(4, Math.max(1, n));
-      this.cur = [0, Math.min(n - 1, this.cols - 1)];
+      this.cur = data && data.pronta ? [n, n] : [0, Math.min(n - 1, this.cols - 1)]; // n = no botão COMEÇAR!
       this.ultimaColuna = [null, null]; // coluna de onde cada cursor desceu até o botão
 
       txt(this, W / 2, 30, 'ESCALAÇÃO DOS MARIDOS', 20, '#ffd6e6', { pixel: true, stroke: '#702040', strokeThickness: 7 }).setOrigin(0.5);
-      txt(this, W / 2, 64, 'Onde fica cada marido? Aperte A no marido para trocar o time dele', 26, '#ffffff').setOrigin(0.5);
+      txt(this, W / 2, 64, data && data.pronta ? 'Times prontos! Para mudar, aperte A em cima de um marido' : 'Onde fica cada marido? Aperte A no marido para trocar o time dele', 26, '#ffffff').setOrigin(0.5);
       this.contagem = [0, 1].map((t) => txt(this, t === 0 ? W * 0.25 : W * 0.75, 98, '', 26, COR(t), { stroke: '#000', strokeThickness: 4 }).setOrigin(0.5));
 
       // cartões: até 4 por linha
@@ -95,6 +108,7 @@
         const img = this.add.image(x - 52, y + 4, r.key).setScale(r.scale);
         const nome = txt(this, x + 30, y - 30, noivo.nome.toUpperCase(), 11, '#ffd6e6', { pixel: true }).setOrigin(0.5);
         const esposa = txt(this, x + 30, y - 8, noivo.esposa ? '♥ ' + noivo.esposa : '', 22, '#d0c8e8').setOrigin(0.5);
+        for (const o of [nome, esposa]) if (o.width > 124) o.setScale(124 / o.width); // nome comprido cabe no cartão
         const tag = txt(this, x + 30, y + 26, '', 11, '#1a1426', { pixel: true, padding: { x: 6, y: 4 } }).setOrigin(0.5);
         bg.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.trocar(null, i));
         return { bg, img, nome, esposa, tag, x, y, w: cw, h: bg.height };
@@ -108,8 +122,8 @@
       this.msg = txt(this, W / 2, 496, '', 24, '#fff27a').setOrigin(0.5);
       this.avisoEquilibrio = false;
       // aqui o Enter é o A do time da direita (troca o marido): a dica diz quais teclas começam
-      txt(this, W / 2, 524, 'A (F ou Enter): trocar  •  Start (1 ou 2) ou COMEÇAR!: começar  •  B ou Esc: voltar', 22, '#8a80a8').setOrigin(0.5);
-      this.since = this.time.now + 300;
+      txt(this, W / 2, 524, 'A: trocar  •  Y: sortear times parelhos  •  Start ou COMEÇAR!: começar  •  B: voltar', 22, '#8a80a8').setOrigin(0.5);
+      this.since = this.time.now + (data && data.pronta ? 900 : 300); // times prontos: os cursores já estão no COMEÇAR!, dá tempo de ver
       this.atualizar();
       Music.play(this, 'musica_titulo');
     }
@@ -142,7 +156,15 @@
     voltar() {
       this.leaving = true;
       Escalacao.ultimo = this.esc.slice();
-      this.scene.start('title');
+      this.scene.start('times', {}); // sem os dados, o Phaser repetiria os do último torneio
+    }
+    // Y: outra divisão parelha ao acaso
+    sortear() {
+      this.esc = Times.sortear(false, this.esc);
+      Escalacao.ultimo = this.esc.slice();
+      if (this.cache.audio.exists('sfx_magia') && G.somLivre(this)) this.sound.play('sfx_magia', { volume: 0.3 });
+      this.msg.setText('');
+      this.atualizar();
     }
 
     atualizar() {
@@ -155,6 +177,11 @@
       if (this.msg.text && !this.avisoEquilibrio) return this.desenhar();
       let aviso = '';
       if (a && b && Math.abs(a - b) > 1) aviso = 'Um time está com bem mais maridos: a partida dele fica mais longa.';
+      // a chance medida já conta o tempo e as ajudas: vale antes do aviso de trabalho
+      else if (Escalacao.desigual(this.esc) != null) {
+        const v = Escalacao.desigual(this.esc), t = v > 50 ? 0 : 1;
+        aviso = `Times desiguais: ${NOME(t)} venceria umas ${Math.round((t ? 100 - v : v) / 10)} em cada 10 partidas. Y: sortear times parelhos.`;
+      }
       else if (a && b && Math.abs(trab[0] - trab[1]) >= AVISO_S) {
         const t = trab[0] > trab[1] ? 0 : 1, dif = Math.abs(minutos[0] - minutos[1]);
         const sug = Escalacao.sugestao(this.esc);
@@ -209,6 +236,7 @@
       if (this.leaving || time < this.since) return;
       if (Input.anyJustDown('b') || Input.keyTapped('Escape')) { this.voltar(); return; }
       if (Input.anyJustDown('start')) { this.confirmar(); return; }
+      if (Input.anyJustDown('y') || Input.keyTapped('KeyY')) { this.sortear(); return; }
       for (const t of [0, 1]) {
         const inp = Input.teams[t];
         for (const d of ['up', 'down', 'left', 'right']) if (inp.menu(d, time)) this.mover(t, d);

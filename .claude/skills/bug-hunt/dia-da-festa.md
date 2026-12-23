@@ -34,6 +34,9 @@ mudou desde o último ensaio; não marque como feito o que você não viu.
 - Ouvir: as músicas param quando a janela perde o foco? (pista A3)
 - Com os dois controles: trocar os lados com Y, montar um torneio, dar F5 no meio. Cada grupo continua
   com o seu nome e os seus pontos?
+- Ringue, com os controles da festa: cada um faz o golpe do seu marido 5 vezes de cada lado (o comando está
+  embaixo do nome). Se o de carga, a meia-volta ou o de botão repetido não sair, anotar qual.
+- Escolher os times um por vez e desligar o controle de quem está na vez: ele volta para o mesmo time?
 - Clicar fora da janela do jogo com a partida rodando: os controles continuam respondendo? (o relógio
   não para nesse caso)
 

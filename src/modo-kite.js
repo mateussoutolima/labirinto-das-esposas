@@ -14,15 +14,15 @@
 
   // quem pode velejar por um time: os maridos (os do time primeiro) e a noiva do time
   function opcoes(t) {
-    const meus = [], outros = [];
-    CONFIG.noivos.forEach((n, idx) => (n.time === t + 1 ? meus : outros).push({ tipo: 'marido', idx, nome: n.nome }));
+    const meus = [], outros = [], pode = window.Torneio && Torneio.maridos(t); // no torneio, só os do time (e o coringa)
+    CONFIG.noivos.forEach((n, idx) => (pode && !pode.includes(idx) ? [] : n.time === t + 1 ? meus : outros).push({ tipo: 'marido', idx, nome: n.nome }));
     return meus.concat(outros, [{ tipo: 'noiva', t, nome: `Noiva do ${NOME(t)}` }]);
   }
   // textura e quadro do boneco de quem veleja
   function boneco(scene, op) {
-    if (op.tipo === 'noiva') return { tex: 'noivas', frame: op.t * 10 };
+    if (op.tipo === 'noiva') return { tex: 'noivas', frame: op.t * 10, esc: 1 };
     const look = G.groomLook(scene, op.idx);
-    return { tex: look.walkTex, frame: look.base };
+    return { tex: look.walkTex, frame: look.base, esc: look.esc };
   }
   const MAPA_W = 150, MAPA_H = 94; // tamanho do mapinha no painel
   const mesmo = (a, b) => a.tipo === 'marido' && b.tipo === 'marido' && a.idx === b.idx;
@@ -43,7 +43,7 @@
       estrelas(this);
       this.ops = [opcoes(0), opcoes(1)];
       if (!Escolha.ultimo) Escolha.ultimo = { idx: [0, 0], voltas: 3 };
-      this.idx = Escolha.ultimo.idx.slice();
+      this.idx = Escolha.ultimo.idx.map((i, t) => Math.min(i, this.ops[t].length - 1)); // no torneio a lista é menor
       this.voltas = Escolha.ultimo.voltas;
       this.pronto = [false, false];
       this.leaving = false;
@@ -76,7 +76,7 @@
         const c = this.cols[t];
         const op = this.ops[t][this.idx[t]];
         const b = boneco(this, op);
-        c.spr.setTexture(b.tex, b.frame);
+        c.spr.setTexture(b.tex, b.frame).setScale(6 * b.esc);
         c.nome.setText(op.nome);
         c.status.setText(this.pronto[t] ? '✔ Pronto!' : 'A quando estiver pronto').setColor(this.pronto[t] ? '#9ee6a0' : '#8ab0d0');
       }
@@ -218,7 +218,7 @@
       this.riders = [0, 1].map((t) => {
         const b = boneco(this, data.quem[t]);
         const prancha = this.add.rectangle(0, 0, 46, 12, 0xffd24a).setStrokeStyle(2, 0x202030).setDepth(5);
-        const spr = this.add.image(0, 0, b.tex, b.frame).setScale(3).setDepth(6);
+        const spr = this.add.image(0, 0, b.tex, b.frame).setScale(3 * b.esc).setDepth(6);
         const pipa = this.add.image(0, 0, 'kite_pipa').setScale(3.2).setTint(corInt(t)).setDepth(9);
         const espuma = this.add.circle(0, 0, 26, 0xffffff, 0).setStrokeStyle(3, 0xffffff, 0.7).setDepth(4).setVisible(false);
         const nome = txt(this, 0, 0, NOME(t), 18, COR(t), { pixel: false, stroke: '#202030', strokeThickness: 4 }).setOrigin(0.5).setDepth(10);

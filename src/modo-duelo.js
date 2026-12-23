@@ -39,14 +39,16 @@
       this.ordem = Array.from({ length: this.porTime * 2 }, (_, k) => [0, 1, 1, 0][k % 4]); // A, B, B, A, A, B
       this.picks = [[], []];
       this.historico = [];
-      this.cur = [0, n - 1];
+      // no torneio, cada time escolhe entre os seus (e o coringa)
+      this.pode = [0, 1].map((t) => (window.Torneio && Torneio.maridos(t)) || null);
+      this.cur = this.pode[0] ? this.pode.map((p) => p[0]) : [0, n - 1];
       this.leaving = false;
 
       txt(this, W / 2, 34, 'DUELO DOS MARIDOS', 22, '#ffd6e6', { pixel: true, stroke: '#702040', strokeThickness: 7 }).setOrigin(0.5);
       this.banner = txt(this, W / 2, 76, '', 30, '#ffffff').setOrigin(0.5);
 
       // cartões dos maridos: 3 colunas
-      const cols = Math.min(n > 6 ? 4 : 3, n), cw = 196, ch = 176, gx = 16, gy = 14;
+      const cols = Math.min(n > 6 ? 4 : 3, n), cw = cols > 3 ? 166 : 196, ch = 176, gx = cols > 3 ? 12 : 16, gy = 14; // com 4 colunas, sobra lugar para os escolhidos dos lados
       const x0 = W / 2 - ((cols - 1) * (cw + gx)) / 2, y0 = 196;
       this.cards = CONFIG.noivos.map((noivo, i) => {
         const x = x0 + (i % cols) * (cw + gx), y = y0 + Math.floor(i / cols) * (ch + gy);
@@ -66,7 +68,7 @@
         txt(this, x, 120, NOME(t).toUpperCase(), 12, COR(t), { pixel: true }).setOrigin(0.5);
         return { x, objs: [] };
       });
-      this.ajuda = txt(this, W / 2, 524, 'A: escolher   •   B: desfazer   •   Y: times da festa   •   Esc: voltar' + (Torneio.ativo ? ' ao placar' : ' aos modos'), 22, '#8a80a8').setOrigin(0.5);
+      this.ajuda = txt(this, W / 2, 524, 'A: escolher   •   B: desfazer   •   Y: ' + this.rotuloY() + '   •   Esc: voltar' + (Torneio.ativo ? ' ao placar' : ' aos modos'), 22, '#8a80a8').setOrigin(0.5);
       this.msg = txt(this, W / 2, 494, '', 24, '#fff27a').setOrigin(0.5);
       this.since = this.time.now + 300;
       this.atualizar();
@@ -77,6 +79,7 @@
     escolher(t) {
       const i = this.cur[t];
       if (this.escolhido(i) >= 0) { this.msg.setText(`${CONFIG.noivos[i].nome} já está no ${NOME(this.escolhido(i))}!`); return; }
+      if (this.pode[t] && !this.pode[t].includes(i)) { this.msg.setText(`${CONFIG.noivos[i].nome} é do ${NOME(1 - t)} neste torneio!`); return; }
       this.picks[t].push(i);
       this.historico.push(t);
       Input.rumble(t, 120, 0.5);
@@ -84,14 +87,20 @@
       const c = this.cards[i];
       this.tweens.add({ targets: c.img, scale: c.img.scale * 1.15, duration: 120, yoyo: true });
       // o cursor de quem escolheu pula para o próximo livre
-      const livre = this.cards.findIndex((_, k) => this.escolhido(k) < 0);
-      for (const tt of [0, 1]) if (this.escolhido(this.cur[tt]) >= 0 && livre >= 0) this.cur[tt] = livre;
+      for (const tt of [0, 1]) {
+        const livre = this.cards.findIndex((_, k) => this.escolhido(k) < 0 && (!this.pode[tt] || this.pode[tt].includes(k)));
+        if (this.escolhido(this.cur[tt]) >= 0 && livre >= 0) this.cur[tt] = livre;
+      }
       this.msg.setText('');
       this.atualizar();
     }
-    desfazer() {
-      const t = this.historico.pop();
-      if (t == null) { this.voltar(); return; }
+    // cada time só desfaz a sua última escolha (com os trios prontos, qualquer um: t = undefined)
+    desfazer(t) {
+      const ult = this.historico[this.historico.length - 1];
+      if (ult == null) { this.voltar(); return; }
+      if (t == null) t = ult;
+      if (ult !== t) { this.msg.setText(`A última escolha foi do ${NOME(ult)}: só ele pode desfazer.`); return; }
+      this.historico.pop();
       const i = this.picks[t].pop();
       this.cur[t] = i;
       this.msg.setText('');
@@ -99,21 +108,24 @@
     }
     timesDaFesta() {
       const A = [], B = [];
-      CONFIG.noivos.forEach((n, i) => { if (n.time === 1) A.push(i); else if (n.time === 2) B.push(i); });
+      if (window.Torneio && Torneio.ativo && Torneio.times) Torneio.times.forEach((v, i) => { const L = v === 1 ? A : v === 2 ? B : null; if (L && L.length < this.porTime) L.push(i); });
+      else CONFIG.noivos.forEach((n, i) => { if (n.time === 1) A.push(i); else if (n.time === 2) B.push(i); });
       if (A.length !== this.porTime || B.length !== this.porTime) { this.msg.setText('Os times da festa não fecham aqui.'); return; }
       this.picks = [A, B];
       this.historico = [0, 1, 1, 0, 0, 1].slice(0, this.ordem.length);
-      this.msg.setText('Times da festa!');
+      this.msg.setText(Torneio.ativo && Torneio.times ? 'Os times do torneio!' : 'Times da festa!');
       this.atualizar();
     }
+    rotuloY() { return Torneio.ativo && Torneio.times ? 'os três do time' : 'times da festa'; }
     voltar() { this.leaving = true; this.scene.start(Torneio.volta()); }
     atualizar() {
       const t = this.vez();
       this.cards.forEach((c, i) => {
         const e = this.escolhido(i);
         c.bg.setFillStyle(e >= 0 ? 0x16111f : 0x2a2140).setStrokeStyle(3, e >= 0 ? corInt(e) : 0x5a4a80);
-        c.img.setAlpha(e >= 0 ? 0.35 : 1);
-        c.nome.setAlpha(e >= 0 ? 0.5 : 1);
+        const apagado = e >= 0 || (t != null && this.pode[t] && !this.pode[t].includes(i)); // já escolhido, ou do outro time do torneio
+        c.img.setAlpha(apagado ? 0.35 : 1);
+        c.nome.setAlpha(apagado ? 0.5 : 1);
         c.tag.setText(e >= 0 ? NOME(e).toUpperCase() : '').setBackgroundColor(e >= 0 ? COR(e) : '#00000000');
       });
       this.molduras.forEach((m, tt) => {
@@ -135,7 +147,7 @@
       } else {
         const k = this.picks[t].length + 1;
         this.banner.setText(`${NOME(t)} escolhe o ${k}º marido`).setColor(COR(t));
-        this.ajuda.setText('A: escolher   •   B: desfazer   •   Y: times da festa   •   Esc: voltar' + (Torneio.ativo ? ' ao placar' : ' aos modos'));
+        this.ajuda.setText('A: escolher   •   B: desfazer   •   Y: ' + this.rotuloY() + '   •   Esc: voltar' + (Torneio.ativo ? ' ao placar' : ' aos modos'));
       }
     }
     update(time) {
@@ -149,7 +161,7 @@
         return;
       }
       const inp = Input.teams[t];
-      if (inp.justDown('b')) { this.desfazer(); return; }
+      for (const tt of [t, 1 - t]) if (Input.teams[tt].justDown('b')) { this.desfazer(tt); return; }
       const n = this.cards.length, cols = Math.min(n > 6 ? 4 : 3, n);
       let i = this.cur[t];
       if (inp.menu('left', time) && i % cols > 0) i--;
@@ -479,6 +491,15 @@
       s.clearTint();
     }
 
+    // ponto do rosto (olhos ou boca) do marido em campo, na tela; sem rosto desenhado, o lugar de sempre
+    noRosto(t, parte) {
+      const n = CONFIG.noivos[R.ativo(this.d, t).idx], P = POS[t];
+      const r = n.visual && window.Rostos && window.Rostos[n.visual.rosto];
+      if (!r) return { x: P.x, y: P.y + (parte === 'olhos' ? -12 : 26) };
+      const e = this.spr[t].getData('scale') || 3;
+      return { x: P.x + (r[parte][0] - 32) * e * (t === 0 ? -1 : 1), y: P.y + (r[parte][1] - 32) * e }; // o do Time A aparece espelhado
+    }
+
     // ---------------------------------------------------------------- animações dos golpes
     async animar(de, g) {
       const para = 1 - de;
@@ -518,18 +539,39 @@
             this.tweens.add({ targets: p, scale: 1.4, angle: 180, duration: 300, delay: i * 60, yoyo: true });
           }
           s.setTint(0xfff6c0);
+          if (g.dentes) { // o brilho no dente
+            const b = this.noRosto(de, 'boca');
+            const d = this.add.star(b.x + 8 * dir, b.y - 4, 4, 4, 22, 0xffffff).setStrokeStyle(2, 0xfff27a).setDepth(31).setScale(0);
+            pts.push(d);
+            this.tweens.add({ targets: d, scale: 1.8, angle: 180, duration: 420, delay: 120, yoyo: true });
+          }
           await wait(this, 1000);
           s.clearTint(); pts.forEach((p) => p.destroy()); break;
         }
         case 'raio': {
-          const gr = this.add.graphics().setDepth(30);
+          // o raio sai de algum lugar: dos óculos, que caem no rosto, ou da camisa, que acende no peito
+          const P = g.de === 'olhos' ? this.noRosto(de, 'olhos') : { x: A.x + 4 * dir, y: A.y + 44 };
+          let o = null;
+          if (g.item && g.de === 'olhos') {
+            o = item(g.item, P.x, P.y - 90, 4).setFlipX(dir < 0);
+            await tw({ targets: o, y: P.y, duration: 280, ease: 'Bounce.easeOut' });
+          } else if (g.item) {
+            o = item(g.item, P.x, P.y, 2).setAlpha(0);
+            await tw({ targets: o, scale: 6.5, alpha: 1, duration: 260, ease: 'Back.easeOut' });
+            s.setTint(g.cor);
+          }
+          const brilho = this.add.star(P.x + 14 * dir, P.y - 6, 4, 4, 20, 0xffffff).setDepth(32).setScale(0);
+          await tw({ targets: brilho, scale: 1.8, angle: 90, duration: 160 });
+          const gr = this.add.graphics().setDepth(31);
           for (let i = 0; i < 4; i++) {
-            gr.clear().lineStyle(14 - i * 2, g.cor || 0xffffff, 0.9).lineBetween(A.x + 30 * dir, A.y - 40, B.x, B.y - 20);
-            gr.lineStyle(4, 0xffffff, 1).lineBetween(A.x + 30 * dir, A.y - 40, B.x, B.y - 20);
+            gr.clear().lineStyle(14 - i * 2, g.cor || 0xffffff, 0.9).lineBetween(P.x, P.y, B.x, B.y - 20);
+            gr.lineStyle(4, 0xffffff, 1).lineBetween(P.x, P.y, B.x, B.y - 20);
             await wait(this, 90);
             gr.clear(); await wait(this, 50);
           }
-          gr.destroy(); break;
+          gr.destroy(); brilho.destroy(); s.clearTint();
+          if (o) { await tw({ targets: o, alpha: 0, duration: 160 }); o.destroy(); }
+          break;
         }
         case 'chuva': { // pratos caem do alto
           const ps = [];
@@ -580,7 +622,8 @@
         }
         case 'come': {
           const o = item(g.item, A.x + 110 * dir, A.y + 60, 5);
-          await tw({ targets: o, x: A.x, y: A.y - 10, scale: 1, duration: 600, ease: 'Quad.easeIn' });
+          const b = this.noRosto(de, 'boca');
+          await tw({ targets: o, x: b.x, y: b.y, scale: 1.4, duration: 600, ease: 'Quad.easeIn' });
           o.destroy();
           await this.animar(de, { anim: 'brilho' });
           break;

@@ -216,7 +216,32 @@ bordas são paredes (o canto). Nos cenários abertos, a torcida de convidados pu
 | → ↓ ↘ + A | golpe para cima (anti-aéreo) |
 | ↓ ↙ ← + B | investida |
 | ↓ ↘ → ↓ ↘ → + A | SUPER (com a barra cheia) |
+| o comando do golpe próprio | cada marido tem um; aparece na escolha, embaixo do nome durante a luta e na pausa ("Ver os golpes") |
 | Start | pausa |
+
+**Golpes próprios.** Além dos especiais de todos, cada marido tem um golpe só dele, com o comando de um
+clássico dos jogos de luta. Só sai pelo comando (o botão Especial não o faz). As regras estão em
+`GOLPES` e `ASSINATURAS` (`src/luta-regras.js`), os desenhos em `porProprio`, `moverProprio` e
+`corpoProprio` (`src/modo-luta.js`). Um marido novo, sem entrada em `ASSINATURAS`, ganha a voadora.
+
+| Golpe | Comando | Como é |
+|---|---|---|
+| surfe | carga: segure ← (0,8 s), → + B | atravessa a tela e derruba; na defesa, fica exposto |
+| espuma | ← ↙ ↓ ↘ → + A | jato parado e comprido, 3 acertos |
+| martelo | A bem rápido (6 vezes em 0,7 s); recarga de 3 s | 5 acertos curtos, avançando devagar |
+| mortal | carga: segure ↓ (0,6 s), ↑ + B | chute para cima; o melhor contra quem pula |
+| cortada | ↓ ↘ → + B | bola por cima: só em pé defende |
+| ciclo | → ↘ ↓ ↙ ← + A, colado | agarrão que não dá para defender nem escapar; pule ou bata antes |
+| sumico | → ↓ ↘ + B | some e reaparece atrás do rival, chutando |
+| voadora | ↓ ↘ → + B | avança chutando |
+
+As diagonais podem ficar de fora, e as setas da tela viram quando o lutador troca de lado. O ← da
+espuma tem de ser curto: quem estava defendendo e faz ↓↘→ solta o projétil. O mortal ainda sai no
+comecinho do pulo, porque o ↑ vem junto com o B. O botão tem de vir até 22 quadros depois da última seta
+(`RECENTE`): quem só está andando e chuta quer o chute. Para repetir o martelo é preciso bater de novo
+depois que ele acaba (os apertos durante o golpe não contam) e esperar a recarga. Isso vale também para os
+especiais de todos: seta segurada há muito tempo é alguém andando, não um comando. O botão pode vir até 3
+quadros antes da última seta: o soco ou chute que mal começou vira o especial.
 
 Os comandos de meia-lua dão o dano cheio; o botão Especial dá 20% menos (como o "modern" dos
 jogos atuais): quem não sabe fazer o comando joga, quem sabe ganha um pouco. Pelo botão, o projétil
@@ -246,12 +271,12 @@ fica guardado por 9 quadros (o relógio da luta para durante o impacto), a dire�
 quando o botão foi apertado, e o outro botão até 3 quadros depois de um soco ou chute vira agarrão.
 A barra de SUPER enche dando golpes (e um pouco apanhando).
 
-**Lutadores.** Todos com os mesmos números (o equilíbrio é o mesmo para todos); o que muda é o
-visual (o `visual` do marido, desenhado de lado em `src/lutadores.js`) e o tema dos especiais: o
+**Lutadores.** Todos com a mesma vida, os mesmos passos e os mesmos golpes comuns; o que muda é o
+golpe próprio (equilibrado pelo simulador), o visual (o `visual` do marido, desenhado de lado em `src/lutadores.js`) e o tema dos especiais: o
 projétil usa o desenho do golpe certeiro do Duelo (fusca, panela, skate...) e o nome dos golpes vem
 de lá.
 
-**Imagens e sons** (`tools/luta_itens.py`): os 5 cenários e as miniaturas, a torcida, faíscas de golpe e de defesa, poeira e os sons
+**Imagens e sons** (`tools/luta_itens.py`): os 6 cenários (num deles, a areia da praia, todos lutam de sunga) e as miniaturas, a torcida, faíscas de golpe e de defesa, poeira e os sons
 de soco, chute, defesa, especial e K.O.
 
 **Simulador** (`node tools/luta.js [lutas]`): robôs lutam com as regras reais. Mostra a duração dos
@@ -260,8 +285,16 @@ infinito, nenhum passa de 40% da vida) e a tabela de quadros de cada golpe (vant
 Também joga "gente que só faz uma coisa" (só apertar tudo, só retranca, só Especial, só pular)
 contra o robô, e avisa se algum lutador ficou preso num estado. Hoje: rounds de ~33 s, partida de
 ~1 min 40 s, lados 50% x 50% (mil lutas), maior combo 32% da vida (o SUPER), o robô que defende e
-reage melhor vence ~88%, quem só aperta tudo vence ~36% e as outras estratégias de uma coisa só,
-quase nunca.
+reage melhor vence ~80%, quem só aperta tudo vence ~20% e as outras estratégias de uma coisa só,
+quase nunca. `node tools/luta.js --golpes [lutas]` confere os golpes próprios: os comandos com dedos de
+gente (rápidos, lentos, sem as diagonais, dos dois lados) e cada confronto, com robôs fracos, médios e bons
+(0,35, 0,6 e 0,85). Metas: a média de cada marido entre 45% e 55%, nenhum confronto pior que 65 x 35, e em
+cada habilidade a média a até 10 pontos de 50% (15 entre os robôs muito bons, onde o mortal rende menos e
+o ciclo, mais). Hoje, com 100 lutas por confronto e habilidade: médias de 45% a 52%, pior confronto
+62 x 38. `node tools/luta.js --repetir [lutas]` confere quem só repete um golpe, ou só anda apertando A:
+ninguém pode passar de ~75% contra nenhum dos robôs (sem isso, o martelo já venceu 100% assim). Ele também
+põe dois novatos frente a frente, batendo num botão só: ter um golpe próprio não pode dar mais de ~75%. O martelo é
+o que chega perto (74% para quem bate muito rápido); enfraquecê-lo mais o derruba contra quem sabe jogar.
 
 **Referências.** A dinâmica segue o que os jogos de luta fazem (quadros de preparo, ativos e
 recuperação; atordoamento maior no acerto que na defesa; pausa de impacto; dano decrescente; botão
@@ -269,6 +302,19 @@ fácil com 20% menos dano, como os controles "modern"). Os números de buffer, c
 golpes e janela do agarrão foram comparados com o Sakuga-Engine (licença MIT,
 github.com/NoisyChain/Sakuga-Engine). Nenhum código, desenho, som ou personagem de jogo comercial foi
 usado: os clones de jogos famosos que existem no GitHub não têm licença e usam arte da Capcom.
+
+## Formação dos times
+
+Antes do Labirinto e do Torneio, a tela `times` (`src/times.js`) oferece três jeitos de dividir os maridos:
+**sorteio parelho**, **um por vez** (um time sorteado começa, e os dois se alternam; B desfaz) e **à mão** (no
+Torneio, os times da festa). Com número ímpar de maridos sobra um: fora do Labirinto, ele é o coringa do
+Torneio, que os dois times podem usar.
+
+**Sorteio.** Escolhe ao acaso entre as divisões mais parelhas, sem repetir a anterior. A nota é o desvio de
+50% nas vitórias do Labirinto simulado, medido para cada divisão (`tools/forca.js` →
+`src/times-medida.js`); o tempo estimado das jornadas também entra, para a escalação não avisar que os times
+estão desiguais. No Torneio somam-se as manias do Mercado e a força no Duelo. Só o tempo das jornadas não
+bastava: havia divisões com o mesmo tempo estimado e 39% x 61% de vitórias.
 
 ## Torneio
 

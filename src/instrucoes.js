@@ -33,9 +33,10 @@
     },
     ringue: {
       objetivo: [
-        'Luta de videogame, um marido contra o outro: melhor de 3 rounds, 60 segundos cada.',
-        'Segure para trás para defender (agachado defende a rasteira). Especiais tiram um pouco mesmo na defesa.',
-        'Encha a barra de SUPER batendo e solte o golpe mais forte. Comando de meia-lua (↓↘→ + A) dá mais dano que o botão Especial.',
+        'Um contra um: melhor de 3 rounds de 60 segundos.',
+        'Segure para trás para defender (agachado defende a rasteira).',
+        'Cada marido tem um golpe só dele. O comando fica embaixo do nome, e a lista toda está na pausa.',
+        'Golpe por comando (↓↘→ + A) bate mais forte que pelo botão Especial.',
       ],
       comandos: [['Direcional', 'andar, pular, agachar; para trás defende'], ['A / B', 'soco / chute'], ['A + B colado', 'agarrão (e escapar dele)'], ['Especial (X)', 'parado: projétil'], ['X + direção', 'frente, cima ou baixo (SUPER)'], ['Start', 'pausar']],
     },

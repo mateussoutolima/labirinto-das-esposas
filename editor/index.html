@@ -98,7 +98,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:18px;background:#0d0916;
   const maridos = [...html.matchAll(/<script src="(maridos\/[^"]+\.js)"><\/script>/g)].map((m) => m[1]);
   await carregar('../config.js');
   for (const m of maridos) await carregar('../' + m);
-  for (const s of ['src/bonecos.js', 'src/duelo-regras.js', 'src/mercado-regras.js']) await carregar('../' + s);
+  for (const s of ['src/rostos.js', 'src/bonecos-mundo.js', 'src/bonecos.js', 'src/duelo-regras.js', 'src/mercado-regras.js']) await carregar('../' + s);
 
   // dá para gravar? (só com python3 tools/servidor.py)
   let servidor = false;
@@ -121,11 +121,14 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:18px;background:#0d0916;
   // animação de andar num canvas: direção 0 frente, 1 costas, 2 direita, 3 esquerda
   const animados = new Set();
   function andando(visual, escala, dir) {
-    const cv = el('canvas', { width: 16 * escala, height: 16 * escala, 'aria-hidden': 'true' });
+    const lado = Bonecos.quadroDe(visual).frameWidth, px = lado * Math.max(1, Math.round((16 * escala) / lado)); // 16 ou 24 px por quadro, sempre ampliado por inteiro
+    const cv = el('canvas', { width: px, height: px, 'aria-hidden': 'true' });
     cv._v = visual; cv._dir = dir; cv._e = escala;
     animados.add(cv);
     return cv;
   }
+  // retrato perto do tamanho pedido (o desenhado tem 64 px; o por peças, 48)
+  const retrato = (v, px) => Bonecos.retrato(v, Math.max(1, Math.round(px / (v.rosto !== 'pecas' ? 64 : 48))));
   const SEQ = [[4, 0, 5, 0], [6, 1, 7, 1], [8, 2, 9, 2], [8, 2, 9, 2]];
   let passo = 0;
   const folhas = new Map(); // desenho de cada visual (a chave é o visual em texto: muda junto com a edição)
@@ -141,7 +144,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:18px;background:#0d0916;
       const q = SEQ[cv._dir][passo % 4];
       ctx.save();
       if (cv._dir === 3) { ctx.translate(cv.width, 0); ctx.scale(-1, 1); }
-      ctx.drawImage(f, q * 16, 0, 16, 16, 0, 0, cv.width, cv.height);
+      ctx.drawImage(f, q * f.height, 0, f.height, f.height, 0, 0, cv.width, cv.height);
       ctx.restore();
     }
   }
@@ -155,7 +158,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:18px;background:#0d0916;
     CONFIG.noivos.forEach((n, i) => {
       const v = Bonecos.normalizar(n.visual);
       const [tn, tc] = nomeTime(n);
-      const fig = el('div', { class: 'fig' }, Bonecos.retrato(v, 3), andando(v, 4, 0));
+      const fig = el('div', { class: 'fig' }, retrato(v, 140), andando(v, 4, 0));
       let c_foto = null;
       if (n.foto) c_foto = (el('img', { class: 'foto', src: '../' + n.foto, alt: 'Foto do ' + n.nome }));
       const c = el('button', { class: 'marido' + (atual && atual.i === i ? ' sel' : ''), type: 'button', onclick: () => abrir(i) },
@@ -184,14 +187,15 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:18px;background:#0d0916;
     const { n, v } = atual;
     const palco = el('div', { class: 'palco' });
     const desenharPalco = () => {
-      palco.replaceChildren(Bonecos.retrato(v, 5), el('div', { class: 'anda' },
+      palco.replaceChildren(retrato(v, 240), el('div', { class: 'anda' },
         el('div', {}, andando(v, 6, 0), andando(v, 6, 1)), el('div', {}, andando(v, 6, 3), andando(v, 6, 2))));
       desenhar();
     };
+    const porPecas = v.rosto === 'pecas'; // com o rosto desenhado, cabelo, barba, óculos e chapéu não mudam nada
     const alterou = () => { desenharPalco(); barra(); $('#msg').textContent = ''; $('#codigo').style.display = 'none'; };
 
     const sel = (chave, rotulo) => el('label', {}, rotulo, (() => {
-      const s = el('select', { onchange: (e) => { v[chave] = e.target.value; alterou(); } });
+      const s = el('select', { onchange: (e) => { v[chave] = e.target.value; if (chave === 'rosto') { montar(); return; } alterou(); } });
       for (const [k, txt] of Object.entries(O[chave])) { const o = el('option', { value: k }, txt); if (v[chave] === k) o.selected = true; s.append(o); }
       return s;
     })());
@@ -234,14 +238,18 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:18px;background:#0d0916;
       palco,
       el('h3', {}, 'VISUAL'),
       el('div', { class: 'campos' },
-        el('label', { style: 'grid-column:1/-1' }, 'Pele', peles),
-        sel('cabelo', 'Cabelo'), cor('corCabelo', 'Cor do cabelo'),
-        sel('barba', 'Barba'), cor('corBarba', 'Cor da barba'),
-        sel('oculos', 'Óculos'), sel('corpo', 'Corpo'),
-        sel('chapeu', 'Chapéu'), cor('corChapeu', 'Cor do chapéu'),
+        sel('rosto', 'Rosto'), sel('corpo', 'Corpo'),
+        ...(porPecas ? [el('label', { style: 'grid-column:1/-1' }, 'Pele', peles),
+          sel('cabelo', 'Cabelo'), cor('corCabelo', 'Cor do cabelo'),
+          sel('barba', 'Barba'), cor('corBarba', 'Cor da barba'),
+          sel('oculos', 'Óculos'), marca('mecha', 'Mecha grisalha'),
+          sel('chapeu', 'Chapéu'), cor('corChapeu', 'Cor do chapéu')]
+          : [el('div', { style: 'grid-column:1/-1;font-size:20px;color:var(--soft)' }, 'Rosto desenhado a partir do retrato (tools/rostos.py): cabelo, barba e óculos vêm prontos. Para mexer neles, escolha "Montado por peças".')]),
         sel('roupa', 'Roupa'), cor('corRoupa', 'Cor da roupa'),
-        cor('corRoupa2', 'Cor das listras'), cor('corCalca', 'Cor da calça'),
-        marca('corrente', 'Corrente no pescoço'), marca('mecha', 'Mecha grisalha')),
+        cor('corRoupa2', 'Cor das listras e barras'), sel('calca', 'Calça'),
+        cor('corCalca', 'Cor da calça'), sel('pes', 'Pés'),
+        marca('corrente', 'Corrente no pescoço'), marca('tatuagem', 'Tatuagem no braço')),
+      el('p', { style: 'font-size:20px;color:var(--soft);margin:10px 0 0' }, porPecas ? 'Bermuda, pés, corpo magro e tatuagem só aparecem no lutador do Ringue.' : 'O retrato grande já vem vestido: a roupa daqui muda o boneco do mapa e o lutador do Ringue.'),
       el('div', { class: 'acoes' },
         el('button', { type: 'button', onclick: copiar }, 'Copiar código')),
       el('div', { id: 'msg', role: 'status' }),

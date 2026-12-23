@@ -4,7 +4,7 @@
 marido({
   esposa: 'Sachi', // aparece no título, para o grupo dela escolher o lado
   nome: 'Castelo', time: 1, foto: 'fotos/matheus.png', premio: 'bussola', premioReal: 'Uma dança com o Matheus!',
-  visual: {"pele": "#f0c4a6", "cabelo": "ondulado", "corCabelo": "#6e4c34", "barba": "cavanhaque", "corBarba": "#a8a4a0", "oculos": "redondo", "chapeu": "nenhum", "corChapeu": "#d04848", "roupa": "camiseta", "corRoupa": "#28262e", "corRoupa2": "#f4f0e8", "corCalca": "#3e64a8", "corpo": "normal", "corrente": false, "mecha": true}, // boneco por peças: edite pela página editor/
+  visual: {"rosto": "castelo", "pele": "#f9b27e", "cabelo": "ondulado", "corCabelo": "#7a5a48", "barba": "bigode", "corBarba": "#241a18", "oculos": "redondo", "chapeu": "nenhum", "corChapeu": "#d04848", "roupa": "camiseta", "corRoupa": "#332e3c", "corRoupa2": "#f4f0e8", "calca": "comprida", "corCalca": "#3e64a8", "pes": "tenis", "corpo": "normal", "corrente": false, "mecha": true, "tatuagem": false}, // boneco por peças: edite pela página editor/
   desculpas: ['Foi sem querer!', 'Tava tudo misturado!', 'Achei que era uma toalha!', 'Mas ficou limpinho, né?'],
   aventura: [
     { narrador: 'Uma amiga em comum resolveu juntar os dois. A Sachi chama o Matheus pra sair...' },

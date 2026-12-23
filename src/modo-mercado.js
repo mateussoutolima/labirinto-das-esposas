@@ -17,14 +17,14 @@
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
   function opcoes(t) {
-    const meus = [], outros = [];
-    CONFIG.noivos.forEach((n, idx) => (n.time === t + 1 ? meus : outros).push({ tipo: 'marido', idx, nome: n.nome }));
+    const meus = [], outros = [], pode = window.Torneio && Torneio.maridos(t); // no torneio, só os do time (e o coringa)
+    CONFIG.noivos.forEach((n, idx) => (pode && !pode.includes(idx) ? [] : n.time === t + 1 ? meus : outros).push({ tipo: 'marido', idx, nome: n.nome }));
     return meus.concat(outros, [{ tipo: 'noiva', t, nome: `Noiva do ${NOMET(t)}` }]);
   }
   function boneco(scene, op) {
-    if (op.tipo === 'noiva') return { tex: 'noivas', base: op.t * 10 };
+    if (op.tipo === 'noiva') return { tex: 'noivas', base: op.t * 10, esc: 1 };
     const look = G.groomLook(scene, op.idx);
-    return { tex: look.walkTex, base: look.base };
+    return { tex: look.walkTex, base: look.base, esc: look.esc };
   }
   const mesmo = (a, b) => a.tipo === 'marido' && b.tipo === 'marido' && a.idx === b.idx;
   const maniaDe = (op) => (op.tipo === 'marido' ? R.maniaDe(CONFIG.noivos[op.idx].nome) : null);
@@ -42,7 +42,7 @@
       for (let i = 0; i < 60; i++) { g.fillStyle(0xd0ffd0, Math.random() * 0.5 + 0.2); g.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
       this.ops = [opcoes(0), opcoes(1)];
       if (!Escolha.ultimo) Escolha.ultimo = { idx: [0, 0], itens: 6 };
-      this.idx = Escolha.ultimo.idx.slice();
+      this.idx = Escolha.ultimo.idx.map((i, t) => Math.min(i, this.ops[t].length - 1)); // no torneio a lista é menor
       this.itens = Escolha.ultimo.itens;
       this.memoria = !!Escolha.ultimo.memoria; // lista de memória: só aparece no começo
       this.pronto = [false, false];
@@ -73,7 +73,7 @@
         const c = this.cols[t];
         const op = this.ops[t][this.idx[t]];
         const b = boneco(this, op);
-        c.spr.setTexture(b.tex, b.base);
+        c.spr.setTexture(b.tex, b.base).setScale(Math.round(7 * b.esc)); // inteira: pixels iguais
         c.nome.setText(op.nome);
         const m = maniaDe(op);
         c.mania.setText(m ? (m.tipo === 'esquece' ? 'Mania: vive esquecendo a lista...' : 'Mania: não resiste a um gatinho...') : '');
@@ -147,7 +147,7 @@
         const op = data.quem[t];
         const b = boneco(this, op);
         const [cx, cy] = ent[R.LARGADA[t]];
-        const spr = this.add.sprite(cx * T + 8, cy * T + 8, b.tex, b.base + 1).setDepth(10);
+        const spr = this.add.sprite(cx * T + 8, cy * T + 8, b.tex, b.base + 1).setDepth(10).setScale(b.esc);
         const marca = this.add.triangle(0, 0, 0, 0, 8, 0, 4, 5, corInt(t)).setDepth(12);
         const mania = maniaDe(op);
         return {

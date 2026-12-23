@@ -52,7 +52,7 @@
       this.grooms = mz.grooms.map((g) => {
         const look = G.groomLook(this, g.idx);
         const base = look.base;
-        const s = this.add.sprite(g.x * TILE + 8, g.y * TILE + 6, look.walkTex, base).setDepth(4);
+        const s = this.add.sprite(g.x * TILE + 8, g.y * TILE + 6, look.walkTex, base).setDepth(4).setScale(look.esc);
         this.faceSprite(s, g.facing, base);
         return { ...g, sprite: s, base, done: false, busy: false };
       });
