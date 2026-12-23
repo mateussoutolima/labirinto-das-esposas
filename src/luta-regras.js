@@ -51,21 +51,21 @@
     super: { pose: ['super', 'investida'], especial: true, super: true, ini: 6, ativo: 24, rec: 38, dano: 64, golpes: 5, intervalo: 5, atord: 24, bloq: 14, nivel: 'medio', empurra: 14, derruba: true, parada: 6, vx: 10, invul: [1, 12], congela: 45, caixa: { x: 10, y: -210, w: 90, h: 150 }, superGanho: 0, som: 'chute' },
     // golpes próprios (assinatura), um por marido
     // surfe: atravessa a tela; quem defende pune
-    surfe: { pose: ['preparo', 'preparo'], especial: true, assina: true, ini: 9, ativo: 26, rec: 20, dano: 100, bloq: 13, para: true, nivel: 'medio', empurra: 44, derruba: true, parada: 11, vx: 12, caixa: { x: 0, y: -190, w: 78, h: 180 }, superGanho: 60, som: 'chute' },
+    surfe: { pose: ['preparo', 'preparo'], especial: true, assina: true, ini: 12, ativo: 26, rec: 20, dano: 98, bloq: 15, para: true, nivel: 'medio', empurra: 44, derruba: true, parada: 11, vx: 12, caixa: { x: 0, y: -190, w: 78, h: 180 }, superGanho: 60, som: 'chute' },
     // espuma: um jato parado, comprido, de 3 acertos
-    espuma: { pose: ['lancar', 'lancar'], especial: true, assina: true, ini: 14, ativo: 18, rec: 24, dano: 36, golpes: 3, intervalo: 6, atord: 20, bloq: 14, nivel: 'medio', empurra: 16, derruba: true, parada: 5, caixa: { x: 34, y: -190, w: 190, h: 84 }, superGanho: 22, som: 'soco' },
+    espuma: { pose: ['lancar', 'lancar'], especial: true, assina: true, ini: 14, ativo: 18, rec: 24, dano: 32, golpes: 3, intervalo: 6, atord: 20, bloq: 14, nivel: 'medio', empurra: 16, derruba: true, parada: 5, caixa: { x: 34, y: -190, w: 190, h: 84 }, superGanho: 22, som: 'soco' },
     // martelo: muitos golpes curtos, avançando devagar (o dano cai dentro do combo)
-    martelo: { pose: ['socoPrep', 'soco'], alterna: true, especial: true, assina: true, ini: 4, ativo: 25, rec: 12, dano: 37, golpes: 5, intervalo: 6, atord: 18, bloq: 17, nivel: 'medio', empurra: 8, derruba: true, parada: 4, vx: 1.6, caixa: { x: 10, y: -200, w: 104, h: 110 }, superGanho: 12, som: 'soco' },
+    martelo: { pose: ['socoPrep', 'soco'], alterna: true, especial: true, assina: true, ini: 4, ativo: 25, rec: 22, dano: 42, golpes: 5, intervalo: 6, atord: 18, bloq: 17, nivel: 'medio', empurra: 16, derruba: true, parada: 4, vx: 1.6, caixa: { x: 10, y: -200, w: 104, h: 110 }, superGanho: 12, som: 'soco' },
     // mortal: chute dando um mortal para trás; o melhor contra quem pula
-    mortal: { pose: ['agachado', 'chute'], especial: true, assina: true, ini: 4, ativo: 13, rec: 38, dano: 75, bloq: 16, nivel: 'medio', empurra: 34, derruba: true, parada: 12, invul: [1, 4], vy: -13.5, vx: 0.8, caixa: { x: -10, y: -250, w: 112, h: 200 }, superGanho: 60, som: 'chute' },
+    mortal: { pose: ['agachado', 'chute'], especial: true, assina: true, ini: 4, ativo: 13, rec: 18, dano: 74, bloq: 21, nivel: 'medio', empurra: 34, derruba: true, parada: 12, invul: [1, 4], vy: -13.5, vx: 0.8, caixa: { x: -10, y: -250, w: 112, h: 200 }, superGanho: 60, som: 'chute' },
     // cortada: a bola sobe e cai; quem defende agachado apanha
-    cortada: { pose: ['lancar', 'socoAr'], especial: true, assina: true, ini: 15, ativo: 1, rec: 33, dano: 70, atord: 20, bloq: 14, nivel: 'alto', empurra: 30, parada: 8, lanca: { vx: 5.4, vy: -7, g: 0.36, y: -200, w: 38, h: 38, dur: 200 }, superGanho: 60, som: 'chute' },
+    cortada: { pose: ['lancar', 'socoAr'], especial: true, assina: true, ini: 15, ativo: 1, rec: 33, dano: 80, atord: 20, bloq: 14, nivel: 'alto', empurra: 30, parada: 8, lanca: { vx: 5.4, vy: -7, g: 0.36, y: -200, w: 38, h: 38, dur: 200 }, superGanho: 60, som: 'chute' },
     // ciclo: agarrão que não dá para defender nem escapar; só pulando ou batendo antes
-    ciclo: { pose: ['agarra', 'agarra'], especial: true, assina: true, ini: 5, ativo: 2, rec: 32, dano: 160, alcance: 150, agarra: true, semEscape: true, superGanho: 60, som: 'chute' },
+    ciclo: { pose: ['agarra', 'agarra'], especial: true, assina: true, ini: 5, ativo: 2, rec: 32, dano: 154, alcance: 142, agarra: true, semEscape: true, superGanho: 60, som: 'chute' },
     // sumico: some e reaparece atrás do rival, chutando
-    sumico: { pose: ['preparo', 'chute'], especial: true, assina: true, ini: 28, ativo: 4, rec: 24, dano: 84, atord: 20, bloq: 13, nivel: 'medio', empurra: 34, parada: 10, invul: [5, 18], some: [7, 18], caixa: { x: 10, y: -176, w: 124, h: 56 }, superGanho: 60, som: 'chute' },
+    sumico: { pose: ['preparo', 'chute'], especial: true, assina: true, ini: 28, ativo: 4, rec: 24, dano: 75, atord: 20, bloq: 13, nivel: 'medio', empurra: 34, parada: 10, invul: [5, 18], some: [7, 18], caixa: { x: 10, y: -176, w: 124, h: 56 }, superGanho: 60, som: 'chute' },
     // voadora: para quem ainda não tem golpe próprio
-    voadora: { pose: ['chutePrep', 'chuteAr'], especial: true, assina: true, ini: 12, ativo: 14, rec: 20, dano: 95, atord: 22, bloq: 13, para: true, nivel: 'medio', empurra: 40, parada: 10, vx: 8, caixa: { x: 14, y: -180, w: 80, h: 110 }, superGanho: 60, som: 'chute' },
+    voadora: { pose: ['chutePrep', 'chuteAr'], especial: true, assina: true, ini: 12, ativo: 14, rec: 20, dano: 104, atord: 22, bloq: 13, para: true, nivel: 'medio', empurra: 40, parada: 10, vx: 8, caixa: { x: 14, y: -180, w: 80, h: 110 }, superGanho: 60, som: 'chute' },
   };
   // o golpe próprio de cada marido: nome e desenhos para a tela, e o comando (parecido com o do golpe
   // clássico que o inspirou) como aparece na tela, para quem olha para a direita
@@ -82,6 +82,7 @@
   const assinaturaDe = (nome) => (Object.prototype.hasOwnProperty.call(ASSINATURAS, nome) ? ASSINATURAS[nome] : SEM_ASSINATURA);
   const CARGA = 36; // quadros segurando a direção nos golpes de carga (0,6 s)
   const SOLTA = 14; // depois de soltar, quadros para a direção contrária e para o botão
+  const RECENTE = 22; // o botão vem até tantos quadros depois de chegar na última direção do comando
   const TOQUES = { n: 4, janela: 48 }; // apertos de A do martelo, em quantos quadros
   // dano dos especiais feitos pelo botão Especial (o comando de meia-lua dá o dano cheio)
   const FACIL = 0.8;
@@ -147,8 +148,10 @@
     let i = hist.length - 1;
     const fim = (k) => (k + 1 < hist.length ? hist[k + 1].q : agora);
     while (i >= 0 && !solta.includes(hist[i].d)) i--;
-    if (i < 0 || fim(i) < agora - SOLTA) return false;
-    const foi = hist[i--].q; // quando chegou na direção contrária
+    // chegou na direção contrária há pouco (quem segura → andando e chuta quer o chute); virar de lado com a
+    // mesma direção apertada (o rival passou por cima) não conta como soltar a carga
+    if (i < 0 || fim(i) < agora - SOLTA || hist[i].q < agora - RECENTE || hist[i].virou) return false;
+    const foi = hist[i--].q;
     while (i >= 0 && !segura.includes(hist[i].d)) i--;
     if (i < 0 || fim(i) < foi - SOLTA) return false;
     const ate = fim(i);
@@ -158,6 +161,8 @@
   // o golpe próprio do marido, pelo comando dele
   function assinaturaDoComando(f, botao, agora) {
     const h = f.hist;
+    // meia-lua antiga com a última direção ainda apertada: é só alguém andando
+    if (f.assina !== 'martelo' && h[h.length - 1].q < agora - RECENTE) return false;
     if (botao === 'b') {
       if (f.assina === 'surfe') return carregou(h, agora, [4, 1, 7], [6, 3, 9]);
       if (f.assina === 'mortal') return carregou(h, agora, [2, 1, 3], [8, 7, 9]);
@@ -273,6 +278,7 @@
     if (facil && nome === 'projetil') f.recargaFacil = RECARGA_FACIL + g.ini + g.rec;
     if (facil && nome === 'subida') f.golpe.invul = null; // pelo botão Especial não fura golpes (senão vira botão de pânico)
     if (g.ar) f.golpeNoAr = true;
+    else f.agachado = !!g.baixo; // em pé, mesmo que o comando termine em ↓ ou ↘
     if (!g.ar && !g.vy) f.vx = 0;
     if (g.especial) ev.push({ tipo: 'especial', t: f.t, golpe: nome, facil: !!facil });
     if (g.super) {
@@ -294,9 +300,9 @@
   const normal = (nome) => ['soco', 'chute', 'socoBaixo', 'rasteira'].includes(nome);
 
   function lerEntrada(est, f, e) {
-    const d = direcao(e, f.lado);
+    const d = direcao(e, f.lado), tecla = direcao(e, 1);
     if (d !== f.ultimaDir) {
-      f.hist.push({ d, q: est.q });
+      f.hist.push({ d, q: est.q, virou: f.lado !== f.ladoLido && f.tecla === tecla }); // virou: só mudou o lado
       if (f.hist.length > 32) f.hist.shift();
       // toques duplos (corrida e passo para trás)
       if (d === 6 && f.ultimaDir === 5) { if (est.q - f.ultimoFrente <= MOV.toqueDuplo) f.pend.corrida = est.q; f.ultimoFrente = est.q; }
@@ -309,6 +315,7 @@
     }
     for (const k of ['corrida', 'passoTras']) if (f.pend[k] != null && est.q - f.pend[k] > BUFFER) delete f.pend[k];
     f.ant = { a: !!e.a, b: !!e.b, esp: !!e.esp };
+    f.ladoLido = f.lado; f.tecla = tecla;
     f.dir = d;
     return d;
   }
@@ -483,6 +490,7 @@
   function moverGolpe(est, f, o, ev) {
     const g = f.golpe;
     f.gq++;
+    if (g.nome === 'martelo') f.toques = []; // para repetir, tem de bater de novo depois que acabar
     if (g.invul && f.gq >= g.invul[0] && f.gq <= g.invul[1]) f.invul = Math.max(f.invul, 1);
     if (g.ar) { // golpe no ar: continua o pulo; acaba ao tocar o chão
       f.x += f.vx; f.y += f.vy; f.vy += MOV.gravidade;

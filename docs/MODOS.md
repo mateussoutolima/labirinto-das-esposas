@@ -237,7 +237,9 @@ clássico dos jogos de luta. Só sai pelo comando (o botão Especial não o faz)
 
 As diagonais podem ficar de fora, e as setas da tela viram quando o lutador troca de lado. O ← da
 espuma tem de ser curto: quem estava defendendo e faz ↓↘→ solta o projétil. O mortal ainda sai no
-comecinho do pulo, porque o ↑ vem junto com o B.
+comecinho do pulo, porque o ↑ vem junto com o B. O botão tem de vir até 22 quadros depois da última seta
+(`RECENTE`): quem só está andando e chuta quer o chute. Para repetir o martelo é preciso bater de novo
+depois que ele acaba (os apertos durante o golpe não contam).
 
 Os comandos de meia-lua dão o dano cheio; o botão Especial dá 20% menos (como o "modern" dos
 jogos atuais): quem não sabe fazer o comando joga, quem sabe ganha um pouco. Pelo botão, o projétil
@@ -283,9 +285,12 @@ contra o robô, e avisa se algum lutador ficou preso num estado. Hoje: rounds de
 ~1 min 40 s, lados 50% x 50% (mil lutas), maior combo 32% da vida (o SUPER), o robô que defende e
 reage melhor vence ~80%, quem só aperta tudo vence ~20% e as outras estratégias de uma coisa só,
 quase nunca. `node tools/luta.js --golpes [lutas]` confere os golpes próprios: os comandos com dedos de
-gente (rápidos, lentos, sem as diagonais, dos dois lados) e cada confronto. Metas: a média de cada marido
-entre 45% e 55%, nenhum confronto pior que 65 x 35. Hoje, com 400 lutas por confronto: médias de 48% a
-52%, pior confronto 62 x 38.
+gente (rápidos, lentos, sem as diagonais, dos dois lados) e cada confronto, com robôs fracos, médios e bons
+(0,35, 0,6 e 0,85). Metas: a média de cada marido entre 45% e 55%, nenhum confronto pior que 65 x 35, e em
+cada habilidade a média a até 10 pontos de 50% (15 entre os robôs muito bons, onde o mortal rende menos e
+o ciclo, mais). Hoje, com 200 lutas por confronto e habilidade: médias de 46,7% a 52,1%, pior confronto
+62 x 38. `node tools/luta.js --repetir [lutas]` confere quem só repete um golpe, ou só anda apertando A:
+ninguém pode passar de ~75% contra nenhum dos robôs (sem isso, o martelo já venceu 100% assim).
 
 **Referências.** A dinâmica segue o que os jogos de luta fazem (quadros de preparo, ativos e
 recuperação; atordoamento maior no acerto que na defesa; pausa de impacto; dano decrescente; botão

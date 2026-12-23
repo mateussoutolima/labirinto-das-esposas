@@ -4,6 +4,7 @@
 // e procura combos grandes demais (um robô que aperta botões ao acaso contra um boneco parado).
 //
 //   node tools/luta.js [lutas]
+//   node tools/luta.js --repetir [lutas]   quem só repete um golpe (ou só aperta A andando) não pode vencer sempre
 //   node tools/luta.js --golpes [lutas]    só os golpes próprios: os comandos e o equilíbrio de cada confronto
 const R = require('../src/luta-regras.js');
 
@@ -19,7 +20,8 @@ console.log('Golpes (quadros a 60 por segundo; vantagem = quadros livres antes d
 console.log('golpe       preparo ativo recup  dano  no acerto  na defesa  nível');
 for (const [nome, g] of Object.entries(R.GOLPES)) {
   if (g.ar) { console.log(`${nome.padEnd(11)} ${String(g.ini).padStart(5)} ${String(g.ativo).padStart(5)}     -  ${String(g.dano).padStart(4)}   (no ar: vantagem depende da altura)   ${g.nivel}`); continue; }
-  const resto = g.ativo - 1 + g.rec;
+  // depois do último acerto: 'para' vai direto para a recuperação; os de vários acertos, a partir do último
+  const resto = (g.para ? 0 : g.ativo - 1 - (g.golpes ? (g.golpes - 1) * g.intervalo : 0)) + g.rec;
   const vh = g.derruba ? 'derruba' : g.atord != null ? (g.atord - resto >= 0 ? '+' : '') + (g.atord - resto) : '-';
   const vb = g.bloq != null ? (g.bloq - resto >= 0 ? '+' : '') + (g.bloq - resto) : '-';
   const dano = g.golpes ? `${g.golpes}x${g.dano}` : String(g.dano);
@@ -53,7 +55,9 @@ function robo(t, hab, rng) {
     const seq = (...ds) => ds.flatMap((d) => [ent(d), ent(d)]);
     switch (f.assina) {
       case 'surfe': return dx > 190 && dx < 520 ? [...segura('bt', 38), ent('f'), ent('f', { b: true }), ent('f', { b: true }), ...espera(24)] : null;
-      case 'mortal': return dx < 250 ? [...segura('bt', 38), ent('c', { b: true }), ent('c', { b: true }), ...espera(24)] : null;
+      // carrega defendendo e solta se o rival não estiver na defesa; quem joga pior solta de qualquer jeito
+      case 'mortal': { const solta = quer(1 - hab), vai = (est) => { const x = est.lutadores[1 - t]; return solta || !(x.estado === 'defendendo' || x.dir === 4 || x.dir === 1) ? ent('c', { b: true }) : ent('bt'); };
+        return dx < 250 ? [...segura('bt', 38), vai, vai, ...espera(24)] : null; }
       case 'espuma': return dx > 100 && dx < 270 ? [...seq('t', 'bt', 'b', 'bf', 'f'), ent('f', { a: true }), ent('f', { a: true }), ...espera(24)] : null;
       case 'martelo': return dx < 170 ? [0, 1, 2, 3].flatMap(() => [ent('', { a: true }), ent('', { a: true }), ent(''), ent(''), ent('')]).concat(espera(24)) : null;
       case 'cortada': return dx > 130 && dx < 430 ? [...seq('b', 'bf', 'f'), ent('f', { b: true }), ent('f', { b: true }), ...espera(20)] : null;
@@ -69,6 +73,8 @@ function robo(t, hab, rng) {
     const projVindo = est.proj.find((p) => p.dono !== t && Math.sign(p.vx) === Math.sign(f.x - p.x) && Math.abs(p.x - f.x) < 300);
     if (f.super >= R.SUPER && dx < 260 && quer(0.4)) return superC();
     if (o.noAr && o.estado !== 'caindo' && dx < 240 && quer(hab * 0.7)) return subida();
+    // bola por cima: de perto ela passa, então avança e bate; de longe, defende em pé
+    if (projVindo && projVindo.g && quer(hab)) return dx < 260 && projVindo.y < R.CHAO - 236 ? [...segura('f', Math.max(4, Math.ceil((dx - 110) / 3.4))), ...botao('b'), ...espera(4), ...meiaLua('a')] : segura('t', 16);
     if (projVindo) {
       const dp = Math.abs(projVindo.x - f.x);
       // pula o projétil para frente e cai chutando, se der para chegar; senão defende
@@ -138,7 +144,8 @@ function robo(t, hab, rng) {
       fila = planejar(est, f, o);
       reacao = Math.floor(rng() * 6);
     }
-    return converter(f, fila.shift());
+    const p = fila.shift();
+    return converter(f, typeof p === 'function' ? p(est) : p);
   };
   function converter(f, p) {
     const fr = f.lado > 0 ? 'right' : 'left', tr = f.lado > 0 ? 'left' : 'right';
@@ -186,17 +193,21 @@ function lutar(rng, habs, assinaturas) {
 
 // ---------------------------------------------------------------- golpes próprios
 // 1) os comandos, com dedos de gente: cada direção dura de 2 a 9 quadros, o botão atrasa até 5;
-// 2) cada confronto de golpes próprios entre robôs iguais (meta: a média de cada um entre 45% e 55%, nenhum confronto pior que 65 x 35)
+// 2) cada confronto de golpes próprios entre robôs iguais de três habilidades (metas: a média de cada um entre 45% e 55%, nenhum confronto pior que 65 x 35)
 const PARTE = (process.argv.find((a) => a.startsWith('--parte=')) || '').slice(8);
+const HABS = [0.35, 0.6, 0.85]; // de quem quase não joga a quem joga bem
 function confrontos(M, parte) { // parte 'k/n': só esses confrontos, cada um com a sua semente
-  const ids = [...new Set(Object.values(R.ASSINATURAS).map((x) => x.golpe))], [k0, n] = (parte || '0/1').split('/').map(Number), saida = [];
+  const ids = IDS, [k0, n] = (parte || '0/1').split('/').map(Number), saida = [];
   let c = 0;
   ids.forEach((a, i) => ids.forEach((b, j) => {
-    if (j <= i || c++ % n !== k0) return;
-    semente = 1000 + i * 131 + j * 17;
+    if (j <= i) return;
+    HABS.forEach((hab, h) => {
+    if (c++ % n !== k0) return;
+    semente = 1000 + i * 131 + j * 17 + h * 7919;
     let v = 0, val = 0; const usos = {};
-    for (let k = 0; k < M; k++) { const l = k % 2, par = l ? [b, a] : [a, b]; const r = lutar(rng, [0.6, 0.6], par); if (r.venc != null) { val++; if (r.venc === l) v++; } for (const g in r.usos) usos[g] = (usos[g] || 0) + r.usos[g]; }
-    saida.push({ i, j, v: 100 * v / val, usos });
+    for (let k = 0; k < M; k++) { const l = k % 2, par = l ? [b, a] : [a, b]; const r = lutar(rng, [hab, hab], par); if (r.venc != null) { val++; if (r.venc === l) v++; } for (const g in r.usos) usos[g] = (usos[g] || 0) + r.usos[g]; }
+    saida.push({ i, j, h, v: 100 * v / val, usos });
+    });
   }));
   return saida;
 }
@@ -233,36 +244,108 @@ async function golpesProprios(M) {
     ['ciclo', 'ciclo', () => [p(6), p(2), p(4)], 'a'],
     ['sumico', 'sumico', () => [p(6), p(2), p(3)], 'b'],
     ['voadora', 'voadora', () => [p(2), p(3), p(6)], 'b'],
+    // só andando (a última seta segurada há muito tempo) e chutando: tem de sair o chute
+    ['surfe', null, () => [[4, 40], [6, q(40, 400)]], 'b'],
+    ['cortada', null, () => [p(2), p(3), [6, q(40, 400)]], 'b'],
+    ['voadora', null, () => [p(2), p(3), [6, q(40, 400)]], 'b'],
+    ['sumico', null, () => [p(6), p(2), [3, q(40, 400)]], 'b'],
     // os comuns continuam saindo para todos
     ...['surfe', 'espuma', 'martelo', 'mortal', 'cortada', 'ciclo', 'sumico', 'voadora'].flatMap((a) => [
       [a, 'projetil', () => [p(2), p(3), p(6)], 'a'], [a, 'subida', () => [p(6), p(2), p(3)], 'a'], [a, 'investida', () => [p(2), p(1), p(4)], 'b'],
       [a, null, () => [[6, q(10, 40)]], 'b'], [a, null, () => [[4, q(5, 30)]], 'a'], [a, null, () => [[5, 20]], 'b']]),
   ];
   console.log('\nComandos com dedos de gente (quantas vezes sai o golpe certo, nos dois lados)');
+  let k0 = 0;
+  // o rival passa por cima enquanto o lutador segura a defesa: a mesma seta vira 'para a frente' e B é só um chute
+  for (const t of [0, 1]) {
+    const ass = [null, null]; ass[t] = 'surfe';
+    const est = R.nova({ rng: () => 0.5, assinaturas: ass }), atras = entrada(4, t ? -1 : 1), saiu = [];
+    const roda = (n, e) => { for (let i = 0; i < n; i++) { const par = [{}, {}]; par[t] = e; for (const x of R.passo(est, par)) if (x.tipo === 'especial') saiu.push(x.golpe); } };
+    while (est.fase !== 'luta') R.passo(est, [{}, {}]);
+    const lado = est.lutadores[t].lado;
+    roda(50, atras); est.lutadores[1 - t].x = est.lutadores[t].x - lado * 120; roda(4, atras);
+    const virou = est.lutadores[t].lado !== lado; roda(3, { ...atras, b: true }); roda(6, atras);
+    const bom = virou && !saiu.length;
+    if (!bom) falhas++;
+    console.log(`  ${bom ? 'ok   ' : 'FALHA'} surfe: nenhum especial quando o rival troca de lado (Time ${t ? 'B' : 'A'})`);
+  }
+  // quem solta um golpe em pé tem corpo em pé, mesmo que o comando termine agachado
+  for (const [a, dirs, botao] of [['sumico', [[6, 4], [2, 4], [3, 4]], 'b'], ['martelo', [[2, 10]], 'a']]) {
+    const est = R.nova({ rng: () => 0.5, assinaturas: [a, null] }); let baixo = 0, viu = 0;
+    while (est.fase !== 'luta') R.passo(est, [{}, {}]);
+    const fila = dirs.flatMap(([d, n]) => Array.from({ length: n }, () => entrada(d, 1))), ult = dirs[dirs.length - 1][0];
+    for (let v = 0; v < 6; v++) fila.push(...Array.from({ length: 3 }, () => entrada(ult, 1, { [botao]: true })), ...Array.from({ length: 5 }, () => entrada(ult, 1)));
+    for (const e of fila) { R.passo(est, [e, {}]); const f = est.lutadores[0]; if (f.golpe && f.golpe.nome === a) { viu++; if (f.agachado) baixo++; } }
+    if (!viu && a === 'martelo') continue; // agachado, A é soco baixo: o martelo pode não sair assim
+    if (!viu || baixo) falhas++;
+    console.log(`  ${viu && !baixo ? 'ok   ' : 'FALHA'} ${a}: corpo em pé durante o golpe`);
+  }
   for (const [a, quer, dirs, botao, vezes] of CASOS) {
     let ok = 0; const outros = {};
     for (let k = 0; k < 200; k++) { const r = sai(a, dirs(), botao, vezes ? 0 : q(0, 5), k % 2, vezes); if (r === quer) ok++; else outros[r] = (outros[r] || 0) + 1; }
     const bom = ok >= 190;
     if (!bom) falhas++;
-    if (!bom || quer === a) console.log(`  ${bom ? 'ok   ' : 'FALHA'} ${a}: ${quer || 'nenhum especial'} em ${(ok / 2).toFixed(0)}%${bom ? '' : ' ' + JSON.stringify(outros)}`);
+    if (!bom || quer === a || (quer === null && k0++ < 4)) console.log(`  ${bom ? 'ok   ' : 'FALHA'} ${a}: ${quer || 'nenhum especial'} em ${(ok / 2).toFixed(0)}%${bom ? '' : ' ' + JSON.stringify(outros)}`);
   }
-  const ids = [...new Set(Object.values(R.ASSINATURAS).map((x) => x.golpe))], quem = Object.keys(R.ASSINATURAS);
-  console.log(`\nGolpes próprios, ${M} lutas por confronto: % de vitórias de quem está na linha`);
+  const ids = IDS, quem = Object.keys(R.ASSINATURAS).concat('(marido novo)');
+  console.log(`\nGolpes próprios, ${M} lutas por confronto e habilidade (${HABS.join(', ')}): % de vitórias de quem está na linha`);
   console.log(' '.repeat(10) + ids.map((x) => x.padStart(9)).join('') + '    média');
-  const V = ids.map(() => ids.map(() => 50)), usos = {};
+  const V = HABS.map(() => ids.map(() => ids.map(() => 50))), usos = {};
   // cada confronto é independente: vários processos ao mesmo tempo (metade dos núcleos)
   const n = Math.max(1, Math.floor(require('os').cpus().length / 2));
   const partes = await Promise.all(Array.from({ length: n }, (_, k) => new Promise((ok, erro) => require('child_process').execFile(process.execPath, [__filename, '--golpes', String(M), `--parte=${k}/${n}`], (er, out) => (er ? erro(er) : ok(JSON.parse(out)))))));
-  for (const c of partes.flat()) { V[c.i][c.j] = c.v; V[c.j][c.i] = 100 - c.v; for (const g in c.usos) usos[g] = (usos[g] || 0) + c.usos[g]; }
-  ids.forEach((a, i) => console.log(a.padEnd(10) + V[i].map((x, j) => (i === j ? '-' : x.toFixed(0)).padStart(9)).join('') + (V[i].reduce((s, x, j) => s + (i === j ? 0 : x), 0) / (ids.length - 1)).toFixed(1).padStart(9) + '  ' + quem[i]));
+  for (const c of partes.flat()) { V[c.h][c.i][c.j] = c.v; V[c.h][c.j][c.i] = 100 - c.v; for (const g in c.usos) usos[g] = (usos[g] || 0) + c.usos[g]; }
+  const G = ids.map((_, i) => ids.map((__, j) => V.reduce((s, v) => s + v[i][j], 0) / V.length)); // média das habilidades
+  const media = (l, i) => l.reduce((s, x, j) => s + (i === j ? 0 : x), 0) / (ids.length - 1);
+  ids.forEach((a, i) => console.log(a.padEnd(10) + G[i].map((x, j) => (i === j ? '-' : x.toFixed(0)).padStart(9)).join('') + media(G[i], i).toFixed(1).padStart(9) + '  (' + V.map((v) => media(v[i], i).toFixed(0)).join(' / ') + ')  ' + quem[i]));
   const tot = Object.values(usos).reduce((s, x) => s + x, 0);
   console.log('Acertos: ' + Object.entries(usos).sort((x, y) => y[1] - x[1]).map(([g, n]) => `${g} ${(100 * n / tot).toFixed(1)}%`).join(', '));
-  const ruido = 50 / Math.sqrt(M), medias = V.map((l, i) => l.reduce((s, x, j) => s + (i === j ? 0 : x), 0) / (ids.length - 1));
-  const pior = Math.max(...V.flat().map((x) => Math.abs(x - 50))), piorMedia = Math.max(...medias.map((x) => Math.abs(x - 50)));
-  console.log(`Pior média: ${piorMedia.toFixed(1)} pontos longe de 50% (meta: 5); pior confronto: ${pior.toFixed(1)} (meta: 15; ruído de ±${ruido.toFixed(1)})`);
-  if (piorMedia > 5 + ruido || pior > 15 + 2 * ruido) { console.log('FALHA: golpes desequilibrados'); falhas++; }
+  // robôs fracos e médios são quem joga na festa; entre os muito bons a folga é maior
+  const longe = (x) => Math.abs(x - 50), ruido = 50 / Math.sqrt(M), META = [10, 10, 15];
+  const pm = Math.max(...G.map((l, i) => longe(media(l, i)))), pc = Math.max(...G.flat().map(longe));
+  const ph = V.map((v) => Math.max(...v.map((l, i) => longe(media(l, i)))));
+  console.log(`Longe de 50%: pior média ${pm.toFixed(1)} (meta 5), pior média em cada habilidade ${ph.map((x) => x.toFixed(1)).join(' / ')} (metas ${META.join(' / ')}), pior confronto ${pc.toFixed(1)} (meta 15); ruído de ±${(ruido / Math.sqrt(3)).toFixed(1)} por confronto`);
+  if (pm > 5 + ruido / 6 || ph.some((x, h) => x > META[h] + ruido / 3) || pc > 15 + ruido / Math.sqrt(3)) { console.log('FALHA: golpes desequilibrados'); falhas++; }
   return falhas;
 }
+// ---------------------------------------------------------------- repetir uma coisa só
+// quem descobre um golpe e só faz ele, contra o robô: ninguém pode ganhar quase sempre assim
+function repetir(t, tipo, assina) {
+  let fila = [], q = 0;
+  const FR = { 1: 'bt', 2: 'b', 3: 'bf', 4: 't', 5: '', 6: 'f', 8: 'c' };
+  const SEQ = { surfe: [[4, 38], [6, 2]], mortal: [[1, 38], [8, 1]], espuma: [[4, 3], [2, 3], [6, 2]], cortada: [[2, 3], [3, 3], [6, 2]], voadora: [[2, 3], [3, 3], [6, 2]], ciclo: [[6, 8], [2, 3], [4, 2]], sumico: [[6, 3], [2, 3], [3, 2]] };
+  return (est) => {
+    q++;
+    const f = est.lutadores[t], conv = (d, x) => { const r = FR[d], fr = f.lado > 0 ? 'right' : 'left', tr = f.lado > 0 ? 'left' : 'right'; return Object.assign({ [fr]: r.includes('f'), [tr]: r.includes('t'), down: r.includes('b'), up: r.includes('c') }, x); };
+    if (tipo === 'A andando' || assina === 'martelo') return conv(6, { a: q % 9 < 3 });
+    if (!fila.length) {
+      if (f.estado !== 'livre') return {};
+      const s = SEQ[assina], u = s[s.length - 1][0], b = ['espuma', 'ciclo'].includes(assina) ? 'a' : 'b';
+      fila = s.flatMap(([d, n]) => Array.from({ length: n }, () => [d, {}])).concat([[u, { [b]: true }], [u, { [b]: true }], [5, {}], [5, {}]]);
+    }
+    return conv(...fila.shift());
+  };
+}
+function repeticoes(M) {
+  let falhas = 0;
+  console.log(`\nRepetir uma coisa só contra o robô (${M} partidas por caso; robôs ${HABS.join(' / ')}): % de vitórias`);
+  for (const id of IDS) {
+    const l = ['A andando', 'só o golpe'].map((tipo) => HABS.map((hab) => {
+      let v = 0;
+      for (let k = 0; k < M; k++) {
+        const lado = k % 2, ass = lado ? [sorteia(), id] : [id, sorteia()], est = R.nova({ rng, assinaturas: ass }), eu = repetir(lado, tipo, id), bot = robo(1 - lado, hab, rng);
+        while (est.fase !== 'fim' && est.q < 60 * 60 * 8) { const e = []; e[lado] = eu(est); e[1 - lado] = bot(est); R.passo(est, e); }
+        if (est.vencedor === lado) v++;
+      }
+      return 100 * v / M;
+    }));
+    const ruim = Math.max(...l.flat()) > 75 + 50 / Math.sqrt(M); // 75% mais o ruído da medida
+    if (ruim) falhas++;
+    console.log(`  ${ruim ? 'FALHA' : 'ok   '} ${id.padEnd(8)} A andando ${l[0].map((x) => x.toFixed(0)).join(' / ')}   só o golpe ${l[1].map((x) => x.toFixed(0)).join(' / ')}`);
+  }
+  return falhas;
+}
+if (process.argv.includes('--repetir')) process.exit(repeticoes(Math.min(N, 60)) ? 1 : 0);
 if (SO_GOLPES) {
   if (PARTE) console.log(JSON.stringify(confrontos(N, PARTE))); else golpesProprios(N).then((f) => process.exit(f ? 1 : 0));
   return;

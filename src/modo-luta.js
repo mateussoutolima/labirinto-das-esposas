@@ -119,7 +119,7 @@
       this.mini = this.textures.exists('luta_cenarios_mini') ? this.add.image(W / 2, 440, 'luta_cenarios_mini', 0).setScale(1.6) : null;
       if (this.mini) this.moldura = this.add.rectangle(W / 2, 440, 80 * 1.6 + 6, 45 * 1.6 + 6).setStrokeStyle(3, 0xffd6a0);
       this.cenTxt = txt(this, W / 2, 490, '', 24, '#fff27a').setOrigin(0.5);
-      this.msg = txt(this, W / 2, 404, '', 22, '#ffb0c8').setOrigin(0.5).setDepth(5);
+      this.msg = txt(this, W / 2, 404, '', 22, '#ffb0c8', { stroke: '#1a1020', strokeThickness: 8 }).setOrigin(0.5).setDepth(20);
       txt(this, W / 2, 522, 'Cima/baixo: lutador  •  Esq./dir.: cenário  •  A: pronto  •  B: voltar', 20, '#a89ac0').setOrigin(0.5);
       this.since = this.time.now + 300;
       this.atualizar();
