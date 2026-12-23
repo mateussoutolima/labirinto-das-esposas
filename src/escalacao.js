@@ -61,6 +61,8 @@
     return { key, scale: largura / w };
   }
 
+  Escalacao.retrato = retrato;
+
   class Escalar extends Phaser.Scene {
     constructor() { super('escalacao'); }
     create() {
@@ -108,7 +110,7 @@
       this.msg = txt(this, W / 2, 496, '', 24, '#fff27a').setOrigin(0.5);
       this.avisoEquilibrio = false;
       // aqui o Enter é o A do time da direita (troca o marido): a dica diz quais teclas começam
-      txt(this, W / 2, 524, 'A (F ou Enter): trocar  •  Start (1 ou 2) ou COMEÇAR!: começar  •  B ou Esc: voltar', 22, '#8a80a8').setOrigin(0.5);
+      txt(this, W / 2, 524, 'A: trocar  •  Y: sortear times parelhos  •  Start ou COMEÇAR!: começar  •  B: voltar', 22, '#8a80a8').setOrigin(0.5);
       this.since = this.time.now + 300;
       this.atualizar();
       Music.play(this, 'musica_titulo');
@@ -142,7 +144,15 @@
     voltar() {
       this.leaving = true;
       Escalacao.ultimo = this.esc.slice();
-      this.scene.start('title');
+      this.scene.start('times');
+    }
+    // Y: outra divisão parelha ao acaso
+    sortear() {
+      this.esc = Times.sortear(false, this.esc);
+      Escalacao.ultimo = this.esc.slice();
+      if (this.cache.audio.exists('sfx_magia') && G.somLivre(this)) this.sound.play('sfx_magia', { volume: 0.3 });
+      this.msg.setText('');
+      this.atualizar();
     }
 
     atualizar() {
@@ -209,6 +219,7 @@
       if (this.leaving || time < this.since) return;
       if (Input.anyJustDown('b') || Input.keyTapped('Escape')) { this.voltar(); return; }
       if (Input.anyJustDown('start')) { this.confirmar(); return; }
+      if (Input.anyJustDown('y') || Input.keyTapped('KeyY')) { this.sortear(); return; }
       for (const t of [0, 1]) {
         const inp = Input.teams[t];
         for (const d of ['up', 'down', 'left', 'right']) if (inp.menu(d, time)) this.mover(t, d);

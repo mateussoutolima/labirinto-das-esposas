@@ -300,7 +300,7 @@
         const spr = this.add.sprite(x, 290, 'noivas', i * 10).setScale(6).play(`b${i}_down`);
         txt(this, x, 370, t.nome, 16, t.cor, { pixel: true, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
         // as esposas de cada time, para cada grupo pegar o lado com os próprios maridos
-        const esc = Escalacao.atual(); // a última escalação (ou a dos arquivos dos maridos)
+        const esc = (window.Torneio && Torneio.ativo && Torneio.times) || Escalacao.atual(); // a última escalação (ou a dos arquivos dos maridos)
         const esposas = CONFIG.noivos.filter((n, k) => n.esposa && Maze.groomInTeam({ time: esc[k] }, i)).map((n) => n.esposa);
         txt(this, x, 400, esposas.join('  •  '), 32, '#ffffff', { align: 'center', wordWrap: { width: W / 2 - 30 }, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
         this['padTxt' + i] = txt(this, x, 422, '', 24, '#d0c8e8', { align: 'center' }).setOrigin(0.5, 0);
@@ -369,8 +369,9 @@
       if (this.going) return;
       this.going = true;
       this.goTimer = null;
-      // na TV, antes da partida os times escolhem onde fica cada marido (o celular e o teste pulam)
-      if (!G.SOLO && !window.TESTAR) { this.scene.start('escalacao'); return; }
+      // na TV, antes da partida formam-se os times (o celular e o teste pulam); no torneio, já estão formados
+      if (window.Torneio && Torneio.ativo && Torneio.times) { startMatch(this, Torneio.times.slice()); return; }
+      if (!G.SOLO && !window.TESTAR) { this.scene.start('times'); return; }
       startMatch(this);
     }
   }

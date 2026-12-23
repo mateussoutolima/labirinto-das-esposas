@@ -30,12 +30,14 @@
   const Torneio = {
     ativo: false,
     jogos: [], // ids dos modos, na ordem em que serão jogados
+    times: null, // a divisão dos maridos (ver comecar); null = cada modo deixa escolher qualquer um
     atual: 0, // índice do jogo em andamento (ou do próximo, depois de uma vitória)
     resultados: [], // time vencedor de cada jogo já jogado
     escolha: null, // quantas vezes cada modo, lembrada entre torneios
     vistos: [], // modos cujas instruções já apareceram neste torneio (da próxima vez, vai direto)
-    comecar(jogos) {
-      this.ativo = true; this.jogos = jogos.slice(); this.atual = 0; this.resultados = []; this.vistos = [];
+    // times: onde está cada marido até o fim do torneio (1, 2, null = os dois, 0 = coringa), da cena 'times'
+    comecar(jogos, times) {
+      this.ativo = true; this.times = times ? times.slice() : null; this.jogos = jogos.slice(); this.atual = 0; this.resultados = []; this.vistos = [];
       this.salvar();
     },
     // só apaga o guardado se o torneio estava ativo nesta página: logo depois de recarregar, a cena
@@ -43,16 +45,24 @@
     encerrar() { if (this.ativo) guardar(null); this.ativo = false; },
     // guarda também o lado dos controles: o Y fica bloqueado no torneio, e depois de um F5 cada controle
     // voltaria ao lado da ordem de conexão, com o nome e os pontos do outro grupo
-    salvar() { if (this.ativo) guardar({ jogos: this.jogos, resultados: this.resultados, atual: this.atual, vistos: this.vistos, trocado: !!(window.Input && Input.swapped) }); },
+    salvar() { if (this.ativo) guardar({ jogos: this.jogos, times: this.times, resultados: this.resultados, atual: this.atual, vistos: this.vistos, trocado: !!(window.Input && Input.swapped) }); },
     guardado() { return this.ativo ? null : lerGuardado(); },
     descartar() { guardar(null); },
     retomar() {
       const o = lerGuardado();
       if (!o) return false;
+      const n = (CONFIG.noivos || []).length;
+      this.times = Array.isArray(o.times) && o.times.length === n && o.times.every((v) => [0, 1, 2, null].includes(v)) && [1, 2].every((t) => o.times.some((v) => v === t || v === null)) ? o.times.slice() : null;
       this.ativo = true; this.jogos = o.jogos.slice(); this.resultados = o.resultados.slice();
       this.atual = Math.min(o.atual | 0, this.resultados.length); this.vistos = Array.isArray(o.vistos) ? o.vistos.slice() : [];
       if (window.Input && typeof o.trocado === 'boolean') Input.swapped = o.trocado;
       return true;
+    },
+    // quem o time t pode usar neste torneio: os seus maridos e o coringa; null = qualquer um
+    maridos(t) {
+      if (!this.ativo || !this.times) return null;
+      const e = this.times;
+      return e.map((v, k) => (v === t + 1 || v == null || v === 0 ? k : -1)).filter((k) => k >= 0);
     },
     visto(modo) { if (this.ativo && !this.vistos.includes(modo)) { this.vistos.push(modo); this.salvar(); } },
     // o jogo de desempate: o primeiro modo curto que estiver pronto
@@ -116,7 +126,7 @@
       const yTot = Math.min(160 + this.modos.length * 64 - 6, 470);
       this.total = txt(this, W / 2, yTot, '', 24, '#fff27a').setOrigin(0.5);
       this.regra = txt(this, W / 2, yTot + 28, `Empate no fim: uma partida de desempate de ${Torneio.modo(Torneio.desempate()).nome}`, 21, '#d0c8e8').setOrigin(0.5);
-      txt(this, W / 2, 524, 'Cima/baixo: jogo  •  Esq./dir.: quantas vezes  •  Enter ou Start: começar  •  B: voltar', 21, '#8a80a8').setOrigin(0.5);
+      txt(this, W / 2, 524, 'Cima/baixo: jogo  •  Esq./dir.: quantas vezes  •  A ou Start: formar os times  •  B: voltar', 21, '#8a80a8').setOrigin(0.5);
       this.since = this.time.now + 300;
       this.leaving = false;
       this.marcar();
@@ -189,8 +199,7 @@
         if (seq.length < 2) { this.total.setText('Escolham pelo menos 2 partidas!').setColor('#ffb04a'); return; }
         this.modos.forEach((m, i) => { Torneio.escolha[m.id] = this.qtd[i]; });
         this.leaving = true;
-        Torneio.comecar(seq);
-        this.scene.start('torneio-placar');
+        this.scene.start('times', { torneio: seq }); // formam os times; de lá começa o torneio
       }
     }
   }
@@ -216,6 +225,9 @@
           n.setScale(1.8); this.tweens.add({ targets: n, scale: 1, duration: 500, ease: 'Back.easeOut' }); // o ponto que acabou de entrar
         }
       });
+      if (Torneio.times) {
+        [0, 1].forEach((t) => txt(this, t === 0 ? W * 0.27 : W * 0.73, 248, Torneio.times.map((v, k) => (v === t + 1 || v == null ? CONFIG.noivos[k].nome : '')).filter(Boolean).join(', '), 20, '#d0c8e8').setOrigin(0.5));
+      }
       txt(this, W / 2, 214, 'x', 30, '#8a80a8', { pixel: true }).setOrigin(0.5, 0);
       // a lista das partidas
       // até 5 partidas numa coluna; mais que isso, em 2 ou 3 colunas, para não invadir o "CAMPEÃ!"/"EMPATE!"

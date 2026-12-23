@@ -142,6 +142,7 @@ if (SIM) {
     sims.push({ nome, ok, s: ((Date.now() - t0) / 1000).toFixed(0), resumo: (filtro ? linhas : linhas.slice(-8)).slice(0, 14) });
   };
   rodar('Jornadas (checar.js)', 'checar.js', []);
+  rodar('Formação dos times', 'times.js', ['500']);
   rodar('Labirinto: sementes', 'sementes.js', ['3000']);
   rodar('Labirinto: sementes pequenas', 'sementes.js', ['600', '--tamanho=9']);
   rodar('Duração do Labirinto', 'duracao.js', []);

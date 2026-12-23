@@ -39,7 +39,9 @@
       this.ordem = Array.from({ length: this.porTime * 2 }, (_, k) => [0, 1, 1, 0][k % 4]); // A, B, B, A, A, B
       this.picks = [[], []];
       this.historico = [];
-      this.cur = [0, n - 1];
+      // no torneio, cada time escolhe entre os seus (e o coringa)
+      this.pode = [0, 1].map((t) => (window.Torneio && Torneio.maridos(t)) || null);
+      this.cur = this.pode[0] ? this.pode.map((p) => p[0]) : [0, n - 1];
       this.leaving = false;
 
       txt(this, W / 2, 34, 'DUELO DOS MARIDOS', 22, '#ffd6e6', { pixel: true, stroke: '#702040', strokeThickness: 7 }).setOrigin(0.5);
@@ -66,7 +68,7 @@
         txt(this, x, 120, NOME(t).toUpperCase(), 12, COR(t), { pixel: true }).setOrigin(0.5);
         return { x, objs: [] };
       });
-      this.ajuda = txt(this, W / 2, 524, 'A: escolher   •   B: desfazer   •   Y: times da festa   •   Esc: voltar' + (Torneio.ativo ? ' ao placar' : ' aos modos'), 22, '#8a80a8').setOrigin(0.5);
+      this.ajuda = txt(this, W / 2, 524, 'A: escolher   •   B: desfazer   •   Y: ' + this.rotuloY() + '   •   Esc: voltar' + (Torneio.ativo ? ' ao placar' : ' aos modos'), 22, '#8a80a8').setOrigin(0.5);
       this.msg = txt(this, W / 2, 494, '', 24, '#fff27a').setOrigin(0.5);
       this.since = this.time.now + 300;
       this.atualizar();
@@ -77,6 +79,7 @@
     escolher(t) {
       const i = this.cur[t];
       if (this.escolhido(i) >= 0) { this.msg.setText(`${CONFIG.noivos[i].nome} já está no ${NOME(this.escolhido(i))}!`); return; }
+      if (this.pode[t] && !this.pode[t].includes(i)) { this.msg.setText(`${CONFIG.noivos[i].nome} é do ${NOME(1 - t)} neste torneio!`); return; }
       this.picks[t].push(i);
       this.historico.push(t);
       Input.rumble(t, 120, 0.5);
@@ -84,8 +87,10 @@
       const c = this.cards[i];
       this.tweens.add({ targets: c.img, scale: c.img.scale * 1.15, duration: 120, yoyo: true });
       // o cursor de quem escolheu pula para o próximo livre
-      const livre = this.cards.findIndex((_, k) => this.escolhido(k) < 0);
-      for (const tt of [0, 1]) if (this.escolhido(this.cur[tt]) >= 0 && livre >= 0) this.cur[tt] = livre;
+      for (const tt of [0, 1]) {
+        const livre = this.cards.findIndex((_, k) => this.escolhido(k) < 0 && (!this.pode[tt] || this.pode[tt].includes(k)));
+        if (this.escolhido(this.cur[tt]) >= 0 && livre >= 0) this.cur[tt] = livre;
+      }
       this.msg.setText('');
       this.atualizar();
     }
@@ -99,21 +104,24 @@
     }
     timesDaFesta() {
       const A = [], B = [];
-      CONFIG.noivos.forEach((n, i) => { if (n.time === 1) A.push(i); else if (n.time === 2) B.push(i); });
+      if (window.Torneio && Torneio.ativo && Torneio.times) Torneio.times.forEach((v, i) => { const L = v === 1 ? A : v === 2 ? B : null; if (L && L.length < this.porTime) L.push(i); });
+      else CONFIG.noivos.forEach((n, i) => { if (n.time === 1) A.push(i); else if (n.time === 2) B.push(i); });
       if (A.length !== this.porTime || B.length !== this.porTime) { this.msg.setText('Os times da festa não fecham aqui.'); return; }
       this.picks = [A, B];
       this.historico = [0, 1, 1, 0, 0, 1].slice(0, this.ordem.length);
-      this.msg.setText('Times da festa!');
+      this.msg.setText(Torneio.ativo && Torneio.times ? 'Os times do torneio!' : 'Times da festa!');
       this.atualizar();
     }
+    rotuloY() { return Torneio.ativo && Torneio.times ? 'os três do time' : 'times da festa'; }
     voltar() { this.leaving = true; this.scene.start(Torneio.volta()); }
     atualizar() {
       const t = this.vez();
       this.cards.forEach((c, i) => {
         const e = this.escolhido(i);
         c.bg.setFillStyle(e >= 0 ? 0x16111f : 0x2a2140).setStrokeStyle(3, e >= 0 ? corInt(e) : 0x5a4a80);
-        c.img.setAlpha(e >= 0 ? 0.35 : 1);
-        c.nome.setAlpha(e >= 0 ? 0.5 : 1);
+        const apagado = e >= 0 || (t != null && this.pode[t] && !this.pode[t].includes(i)); // já escolhido, ou do outro time do torneio
+        c.img.setAlpha(apagado ? 0.35 : 1);
+        c.nome.setAlpha(apagado ? 0.5 : 1);
         c.tag.setText(e >= 0 ? NOME(e).toUpperCase() : '').setBackgroundColor(e >= 0 ? COR(e) : '#00000000');
       });
       this.molduras.forEach((m, tt) => {
@@ -135,7 +143,7 @@
       } else {
         const k = this.picks[t].length + 1;
         this.banner.setText(`${NOME(t)} escolhe o ${k}º marido`).setColor(COR(t));
-        this.ajuda.setText('A: escolher   •   B: desfazer   •   Y: times da festa   •   Esc: voltar' + (Torneio.ativo ? ' ao placar' : ' aos modos'));
+        this.ajuda.setText('A: escolher   •   B: desfazer   •   Y: ' + this.rotuloY() + '   •   Esc: voltar' + (Torneio.ativo ? ' ao placar' : ' aos modos'));
       }
     }
     update(time) {

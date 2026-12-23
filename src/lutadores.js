@@ -647,7 +647,7 @@
   // a sunga de cada marido (cor e risca); outra: a de quem enfrenta a si mesmo
   const SUNGAS = {
     nego: ['#0b9c8e', '#fbefe4'], bruno: ['#d03a3c', '#ffe9c8'], jureg: ['#2c50b0', '#cfe0ff'], castelo: ['#2c2838', '#f0b82c'],
-    kitcao: ['#a8dc2c', '#22305c'], sulei: ['#ea7a1e', '#2a2430'], braulio: ['#7c3ca4', '#f0dcb0'],
+    kitcao: ['#a8dc2c', '#22305c'], sulei: ['#e0307c', '#ffe070'], braulio: ['#7c3ca4', '#f0dcb0'],
   };
   function sungaDe(visual, i, outra) {
     const todas = Object.values(SUNGAS), v = normalizar(visual);

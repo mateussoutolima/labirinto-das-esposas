@@ -17,7 +17,7 @@
         scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
         input: { gamepad: false },
         scene: G.SOLO ? [Scenes.Boot, Scenes.Title, WorldScenes[0], UIScenes[0], Scenes.End, ControlesScene, DiscoScene, Scenes.Pause]
-          : [Scenes.Boot, Scenes.Modes, InstrucoesScene, Scenes.Title, EscalacaoScene, ...WorldScenes, ...UIScenes, Scenes.End, ControlesScene, DiscoScene, Scenes.Pause, ...(window.DueloScenes || []), ...(window.KiteScenes || []), ...(window.MercadoScenes || []), ...(window.LutaScenes || []), ...(window.TorneioScenes || [])],
+          : [Scenes.Boot, Scenes.Modes, InstrucoesScene, Scenes.Title, TimesScene, EscalacaoScene, ...WorldScenes, ...UIScenes, Scenes.End, ControlesScene, DiscoScene, Scenes.Pause, ...(window.DueloScenes || []), ...(window.KiteScenes || []), ...(window.MercadoScenes || []), ...(window.LutaScenes || []), ...(window.TorneioScenes || [])],
       });
       game.events.on('prestep', () => Input.update());
       // aba escondida (ou tela que dormiu): o relógio das cenas pula esse tempo todo de uma vez. No

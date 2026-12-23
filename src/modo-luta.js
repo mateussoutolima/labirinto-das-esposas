@@ -9,7 +9,7 @@
   const NOME = (t) => CONFIG.times[t].nome;
   const corInt = (t) => G.hexToInt(COR(t));
   const ESCALA = 3; // o cenário (320 x 180) e os efeitos aparecem 3x maiores
-  const ESC_LUT = 2; // os lutadores (96 x 130) aparecem 2x maiores
+  const ESC_LUT = 2; // os lutadores (104 x 130) aparecem 2x maiores
   const PASSO_MS = 1000 / R.FPS;
   const sfx = (scene, keys, volume) => {
     if (!G.somLivre(scene)) return;
@@ -27,8 +27,8 @@
 
   // lutadores: os maridos (os do time primeiro)
   function opcoes(t) {
-    const meus = [], outros = [];
-    CONFIG.noivos.forEach((n, idx) => (n.time === t + 1 ? meus : outros).push({ idx, nome: n.nome }));
+    const meus = [], outros = [], pode = window.Torneio && Torneio.maridos(t); // no torneio, só os do time (e o coringa)
+    CONFIG.noivos.forEach((n, idx) => (pode && !pode.includes(idx) ? [] : n.time === t + 1 ? meus : outros).push({ idx, nome: n.nome }));
     return meus.concat(outros);
   }
   // textura do lutador (desenhada uma vez por marido; a segunda cor é para quando os dois escolhem o mesmo)
@@ -207,7 +207,7 @@
         const aura = this.textures.exists('luta_aura') ? this.add.sprite(0, R.CHAO, 'luta_aura').setOrigin(0.5, 1).setScale(ESCALA * 1.1).setDepth(7).setVisible(false).setAlpha(0.8) : null;
         const s = tex ? this.add.sprite(0, R.CHAO, tex, 0).setOrigin(0.5, 1).setScale(ESC_LUT).setDepth(8)
           : this.add.rectangle(0, R.CHAO, 70, 220, corInt(t)).setOrigin(0.5, 1).setDepth(8);
-        const marca = this.add.triangle(0, 0, 0, 0, 16, 0, 8, 10, corInt(t)).setDepth(9);
+        const marca = this.add.triangle(0, 0, 0, 0, 26, 0, 13, 17, corInt(t)).setStrokeStyle(4, 0x1a1020).setDepth(9);
         return { s, sombra, aura, marca, tex };
       });
       this.projSpr = new Map();
@@ -382,7 +382,7 @@
       const img = (k) => this.add.image(-99, -99, k).setScale(golpe === 'investida' && nomes.length > 1 ? 3 : 4).setDepth(12);
       let os = nomes.filter((k) => this.textures.exists(k)).map(img);
       if (golpe === 'super' && os.length) os = os.concat([img(nomes[0]), img(nomes[0])]);
-      if (!os.length && d) for (let i = 0; i < (golpe === 'super' ? 3 : 1); i++) os.push(txt(this, -99, -99, d.sinal, 24, '#ffffff', { pixel: true, stroke: COR(t), strokeThickness: 8 }).setOrigin(0.5).setDepth(12));
+      if (!os.length && d) for (let i = 0; i < (golpe === 'super' ? 3 : 1); i++) os.push(txt(this, -99, -99, d.sinal, 24, COR(t), { pixel: true, stroke: '#1a1020', strokeThickness: 8 }).setOrigin(0.5).setDepth(12));
       if (os.length) this.adereco[t] = { golpe, os };
     }
     tirarAdereco(t) {
@@ -423,7 +423,7 @@
         // pisca quando está invulnerável levantando
         o.s.setAlpha(f.estado === 'levantando' && Math.floor(est.q / 3) % 2 ? 0.6 : 1);
         o.sombra.setPosition(f.x, R.CHAO).setScale(1 - Math.min(0.5, (R.CHAO - f.y) / 400));
-        o.marca.setPosition(f.x - 8, f.y - 262).setVisible(est.fase === 'intro' || this.mesmo); // de que time é cada um: no começo do round e, com dois iguais, a luta toda
+        o.marca.setPosition(f.x + f.lado * 14, f.y - (['deitado', 'ko'].includes(f.estado) ? 90 : 252)).setVisible(est.fase === 'intro' || this.mesmo); // de que time é cada um: no começo do round e, com dois iguais, a luta toda
         if (o.aura) {
           const sup = f.estado === 'golpe' && f.golpe && f.golpe.super;
           o.aura.setVisible(!!sup).setPosition(f.x, f.y).setFlipX(f.lado < 0);

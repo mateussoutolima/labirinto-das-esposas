@@ -14,8 +14,8 @@
 
   // quem pode velejar por um time: os maridos (os do time primeiro) e a noiva do time
   function opcoes(t) {
-    const meus = [], outros = [];
-    CONFIG.noivos.forEach((n, idx) => (n.time === t + 1 ? meus : outros).push({ tipo: 'marido', idx, nome: n.nome }));
+    const meus = [], outros = [], pode = window.Torneio && Torneio.maridos(t); // no torneio, só os do time (e o coringa)
+    CONFIG.noivos.forEach((n, idx) => (pode && !pode.includes(idx) ? [] : n.time === t + 1 ? meus : outros).push({ tipo: 'marido', idx, nome: n.nome }));
     return meus.concat(outros, [{ tipo: 'noiva', t, nome: `Noiva do ${NOME(t)}` }]);
   }
   // textura e quadro do boneco de quem veleja
@@ -43,7 +43,7 @@
       estrelas(this);
       this.ops = [opcoes(0), opcoes(1)];
       if (!Escolha.ultimo) Escolha.ultimo = { idx: [0, 0], voltas: 3 };
-      this.idx = Escolha.ultimo.idx.slice();
+      this.idx = Escolha.ultimo.idx.map((i, t) => Math.min(i, this.ops[t].length - 1)); // no torneio a lista é menor
       this.voltas = Escolha.ultimo.voltas;
       this.pronto = [false, false];
       this.leaving = false;

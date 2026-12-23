@@ -251,7 +251,7 @@ visual (o `visual` do marido, desenhado de lado em `src/lutadores.js`) e o tema 
 projétil usa o desenho do golpe certeiro do Duelo (fusca, panela, skate...) e o nome dos golpes vem
 de lá.
 
-**Imagens e sons** (`tools/luta_itens.py`): os 5 cenários e as miniaturas, a torcida, faíscas de golpe e de defesa, poeira e os sons
+**Imagens e sons** (`tools/luta_itens.py`): os 6 cenários (num deles, a areia da praia, todos lutam de sunga) e as miniaturas, a torcida, faíscas de golpe e de defesa, poeira e os sons
 de soco, chute, defesa, especial e K.O.
 
 **Simulador** (`node tools/luta.js [lutas]`): robôs lutam com as regras reais. Mostra a duração dos
@@ -269,6 +269,19 @@ fácil com 20% menos dano, como os controles "modern"). Os números de buffer, c
 golpes e janela do agarrão foram comparados com o Sakuga-Engine (licença MIT,
 github.com/NoisyChain/Sakuga-Engine). Nenhum código, desenho, som ou personagem de jogo comercial foi
 usado: os clones de jogos famosos que existem no GitHub não têm licença e usam arte da Capcom.
+
+## Formação dos times
+
+Antes do Labirinto e do Torneio, a tela `times` (`src/times.js`) oferece três jeitos de dividir os maridos:
+**sorteio parelho**, **um por vez** (um time sorteado começa, e os dois se alternam; B desfaz) e **à mão** (no
+Torneio, os times da festa). Com número ímpar de maridos sobra um: fora do Labirinto, ele é o coringa do
+Torneio, que os dois times podem usar.
+
+**Sorteio.** Escolhe ao acaso entre as divisões mais parelhas, sem repetir a anterior. A nota é o desvio de
+50% nas vitórias do Labirinto simulado, medido para cada divisão (`tools/forca.js` →
+`src/times-medida.js`); o tempo estimado das jornadas também entra, para a escalação não avisar que os times
+estão desiguais. No Torneio somam-se as manias do Mercado e a força no Duelo. Só o tempo das jornadas não
+bastava: havia divisões com o mesmo tempo estimado e 39% x 61% de vitórias.
 
 ## Torneio
 
