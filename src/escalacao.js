@@ -113,7 +113,7 @@
       this.avisoEquilibrio = false;
       // aqui o Enter é o A do time da direita (troca o marido): a dica diz quais teclas começam
       txt(this, W / 2, 524, 'A: trocar  •  Y: sortear times parelhos  •  Start ou COMEÇAR!: começar  •  B: voltar', 22, '#8a80a8').setOrigin(0.5);
-      this.since = this.time.now + 300;
+      this.since = this.time.now + (data && data.pronta ? 900 : 300); // times prontos: os cursores já estão no COMEÇAR!, dá tempo de ver
       this.atualizar();
       Music.play(this, 'musica_titulo');
     }

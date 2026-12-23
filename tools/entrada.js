@@ -85,4 +85,21 @@ const conf = (ok, msg) => { console.log((ok ? 'ok    ' : 'FALHA ') + msg); if (!
   conf(r1 === false && r2 === true && Input.swapped === true, 'Y não troca os lados durante o torneio; fora dele troca');
 }
 
+// a trava do create() (this.time.now + 300) vale: com o Clock de verdade do Phaser e o acerto do src/main.js
+{
+  const raiz = path.join(__dirname, '..', 'src'), ph = fs.readFileSync(path.join(raiz, 'phaser.min.js'), 'utf8'), main = fs.readFileSync(path.join(raiz, 'main.js'), 'utf8');
+  const ini = ph.indexOf('({initialize:function(t){this.scene=t,this.systems=t.sys,this.now=0,this.startTime=0') + 1;
+  let n = 0, j = ini;
+  for (; ; j++) { if (ph[j] === '{') n++; else if (ph[j] === '}' && --n === 0) break; }
+  const def = vm.runInNewContext('(s,n,r,o,a)=>(' + ph.slice(ini, j + 1) + ')')(0, 0, { BOOT: 'boot', START: 'start', PRE_UPDATE: 'pre', UPDATE: 'update', SHUTDOWN: 'fim', DESTROY: 'adeus' }, 0, 0);
+  const Clock = function (cena) { def.initialize.call(this, cena); }; Object.assign(Clock.prototype, def);
+  const remendo = main.match(/const comecar = [\s\S]*?comecar\.call\(this\); \};/);
+  if (remendo) vm.runInNewContext(remendo[0], { Phaser: { Time: { Clock } } });
+  const ouv = [], loop = { now: 1000, time: 1000 }, events = { on: (ev, f, c) => ouv.push([ev, f, c]), once: (ev, f, c) => ouv.push([ev, f, c]) };
+  const emite = (ev) => ouv.filter((x) => x[0] === ev).forEach((x) => x[1].call(x[2]));
+  const relogio = new Clock({ sys: { events, game: { loop } } });
+  emite('boot'); loop.now = loop.time = 60000; emite('start');
+  conf(relogio.now === 60000, 'no create, this.time.now já é o agora: a trava contra o aperto anterior vale');
+}
+
 process.exit(falhas ? 1 : 0);

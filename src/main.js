@@ -1,5 +1,10 @@
 // Liga tudo: carrega as fontes e inicia o Phaser.
 (function () {
+  // O relógio de uma cena só anda no update dela: no create(), this.time.now ainda é o da última vez em que ela
+  // rodou, e toda trava "this.since = this.time.now + 300" nascia vencida (o aperto que trouxe até a tela, ou o
+  // seguinte, já escolhia). Aqui ele é acertado antes do create, com o mesmo instante que o update recebe.
+  const comecar = Phaser.Time.Clock.prototype.start;
+  Phaser.Time.Clock.prototype.start = function () { this.now = this.systems.game.loop.now; comecar.call(this); };
   const fonts = [
     new FontFace('Press Start 2P', `url(${ASSET('press-start-2p-latin-400-normal.woff2')})`),
     new FontFace('VT323', `url(${ASSET('vt323-latin-400-normal.woff2')})`),

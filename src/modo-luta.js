@@ -209,7 +209,10 @@
       }
       // cenário e torcida
       const fundo = 'luta_cenario_' + cen.id;
-      if (this.textures.exists(fundo)) this.add.image(0, 0, fundo).setOrigin(0).setScale(ESCALA);
+      if (this.textures.exists(fundo)) {
+        this.add.image(W / 2, H / 2, fundo).setScale(ESCALA * 1.06); // atrás e maior: a borda não fica preta quando a câmera treme
+        this.add.image(0, 0, fundo).setOrigin(0).setScale(ESCALA);
+      }
       else this.add.rectangle(W / 2, H / 2, W, H, 0x2a2040);
       this.torcida = cen.torcida && this.textures.exists('luta_torcida') ? this.add.image(0, 150 * ESCALA, 'luta_torcida', 0).setOrigin(0, 1).setScale(ESCALA) : null;
       this.escuro = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0).setDepth(5);

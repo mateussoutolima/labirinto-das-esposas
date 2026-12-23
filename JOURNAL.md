@@ -3,6 +3,27 @@
 Registro do que mudou, do que foi decidido e do que falta. A entrada mais nova vem primeiro.
 Não escreva aqui perguntas, respostas ou surpresas do jogo: o repositório é público.
 
+## 23/12/2026 (maridos redesenhados, luta na praia, formação dos times e golpes próprios)
+
+### Feito
+- **Maridos redesenhados** a partir dos retratos, em todos os modos: rosto (`src/rostos.js`), boneco do mapa
+  de 24 x 24 (`src/bonecos-mundo.js`) e lutador do Ringue. Golpes do Duelo e do Ringue conferidos um a um.
+- **Ringue, cenário novo:** praia, com todos de sunga.
+- **Formação dos times** no Labirinto e no Torneio: sorteio parelho (pela chance de vitória medida em
+  simulação) ou um marido por vez. Com número ímpar, no Torneio quem sobra é o coringa dos dois times.
+- **Golpes próprios no Ringue:** um por marido, com comando de jogo de luta (carga, meia-volta, botão
+  repetido...). O comando aparece na escolha, embaixo do nome e na pausa.
+- Cada etapa passou por um revisor adversarial, e no fim um bug hunt da branch inteira
+  (`.claude/skills/bug-hunt/historico.md`). O mais importante: as travas contra aperto acidental ao abrir
+  uma tela nunca tinham funcionado, em nenhum modo.
+
+### Falta
+- [ ] No ensaio, com os controles: os comandos dos golpes no direcional e no analógico, principalmente os de
+  carga e a meia-volta.
+- [ ] Decidir: a escalação avisa quando os times escolhidos à mão ficam desiguais na chance medida? Hoje ela
+  só olha a quantidade de maridos e o tempo de trabalho.
+- [ ] `tools/forca.js` de novo se mudarem jornadas, obstáculos, regras ou ajudas.
+
 ## 21/12/2026 (leva de correções e equilíbrio)
 
 ### Feito
