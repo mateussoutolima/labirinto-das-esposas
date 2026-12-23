@@ -216,7 +216,28 @@ bordas são paredes (o canto). Nos cenários abertos, a torcida de convidados pu
 | → ↓ ↘ + A | golpe para cima (anti-aéreo) |
 | ↓ ↙ ← + B | investida |
 | ↓ ↘ → ↓ ↘ → + A | SUPER (com a barra cheia) |
+| o comando do golpe próprio | cada marido tem um; aparece na escolha, embaixo do nome durante a luta e na pausa ("Ver os golpes") |
 | Start | pausa |
+
+**Golpes próprios.** Além dos especiais de todos, cada marido tem um golpe só dele, com o comando de um
+clássico dos jogos de luta. Só sai pelo comando (o botão Especial não o faz). As regras estão em
+`GOLPES` e `ASSINATURAS` (`src/luta-regras.js`), os desenhos em `porProprio`, `moverProprio` e
+`corpoProprio` (`src/modo-luta.js`). Um marido novo, sem entrada em `ASSINATURAS`, ganha a voadora.
+
+| Golpe | Comando | Como é |
+|---|---|---|
+| surfe | carga: segure ← (0,6 s), → + B | atravessa a tela e derruba; na defesa, fica exposto |
+| espuma | ← ↙ ↓ ↘ → + A | jato parado e comprido, 3 acertos |
+| martelo | A repetido (4 vezes em 0,8 s) | 5 acertos curtos, avançando devagar |
+| mortal | carga: segure ↓ (0,6 s), ↑ + B | chute para cima; o melhor contra quem pula |
+| cortada | ↓ ↘ → + B | bola por cima: só em pé defende |
+| ciclo | → ↘ ↓ ↙ ← + A, colado | agarrão que não dá para defender nem escapar; pule ou bata antes |
+| sumico | → ↓ ↘ + B | some e reaparece atrás do rival, chutando |
+| voadora | ↓ ↘ → + B | avança chutando |
+
+As diagonais podem ficar de fora, e as setas da tela viram quando o lutador troca de lado. O ← da
+espuma tem de ser curto: quem estava defendendo e faz ↓↘→ solta o projétil. O mortal ainda sai no
+comecinho do pulo, porque o ↑ vem junto com o B.
 
 Os comandos de meia-lua dão o dano cheio; o botão Especial dá 20% menos (como o "modern" dos
 jogos atuais): quem não sabe fazer o comando joga, quem sabe ganha um pouco. Pelo botão, o projétil
@@ -246,8 +267,8 @@ fica guardado por 9 quadros (o relógio da luta para durante o impacto), a dire�
 quando o botão foi apertado, e o outro botão até 3 quadros depois de um soco ou chute vira agarrão.
 A barra de SUPER enche dando golpes (e um pouco apanhando).
 
-**Lutadores.** Todos com os mesmos números (o equilíbrio é o mesmo para todos); o que muda é o
-visual (o `visual` do marido, desenhado de lado em `src/lutadores.js`) e o tema dos especiais: o
+**Lutadores.** Todos com a mesma vida, os mesmos passos e os mesmos golpes comuns; o que muda é o
+golpe próprio (equilibrado pelo simulador), o visual (o `visual` do marido, desenhado de lado em `src/lutadores.js`) e o tema dos especiais: o
 projétil usa o desenho do golpe certeiro do Duelo (fusca, panela, skate...) e o nome dos golpes vem
 de lá.
 
@@ -260,8 +281,11 @@ infinito, nenhum passa de 40% da vida) e a tabela de quadros de cada golpe (vant
 Também joga "gente que só faz uma coisa" (só apertar tudo, só retranca, só Especial, só pular)
 contra o robô, e avisa se algum lutador ficou preso num estado. Hoje: rounds de ~33 s, partida de
 ~1 min 40 s, lados 50% x 50% (mil lutas), maior combo 32% da vida (o SUPER), o robô que defende e
-reage melhor vence ~88%, quem só aperta tudo vence ~36% e as outras estratégias de uma coisa só,
-quase nunca.
+reage melhor vence ~80%, quem só aperta tudo vence ~20% e as outras estratégias de uma coisa só,
+quase nunca. `node tools/luta.js --golpes [lutas]` confere os golpes próprios: os comandos com dedos de
+gente (rápidos, lentos, sem as diagonais, dos dois lados) e cada confronto. Metas: a média de cada marido
+entre 45% e 55%, nenhum confronto pior que 65 x 35. Hoje, com 400 lutas por confronto: médias de 48% a
+52%, pior confronto 62 x 38.
 
 **Referências.** A dinâmica segue o que os jogos de luta fazem (quadros de preparo, ativos e
 recuperação; atordoamento maior no acerto que na defesa; pausa de impacto; dano decrescente; botão

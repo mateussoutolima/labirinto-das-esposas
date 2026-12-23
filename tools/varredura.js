@@ -155,6 +155,7 @@ if (SIM) {
   rodar('Kite', 'kite.js', ['150']);
   rodar('Mercado', 'mercado.js', ['300']);
   rodar('Ringue', 'luta.js', ['200']);
+  rodar('Ringue: golpes próprios', 'luta.js', ['--golpes', '150']);
 }
 
 // ---------------------------------------------------------------- relatório

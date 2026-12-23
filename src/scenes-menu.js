@@ -141,7 +141,8 @@
       // Ringue dos Maridos: cenários (320 x 180, aparecem 3x maiores), efeitos e sons (tools/luta_itens.py).
       // As folhas de quadros entram como imagem; src/modo-luta.js corta os quadros.
       for (const n of ['festa', 'praia', 'mercado', 'churrasco', 'cozinha', 'areia']) if (exists(`luta_cenario_${n}.png`)) this.load.image(`luta_cenario_${n}`, A(`luta_cenario_${n}.png`));
-      for (const n of ['luta_cenarios_mini', 'luta_torcida', 'luta_faisca', 'luta_defesa', 'luta_poeira', 'luta_aura']) if (exists(n + '.png')) this.load.image(n + '_img', A(n + '.png'));
+      for (const n of ['luta_cenarios_mini', 'luta_torcida', 'luta_faisca', 'luta_defesa', 'luta_poeira', 'luta_aura', 'luta_energia', 'luta_onda', 'luta_espuma']) if (exists(n + '.png')) this.load.image(n + '_img', A(n + '.png'));
+      if (exists('luta_martelo.png')) this.load.image('luta_martelo', A('luta_martelo.png'));
       for (const n of ['sfx_soco', 'sfx_chute', 'sfx_defesa', 'sfx_whoosh', 'sfx_especial', 'sfx_ko', 'sfx_round']) if (exists(n + '.mp3')) this.load.audio(n, A(n + '.mp3'));
       CONFIG.noivos.forEach((n, i) => { if (n.foto) this.load.image('foto_' + i, window.PHOTO ? window.PHOTO(n.foto) : n.foto); });
       this.load.on('loaderror', (f) => console.warn('Não carregou:', f.key, f.url && String(f.url).slice(0, 80)));

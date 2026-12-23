@@ -1,6 +1,6 @@
 """Cenário, efeitos e sons do Ringue dos Maridos.
 
-Rodar:  python3 tools/luta_itens.py
+Rodar:  python3 tools/luta_itens.py          (ou só alguns:  python3 tools/luta_itens.py energia onda)
 Gera em assets/:
   luta_cenario_<nome>.png  6 cenários de 320x180 (o jogo amplia 3x para 960x540; os pés ficam em y=157):
                            festa, praia, mercado, churrasco, cozinha e areia
@@ -9,6 +9,10 @@ Gera em assets/:
   luta_faisca.png   4 quadros de 32x32, faísca de golpe
   luta_defesa.png   4 quadros de 32x32, brilho azul de defesa
   luta_poeira.png   4 quadros de 32x16, poeira de queda e corrida
+  luta_energia.png  4 quadros de 32x32, a bola de energia em volta do projétil (voando para a direita)
+  luta_onda.png     4 quadros de 64x40, a onda do golpe de prancha (indo para a direita)
+  luta_espuma.png   4 quadros de 16x16, bolha de espuma, do miolo ao estouro
+  luta_martelo.png  16x16, o martelo
   luta_aura.png     4 quadros de 64x80, aura dourada do SUPER (atrás do lutador)
   sfx_soco, sfx_chute, sfx_defesa, sfx_whoosh, sfx_especial, sfx_ko, sfx_round (.mp3)
 Precisa de Pillow e ffmpeg. Tudo é desenhado e sintetizado aqui, sem arquivos de terceiros.
@@ -1226,6 +1230,91 @@ def aura():
     tira(frames, AW, AH).save(os.path.join(OUT, "luta_aura.png"), optimize=True)
 
 
+def energia():
+    """Bola azul com cauda, no espírito dos projéteis de jogo de luta."""
+    frames = []
+    for k in range(4):
+        im = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        for cor, r, cauda in (((30, 90, 220, 190), 13, 1), ((70, 170, 255, 220), 10, 0), ((190, 240, 255, 235), 7, -1)):
+            pts = []
+            for i in range(9):  # cauda de chama para trás, tremendo
+                x = 18 - r * 0.6 - (r + 1) * (0.55 if i % 2 else 0.05) + math.sin(k * 1.57 + i) * 1.2
+                pts.append((x if i not in (0, 8) else 18, 16 - r + i * r / 4))
+            d.polygon(pts, fill=cor)
+            d.ellipse([18 - r, 16 - r, 18 + r, 16 + r], fill=cor)
+        for i in range(5):
+            a = i * 1.26 + k * 0.8
+            d.point((round(18 + 12 * math.cos(a)), round(16 + 12 * math.sin(a))), fill=(235, 252, 255, 255))
+        frames.append(im)
+    tira(frames, 32, 32).save(os.path.join(OUT, "luta_energia.png"), optimize=True)
+
+
+def onda():
+    OW, OH = 64, 40
+    frames = []
+    for k in range(4):
+        im = Image.new("RGBA", (OW, OH), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        def topo(x):  # sobe para a frente e quebra
+            t = x / (OW - 1)
+            return OH - 4 - 24 * t ** 1.7 - 2.2 * math.sin(x * 0.45 + k * 1.57)
+        for x in range(OW - 10):
+            y = round(topo(x))
+            for yy in range(y, OH):
+                f = (yy - y) / max(1, OH - y)
+                c = (190, 244, 250) if f < 0.08 else (92, 206, 226) if f < 0.3 else (44, 150, 204) if f < 0.65 else (26, 98, 170)
+                if f > 0.12 and (x + yy * 2 + k * 3) % 13 == 0:
+                    c = (150, 230, 240)
+                d.point((x, yy), fill=c + (255,))
+        d.ellipse([OW - 32, 2, OW - 2, 32], fill=(44, 150, 204, 255))  # a crista...
+        d.ellipse([OW - 30, 4, OW - 8, 28], fill=(92, 206, 226, 255))
+        d.ellipse([OW - 27, 8, OW - 6, 32], fill=(26, 98, 170, 255))
+        d.ellipse([OW - 22, 10, OW + 8, 40], fill=(0, 0, 0, 0))  # ...aberta para a frente: o tubo
+        d.rectangle([OW - 34, OH - 7, OW - 4, OH - 1], fill=(26, 98, 170, 255))
+        rnd = random.Random(40 + k)
+        for i in range(16):  # espuma na crista e no pé
+            a = math.pi * (1.15 + i / 18)
+            x, y, r = OW - 17 + 14 * math.cos(a), 17 + 14 * math.sin(a), rnd.choice((1, 2, 2, 3))
+            d.ellipse([x - r, y - r, x + r, y + r], fill=(248, 254, 255, 255))
+        for i in range(12):
+            x, r = rnd.randint(0, OW - 4), rnd.choice((1, 2, 2))
+            d.ellipse([x - r, OH - 4 - r, x + r, OH - 4 + r], fill=(236, 250, 255, 255))
+        frames.append(im)
+    tira(frames, OW, OH).save(os.path.join(OUT, "luta_onda.png"), optimize=True)
+
+
+def espuma():
+    frames = []
+    for k in range(4):
+        im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        if k < 3:
+            r = [3, 5, 7][k]
+            d.ellipse([8 - r, 8 - r, 7 + r, 7 + r], fill=(232, 214, 160, 255))
+            d.ellipse([8 - r, 8 - r, 6 + r, 6 + r], fill=(255, 250, 232, 255))
+            d.ellipse([8 - r + 1, 8 - r + 1, 8 - r + 1 + r // 2, 8 - r + 1 + r // 2], fill=(255, 255, 255, 255))
+        else:
+            for i in range(7):
+                a = i * 0.9
+                x, y = 8 + 6 * math.cos(a), 8 + 6 * math.sin(a)
+                d.ellipse([x - 1, y - 1, x + 1, y + 1], fill=(255, 250, 232, 220))
+        frames.append(im)
+    tira(frames, 16, 16).save(os.path.join(OUT, "luta_espuma.png"), optimize=True)
+
+
+def martelo():
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rectangle([7, 6, 8, 14], fill=(176, 112, 60, 255))
+    d.line([(7, 6), (7, 14)], fill=(214, 150, 90, 255))
+    d.rectangle([3, 2, 12, 6], fill=(120, 130, 146, 255))
+    d.line([(3, 2), (12, 2)], fill=(214, 222, 232, 255))
+    d.line([(3, 6), (12, 6)], fill=(82, 90, 106, 255))
+    d.line([(3, 2), (3, 6)], fill=(168, 178, 192, 255))
+    M.outline(im).save(os.path.join(OUT, "luta_martelo.png"), optimize=True)
+
+
 # ---------------------------------------------------------------- sons
 RATE = 44100
 
@@ -1347,7 +1436,10 @@ def sons():
     grava("sfx_round", soma(*sinais), vol=0.85)
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and len(__import__("sys").argv) > 1:
+    for nome in __import__("sys").argv[1:]:
+        globals()[nome]()
+elif __name__ == "__main__":
     torcida()
     for f in (festa, praia, mercado, churrasco, cozinha, areia):
         f()
@@ -1356,5 +1448,9 @@ if __name__ == "__main__":
     defesa()
     poeira()
     aura()
+    energia()
+    onda()
+    espuma()
+    martelo()
     sons()
     print("ok")

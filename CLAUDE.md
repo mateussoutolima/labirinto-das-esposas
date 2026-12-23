@@ -40,7 +40,8 @@ acrescente uma entrada nele.
 - **Mercado:** `node tools/mercado.js [partidas]` mede o tempo das compras, quanto as manias atrasam e se as listas dos dois times (uma para cada, sem produto em comum) dão o mesmo trabalho.
 - **Corrida de Kite:** `node tools/kite.js [corridas] [voltas]` confere o mapa e mede a corrida com dois
   robôs (duração, vantagem de lado, cortes, águas-vivas).
-- **Ringue dos Maridos:** `node tools/luta.js [lutas]` mostra a tabela de quadros dos golpes e faz
+- **Ringue dos Maridos:** `node tools/luta.js --golpes [lutas]` confere os golpes próprios (comandos e equilíbrio);
+  `node tools/luta.js [lutas]` mostra a tabela de quadros dos golpes e faz
   robôs lutarem com as regras reais (duração dos rounds, vantagem de lado, maior combo).
 - **Duração:** `node tools/duracao.js [tamanhos...] [--times=1,1,2,...]` simula partidas com o
   `config.js`, os maridos e o `src/maze.js` reais, com o resultado de cada time; `--times` simula outra
@@ -112,8 +113,10 @@ acrescente uma entrada nele.
   agarrão, combos, rounds), `src/lutadores.js` (os maridos desenhados de lado, 104 x 130, a partir do
   `visual`, ou de sunga no cenário com `sunga: true`; `Lutadores.POSES` dá o quadro de cada pose) e `src/modo-luta.js` (cenas `luta`, a escolha
   do lutador e do cenário, e `luta-ringue`). Os cenários, a torcida, as faíscas e os sons saem de
-  `tools/luta_itens.py`; os especiais pegam nome e desenho dos golpes do Duelo. Todos os lutadores têm
-  os mesmos números. Ao mexer nas regras, rode `node tools/luta.js`.
+  `tools/luta_itens.py`; os especiais pegam nome e desenho dos golpes do Duelo. Todos têm
+  os mesmos números, menos no golpe próprio de cada marido (`ASSINATURAS`, com comando de jogo de luta; a tela
+  os mostra na escolha, embaixo do nome e na pausa). Ao mexer nas regras, rode `node tools/luta.js` e
+  `node tools/luta.js --golpes`.
 - **Torneio:** `src/torneio.js` (cenas `torneio`, que escolhe quantas partidas de cada modo, e
   `torneio-placar`). Cada modo chama `Torneio.vitoria(id, time)` quando alguém vence e, com
   `Torneio.ativo`, oferece só "Ver o placar do torneio" (no Labirinto, o vencedor vai do placar direto
