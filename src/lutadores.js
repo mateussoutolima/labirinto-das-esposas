@@ -1,8 +1,8 @@
 // Lutadores do Ringue: o mesmo visual de cada marido (visual: {...}, o de src/bonecos.js) desenhado
 // de lado, como personagem de jogo de luta 16 bits, pixel a pixel, na hora.
 //
-// Cada quadro tem 96 x 130 (aparece 2x maior), o lutador olha para a direita (o jogo espelha), com os
-// pés na última linha e o centro do corpo em x = 48 parado. São 37 quadros, da esquerda para a direita,
+// Cada quadro tem 104 x 130 (aparece 2x maior), o lutador olha para a direita (o jogo espelha), com os
+// pés na última linha e o centro do corpo em x = 52 parado. São 37 quadros, da esquerda para a direita,
 // na ordem de POSES. O corpo é um esqueleto (quadril, peito, mãos, pés; cotovelos e joelhos saem por
 // cinemática inversa) vestido com tubos sombreados e visto em três quartos, como a cabeça.
 // A cabeça é o rosto desenhado do marido (visual.rosto, em src/rostos.js, com 5 expressões) ou, para
@@ -13,9 +13,9 @@
 (function (root) {
   const B = root.Bonecos || (typeof require === 'function' ? (require('./rostos.js'), require('./bonecos-mundo.js'), require('./bonecos.js'), root.Bonecos) : null);
 
-  const QUADRO = { w: 96, h: 130 };
+  const QUADRO = { w: 104, h: 130 };
   // as poses estão em 64 x 80: E as leva para o quadro (TOPO: folga em cima, para cabelo e pulo)
-  const E = 1.5, TOPO = 10;
+  const E = 1.5, TOPO = 10, LADO = (QUADRO.w - 64 * E) / 2; // LADO: folga dos lados, para o punho e o pé esticados
   const POSES = {
     parado: [0, 1, 2, 3], andar: [4, 5, 6, 7], agachado: 8, preparo: 9, subindo: 10, alto: 11, caindo: 12,
     defesa: 13, defesaBaixa: 14, socoPrep: 15, soco: 16, chutePrep: 17, chute: 18, socoBaixo: 19, rasteira: 20,
@@ -403,7 +403,7 @@
   const PORTE = { magro: { rc: 10.2, rw: 7.8, b: -0.6, l: -0.5 }, normal: { rc: 11.6, rw: 8.8, b: 0, l: 0 }, largo: { rc: 13, rw: 11.8, b: 0.6, l: 0.7 } };
   function desenhar(v, P, pose) {
     const q = tela(QUADRO.w, QUADRO.h);
-    const pt = (a) => [a[0] * E, a[1] * E + TOPO];
+    const pt = (a) => [a[0] * E + LADO, a[1] * E + TOPO];
     const M = PORTE[v.corpo] || PORTE.normal, rc = M.rc, rw = M.rw;
     const quadril = pt(pose.q), peito = pt(pose.p);
     const up = norm([peito[0] - quadril[0], peito[1] - quadril[1]]);
@@ -414,7 +414,8 @@
     const ang = pose.ang || 0;
     const nuca = soma(soma(soma(peito, up, 1.5), fwd, 0.5), pose.dc || [0, 0], E);
 
-    const nua = v.roupa === 'semcamisa', bermuda = v.calca === 'bermuda';
+    const nua = v.roupa === 'semcamisa', sunga = v.calca === 'sunga', bermuda = v.calca === 'bermuda' || sunga;
+    const barra = sunga ? 6.5 : 19; // até onde a bermuda ou a sunga desce na coxa
     const longa = ['camisa', 'terno', 'moletom'].includes(v.roupa), curta = ['camiseta', 'listrada'].includes(v.roupa);
     const listra = (s) => v.roupa === 'listrada' && ((Math.floor(s) % 5) + 5) % 5 < 1;
     const escurecer = (fundo, c) => (fundo ? vezes(c, [0.82, 0.76, 0.82]) : c);
@@ -492,7 +493,7 @@
           return escurecer(fundo, tom(Tp, inf));
         }
         const s = sp === 'canela' ? inf.seg.de + inf.s : inf.s;
-        if (nuaP && (sp === 'canela' || s > 19)) { // perna de fora
+        if (nuaP && (sp === 'canela' || s > barra)) { // perna de fora
           if (sp === 'canela' && v.pes === 'tenis' && s > 18) return escurecer(fundo, s < 19 ? P.rou2[2] : tom(P.bra, inf)); // meia
           let c1 = tom(P.pele, inf);
           if (sp === 'canela' && Math.hypot(inf.x - r.j[0] - dirC[0] * 1.5, inf.y - r.j[1] - dirC[1] * 1.5) < 5 && Math.abs(s - 4) < 0.6) c1 = P.pele[3]; // joelho
@@ -501,7 +502,7 @@
         }
         let c2 = tom(P.cal, inf);
         if (nuaP) {
-          if (s > 17.5) c2 = P.rou2[fundo ? 3 : 2]; // barra da bermuda
+          if (s > barra - (sunga ? 1 : 1.5)) c2 = P.rou2[fundo ? 3 : 2]; // barra da bermuda
           else if (Math.abs(inf.lat) < 1.1) c2 = P.rou2[2]; // faixa do lado
           return escurecer(fundo, c2);
         }
@@ -611,8 +612,11 @@
   }
 
   // ---------------------------------------------------------------- saída
-  function folha(visual) {
-    const v = normalizar(visual), P = cores(v);
+  // opts.sunga: { cor, risca } (luta na praia): só a sunga, descalço
+  function folha(visual, opts) {
+    const v = normalizar(visual), sunga = opts && opts.sunga;
+    if (sunga) Object.assign(v, { roupa: 'semcamisa', calca: 'sunga', pes: 'descalco', corCalca: sunga.cor, corRoupa2: sunga.risca });
+    const P = cores(v);
     const W = QUADRO.w * TOTAL, H = QUADRO.h;
     const d = new Uint8ClampedArray(W * H * 4);
     POSE.forEach((pose, k) => {
@@ -635,13 +639,27 @@
     o.corCalca = longe(CALCAS, [v.corCalca, o.corRoupa])[0];
     const c = hex(o.corRoupa);
     o.corRoupa2 = '#' + misturar(c, [255, 255, 255], 0.65).slice(0, 3).map((n) => n.toString(16).padStart(2, '0')).join('');
+    if (v.roupa === 'semcamisa') o.roupa = 'regata'; // sem camisa, só a bermuda mudaria
     o.corChapeu = longe(ROUPAS, [v.corChapeu, o.corRoupa])[0];
     return o;
   }
 
-  // cria a textura (spritesheet de 96 x 130) com o nome chave
-  function registrar(scene, chave, visual) {
-    const f = folha(visual);
+  // a sunga de cada marido (cor e risca); outra: a de quem enfrenta a si mesmo
+  const SUNGAS = {
+    nego: ['#0b9c8e', '#fbefe4'], bruno: ['#d03a3c', '#ffe9c8'], jureg: ['#2c50b0', '#cfe0ff'], castelo: ['#2c2838', '#f0b82c'],
+    kitcao: ['#a8dc2c', '#22305c'], sulei: ['#ea7a1e', '#2a2430'], braulio: ['#7c3ca4', '#f0dcb0'],
+  };
+  function sungaDe(visual, i, outra) {
+    const todas = Object.values(SUNGAS), v = normalizar(visual);
+    const minha = SUNGAS[v.rosto] || todas[(i || 0) % todas.length];
+    if (!outra) return { cor: minha[0], risca: minha[1] };
+    const cor = longe(todas.map((s) => s[0]), [minha[0]])[0];
+    return { cor, risca: todas.find((s) => s[0] === cor)[1] };
+  }
+
+  // cria a textura (spritesheet, um quadro por pose) com o nome chave
+  function registrar(scene, chave, visual, opts) {
+    const f = folha(visual, opts);
     const cv = document.createElement('canvas');
     cv.width = f.w; cv.height = f.h;
     const ctx = cv.getContext('2d');
@@ -652,7 +670,7 @@
     return scene.textures.addSpriteSheet(chave, cv, { frameWidth: QUADRO.w, frameHeight: QUADRO.h });
   }
 
-  const Lutadores = { QUADRO, TOTAL, POSES, folha, trocarCor, registrar };
+  const Lutadores = { QUADRO, TOTAL, POSES, folha, trocarCor, sungaDe, registrar };
   root.Lutadores = Lutadores;
   if (typeof module !== 'undefined' && module.exports) module.exports = Lutadores;
 })(typeof window !== 'undefined' ? window : globalThis);

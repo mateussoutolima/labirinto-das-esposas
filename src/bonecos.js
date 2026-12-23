@@ -34,7 +34,7 @@
     const o = Object.assign({}, PADRAO);
     if (!v || typeof v !== 'object') return o;
     for (const k of CORES) if (typeof v[k] === 'string' && /^#[0-9a-f]{6}$/i.test(v[k])) o[k] = v[k].toLowerCase();
-    for (const k of Object.keys(OPCOES)) if (OPCOES[k][v[k]]) o[k] = v[k];
+    for (const k of Object.keys(OPCOES)) if (Object.prototype.hasOwnProperty.call(OPCOES[k], v[k])) o[k] = v[k];
     for (const k of ['corrente', 'mecha', 'tatuagem']) if (typeof v[k] === 'boolean') o[k] = v[k];
     return o;
   }
@@ -47,7 +47,7 @@
   const CONTORNO = [24, 20, 36, 255];
 
   function paleta(v) {
-    const pele = hex(v.pele), cab = hex(v.corCabelo), bar = hex(v.corBarba), rou = hex(v.corRoupa);
+    const pele = hex(v.pele), cab = hex(v.corCabelo), bar = hex(v.corBarba), rou = v.roupa === 'semcamisa' ? pele : hex(v.corRoupa);
     const cha = hex(v.corChapeu);
     return {
       s: pele, S: escuro(pele, 0.14), H: cab, k: claro(cab, 0.22), b: bar, e: [40, 26, 22, 255], m: [250, 250, 246, 255],

@@ -140,7 +140,7 @@
       for (const n of ['musica_titulo', 'musica_labirinto', 'musica_batalha', 'jingle_encontro', 'musica_festa', 'sfx_golpe', 'sfx_passo', 'sfx_magia', 'sfx_fuga']) this.load.audio(n, A(n + '.mp3'));
       // Ringue dos Maridos: cenários (320 x 180, aparecem 3x maiores), efeitos e sons (tools/luta_itens.py).
       // As folhas de quadros entram como imagem; src/modo-luta.js corta os quadros.
-      for (const n of ['festa', 'praia', 'mercado', 'churrasco', 'cozinha']) if (exists(`luta_cenario_${n}.png`)) this.load.image(`luta_cenario_${n}`, A(`luta_cenario_${n}.png`));
+      for (const n of ['festa', 'praia', 'mercado', 'churrasco', 'cozinha', 'areia']) if (exists(`luta_cenario_${n}.png`)) this.load.image(`luta_cenario_${n}`, A(`luta_cenario_${n}.png`));
       for (const n of ['luta_cenarios_mini', 'luta_torcida', 'luta_faisca', 'luta_defesa', 'luta_poeira', 'luta_aura']) if (exists(n + '.png')) this.load.image(n + '_img', A(n + '.png'));
       for (const n of ['sfx_soco', 'sfx_chute', 'sfx_defesa', 'sfx_whoosh', 'sfx_especial', 'sfx_ko', 'sfx_round']) if (exists(n + '.mp3')) this.load.audio(n, A(n + '.mp3'));
       CONFIG.noivos.forEach((n, i) => { if (n.foto) this.load.image('foto_' + i, window.PHOTO ? window.PHOTO(n.foto) : n.foto); });
@@ -479,7 +479,7 @@
       label('E OS MARIDOS');
       CONFIG.noivos.forEach((n, i) => {
         const look = G.groomLook(this, i);
-        put(this.add.image(cx, 0, look.portrait).setScale(look.scale * 0.8).setOrigin(0.5, 0), 98);
+        put(this.add.image(cx, 0, look.portrait).setScale(look.scale * 0.8).setOrigin(0.5, 0), 108);
         big(n.nome, '#ffffff', 16, 30);
         line('como ele mesmo', 64);
       });

@@ -249,7 +249,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:18px;background:#0d0916;
         cor('corRoupa2', 'Cor das listras e barras'), sel('calca', 'Calça'),
         cor('corCalca', 'Cor da calça'), sel('pes', 'Pés'),
         marca('corrente', 'Corrente no pescoço'), marca('tatuagem', 'Tatuagem no braço')),
-      porPecas ? null : el('p', { style: 'font-size:20px;color:var(--soft);margin:10px 0 0' }, 'O retrato grande já vem vestido: a roupa daqui muda o boneco do mapa e o lutador do Ringue.'),
+      el('p', { style: 'font-size:20px;color:var(--soft);margin:10px 0 0' }, porPecas ? 'Bermuda, pés, corpo magro e tatuagem só aparecem no lutador do Ringue.' : 'O retrato grande já vem vestido: a roupa daqui muda o boneco do mapa e o lutador do Ringue.'),
       el('div', { class: 'acoes' },
         el('button', { type: 'button', onclick: copiar }, 'Copiar código')),
       el('div', { id: 'msg', role: 'status' }),

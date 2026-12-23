@@ -41,12 +41,12 @@ def limpar(v):
     out = {}
     for k in CORES:
         if k in v:
-            if not isinstance(v[k], str) or not COR.match(v[k]):
+            if not isinstance(v[k], str) or not COR.fullmatch(v[k]):
                 raise ValueError(f"{k}: cor inválida")
             out[k] = v[k].lower()
     for k, ok in OPCOES.items():
         if k in v:
-            if v[k] not in ok:
+            if not isinstance(v[k], str) or v[k] not in ok:
                 raise ValueError(f"{k}: opção inválida")
             out[k] = v[k]
     for k in SIM_NAO:

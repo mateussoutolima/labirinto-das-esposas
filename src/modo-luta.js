@@ -22,6 +22,7 @@
     { id: 'mercado', nome: 'Mercado', torcida: false },
     { id: 'churrasco', nome: 'Churrasco', torcida: true },
     { id: 'cozinha', nome: 'Cozinha de Casa', torcida: false },
+    { id: 'areia', nome: 'Praia, de sunga', torcida: false, sunga: true }, // todos lutam de sunga
   ];
 
   // lutadores: os maridos (os do time primeiro)
@@ -31,11 +32,12 @@
     return meus.concat(outros);
   }
   // textura do lutador (desenhada uma vez por marido; a segunda cor é para quando os dois escolhem o mesmo)
-  function texLutador(scene, idx, outraCor) {
-    const chave = `lutador_${idx}${outraCor ? '_b' : ''}`;
+  function texLutador(scene, idx, outraCor, sunga) {
+    const chave = `lutador_${idx}${outraCor ? '_b' : ''}${sunga ? '_s' : ''}`;
     if (!scene.textures.exists(chave) && window.Lutadores) {
       const v = CONFIG.noivos[idx].visual;
-      Lutadores.registrar(scene, chave, outraCor ? Lutadores.trocarCor(v) : v);
+      if (sunga) Lutadores.registrar(scene, chave, v, { sunga: Lutadores.sungaDe(v, idx, outraCor) });
+      else Lutadores.registrar(scene, chave, outraCor ? Lutadores.trocarCor(v) : v);
     }
     return scene.textures.exists(chave) ? chave : null;
   }
@@ -115,7 +117,7 @@
       const mesmo = this.ops[0][this.idx[0]].idx === this.ops[1][this.idx[1]].idx;
       for (const t of [0, 1]) {
         const c = this.cols[t], op = this.ops[t][this.idx[t]];
-        const tex = texLutador(this, op.idx, t === 1 && mesmo);
+        const tex = texLutador(this, op.idx, t === 1 && mesmo, !!(CENARIOS[this.cenario] || {}).sunga); // já aparece vestido para o cenário
         if (tex) c.spr.setTexture(tex, quadro('parado', 0));
         c.nome.setText(op.nome);
         c.status.setText(this.pronto[t] ? '✔ Pronto!' : '▲ ▼  e  A quando estiver pronto').setColor(this.pronto[t] ? '#9ee6a0' : '#a89ac0');
@@ -197,10 +199,10 @@
       this.escuro = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0).setDepth(5);
 
       // lutadores
-      const mesmo = data.quem[0].idx === data.quem[1].idx;
+      const mesmo = this.mesmo = data.quem[0].idx === data.quem[1].idx;
       this.esp = [0, 1].map((t) => especiaisDe(data.quem[t].nome));
       this.spr = [0, 1].map((t) => {
-        const tex = texLutador(this, data.quem[t].idx, t === 1 && mesmo);
+        const tex = texLutador(this, data.quem[t].idx, t === 1 && mesmo, !!cen.sunga);
         const sombra = this.add.ellipse(0, R.CHAO, 130, 22, 0x000000, 0.35).setDepth(6);
         const aura = this.textures.exists('luta_aura') ? this.add.sprite(0, R.CHAO, 'luta_aura').setOrigin(0.5, 1).setScale(ESCALA * 1.1).setDepth(7).setVisible(false).setAlpha(0.8) : null;
         const s = tex ? this.add.sprite(0, R.CHAO, tex, 0).setOrigin(0.5, 1).setScale(ESC_LUT).setDepth(8)
@@ -394,7 +396,7 @@
       if (a.golpe === 'vitoria' ? f.estado !== 'vitoria' : !(f.estado === 'golpe' && f.golpe && f.golpe.nome === a.golpe)) { this.tirarAdereco(t); return; }
       const L = f.lado, q = this.est.q, n = a.os.length;
       a.os.forEach((o, k) => {
-        if (o.setFlipX) o.setFlipX(L < 0);
+        if (o.type === 'Image') o.setFlipX(L < 0); // o Text também tem setFlipX, e "HÃ?" saía espelhado
         if (a.golpe === 'investida' && n > 1) o.setPosition(f.x + L * (96 - k * 62), R.CHAO - 24 - Math.abs(Math.sin(q / 4 + k)) * 22);
         else if (a.golpe === 'investida') o.setPosition(f.x + L * 86, f.y - 150).setAngle(L * q * 18);
         else if (a.golpe === 'subida') o.setPosition(f.x + L * 48, f.y - 268).setAngle(Math.sin(q / 3) * 14);
@@ -421,7 +423,7 @@
         // pisca quando está invulnerável levantando
         o.s.setAlpha(f.estado === 'levantando' && Math.floor(est.q / 3) % 2 ? 0.6 : 1);
         o.sombra.setPosition(f.x, R.CHAO).setScale(1 - Math.min(0.5, (R.CHAO - f.y) / 400));
-        o.marca.setPosition(f.x - 8, f.y - 262).setVisible(est.fase === 'intro'); // de que time é cada um, no começo do round
+        o.marca.setPosition(f.x - 8, f.y - 262).setVisible(est.fase === 'intro' || this.mesmo); // de que time é cada um: no começo do round e, com dois iguais, a luta toda
         if (o.aura) {
           const sup = f.estado === 'golpe' && f.golpe && f.golpe.super;
           o.aura.setVisible(!!sup).setPosition(f.x, f.y).setFlipX(f.lado < 0);
